@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "lines": {
+    "welcome": {
+      "en": "Hello! What can I get you?",
+      "phrase": "What can I get you?",
+      "meaning": "что вам подать?",
+      "ru": "Здравствуйте! Что вам подать?",
+      "voice": "zira"
+    },
+    "repeatTea": {
+      "en": "A tea, right?",
+      "phrase": "tea",
+      "meaning": "чай",
+      "ru": "Чай, верно?",
+      "voice": "zira"
+    },
+    "askService": {
+      "en": "Is that for here or to go?",
+      "phrase": "for here / to go",
+      "meaning": "здесь / с собой",
+      "ru": "Здесь или с собой?",
+      "voice": "zira"
+    },
+    "confirmToGo": {
+      "en": "To go, right?",
+      "phrase": "to go",
+      "meaning": "с собой",
+      "ru": "С собой, верно?",
+      "voice": "zira"
+    },
+    "coffee": {
+      "en": "A coffee, please...",
+      "phrase": "a coffee",
+      "meaning": "чашку кофе",
+      "ru": "Кофе, пожалуйста."
+    },
+    "politeCoffee": {
+      "en": "Could I have a coffee, please?",
+      "phrase": "Could I have",
+      "meaning": "Можно мне",
+      "ru": "Можно мне кофе, пожалуйста?"
+    },
+    "tea": {
+      "en": "A cup of tea, please.",
+      "phrase": "a cup of tea",
+      "meaning": "чашку чая",
+      "ru": "Чашку чая, пожалуйста."
+    },
+    "clarifyCoffee": {
+      "en": "Actually, a coffee, please.",
+      "phrase": "actually",
+      "meaning": "вообще-то",
+      "ru": "Вообще-то кофе, пожалуйста."
+    },
+    "here": {
+      "en": "For here, please.",
+      "phrase": "for here",
+      "meaning": "здесь",
+      "ru": "Здесь, пожалуйста."
+    },
+    "toGo": {
+      "en": "To go, please.",
+      "phrase": "to go",
+      "meaning": "с собой",
+      "ru": "С собой, пожалуйста."
+    },
+    "clarifyHere": {
+      "en": "Actually, for here, please.",
+      "phrase": "actually",
+      "meaning": "вообще-то",
+      "ru": "Вообще-то здесь, пожалуйста."
+    }
+  },
+  "nodes": [
+    {
+      "id": "welcome",
+      "line": "welcome",
+      "speaker": "Мия",
+      "task": "Выбери, как попросить кофе.",
+      "answers": [
+        {
+          "line": "coffee",
+          "to": "service",
+          "effect": "coffee"
+        },
+        {
+          "line": "politeCoffee",
+          "to": "service",
+          "effect": "coffee"
+        },
+        {
+          "line": "tea",
+          "to": "tea",
+          "effect": "tea"
+        }
+      ]
+    },
+    {
+      "id": "tea",
+      "line": "repeatTea",
+      "speaker": "Мия",
+      "task": "Мия услышала «чай». Уточни, какой напиток ты хотел.",
+      "answers": [
+        {
+          "line": "clarifyCoffee",
+          "to": "service",
+          "effect": "correctCoffee"
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "line": "askService",
+      "speaker": "Мия",
+      "task": "Скажи, где будешь пить кофе.",
+      "answers": [
+        {
+          "line": "here",
+          "to": "receipt",
+          "effect": "receipt"
+        },
+        {
+          "line": "toGo",
+          "to": "spokenToGo",
+          "effect": "toGo"
+        }
+      ]
+    },
+    {
+      "id": "spokenToGo",
+      "line": "confirmToGo",
+      "speaker": "Мия",
+      "task": "Мия записала «с собой». Уточни свой заказ.",
+      "answers": [
+        {
+          "line": "clarifyHere",
+          "to": "receipt",
+          "effect": "correctReceipt"
+        }
+      ]
+    }
+  ]
+}

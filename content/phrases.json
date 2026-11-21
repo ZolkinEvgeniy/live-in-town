@@ -1,0 +1,159 @@
+{
+  "message": {
+    "en": "Your parcel is ready. Pick-up code: 204.",
+    "say": "Your parcel is ready. Pick-up code: two zero four.",
+    "phrase": "pick-up code",
+    "meaning": "код получения",
+    "ru": "Ваша посылка готова к выдаче. Код получения: 204.",
+    "voice": "zira"
+  },
+  "directions": {
+    "en": "Cross the bridge. It’s next to the café.",
+    "phrase": "next to the café",
+    "meaning": "рядом с кафе",
+    "ru": "Перейдите через мост. Пункт выдачи рядом с кафе."
+  },
+  "help": {
+    "en": "How can I help?",
+    "phrase": "help",
+    "meaning": "помочь",
+    "ru": "Чем могу помочь?",
+    "voice": "zira"
+  },
+  "collect": {
+    "en": "I’m here to pick up a parcel."
+  },
+  "askCode": {
+    "en": "What’s your pick-up code?",
+    "phrase": "pick-up code",
+    "meaning": "код получения",
+    "ru": "Какой у вас код получения?",
+    "voice": "zira"
+  },
+  "code204": {
+    "en": "Two zero four."
+  },
+  "code214": {
+    "en": "Two one four."
+  },
+  "code240": {
+    "en": "Two four zero."
+  },
+  "repeat204": {
+    "en": "Two zero four?",
+    "phrase": "zero",
+    "meaning": "ноль",
+    "ru": "Два, ноль, четыре?",
+    "voice": "zira"
+  },
+  "repeat214": {
+    "en": "Two one four?",
+    "phrase": "one",
+    "meaning": "один",
+    "ru": "Два, один, четыре?",
+    "voice": "zira"
+  },
+  "repeat240": {
+    "en": "Two four zero?",
+    "phrase": "zero",
+    "meaning": "ноль",
+    "ru": "Два, четыре, ноль?",
+    "voice": "zira"
+  },
+  "right": {
+    "en": "That’s right."
+  },
+  "correctCode": {
+    "en": "Sorry, it’s two zero four."
+  },
+  "repeatPlease": {
+    "en": "Could you say that again?"
+  },
+  "checkMessage": {
+    "en": "Please check the message and try again.",
+    "phrase": "check the message",
+    "meaning": "проверьте сообщение",
+    "ru": "Проверьте сообщение и попробуйте ещё раз.",
+    "voice": "zira"
+  },
+  "check": {
+    "en": "Let me check."
+  },
+  "parcelHandOff": {
+    "en": "Here you go.",
+    "phrase": "Here you go",
+    "meaning": "вот, пожалуйста",
+    "ru": "Вот, пожалуйста.",
+    "voice": "zira"
+  },
+  "thanks": {
+    "en": "Thank you!",
+    "phrase": "Thank you",
+    "meaning": "спасибо",
+    "ru": "Спасибо!"
+  },
+  "nextDoor": {
+    "en": "Looking for the pick-up point? It’s next door.",
+    "phrase": "next door",
+    "meaning": "по соседству",
+    "ru": "Ищете пункт выдачи? Он по соседству.",
+    "voice": "zira"
+  },
+  "receipt": {
+    "en": "Here’s your receipt.",
+    "phrase": "receipt",
+    "meaning": "чек",
+    "ru": "Вот ваш чек.",
+    "voice": "zira"
+  },
+  "correctedReceipt": {
+    "en": "Here’s the corrected receipt.",
+    "phrase": "corrected receipt",
+    "meaning": "исправленный чек",
+    "ru": "Вот исправленный чек.",
+    "voice": "zira"
+  },
+  "served": {
+    "en": "Here you go. Enjoy your coffee!",
+    "phrase": "Here you go",
+    "meaning": "вот, пожалуйста",
+    "ru": "Вот, пожалуйста. Приятного кофе!",
+    "voice": "zira"
+  },
+  "guestTea": {
+    "en": "A tea, please.",
+    "phrase": "a tea",
+    "meaning": "одна порция чая",
+    "ru": "Чай, пожалуйста."
+  },
+  "askFood": {
+    "en": "Would you like something to eat?"
+  },
+  "guestJustTea": {
+    "en": "No, thank you. Just a tea.",
+    "phrase": "just a tea",
+    "meaning": "только чай",
+    "ru": "Нет, спасибо. Только чай."
+  },
+  "guestToGo": {
+    "en": "To go, please.",
+    "phrase": "to go",
+    "meaning": "с собой",
+    "ru": "С собой, пожалуйста."
+  },
+  "guestWholeOrder": {
+    "en": "A tea, please. To go, please."
+  },
+  "drinkCoffee": {
+    "en": "Coffee"
+  },
+  "drinkTea": {
+    "en": "Tea"
+  },
+  "ceramicCup": {
+    "en": "Ceramic cup"
+  },
+  "paperCup": {
+    "en": "Paper cup"
+  }
+}

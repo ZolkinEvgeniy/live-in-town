@@ -1,0 +1,10 @@
+{
+  "name": "live-in-town",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node tools/studio.js",
+    "build": "node tools/build.js",
+    "check": "node tools/check.js"
+  }
+}
