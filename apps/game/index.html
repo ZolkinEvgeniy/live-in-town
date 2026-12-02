@@ -1,41 +1,10 @@
 <!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fbf3e6">
-  <title>Corner Café</title>
-  <link rel="stylesheet" href="game.css">
-  <script src="lines.js" defer></script>
-  <script src="cafe-scene.js" defer></script>
-  <script src="district-scene.js" defer></script>
-  <script src="game.js" defer></script>
-</head>
-<body>
-  <main class="game">
-    <header class="header">
-      <div class="brand">
-        <p id="location-name">Дом</p>
-        <h1 lang="en">Corner Café</h1>
-      </div>
-      <button class="nav-button" id="map-back" type="button" hidden>На карту</button>
-    </header>
-    <div class="scene" id="scene" data-location="home">
-      <canvas id="district-canvas" width="764" height="509" role="img"
-        aria-label="Рабочий стол у окна. На столе ноутбук, смартфон и кружка."></canvas>
-      <canvas id="cafe-canvas" width="960" height="560" role="img"
-        aria-label="Мия у стойки кафе. На стойке чашка кофе и витрина с круассаном." hidden></canvas>
-      <button class="phone-hotspot" id="phone-hotspot" type="button" aria-label="Открыть сообщение на телефоне"></button>
-      <div class="map-hotspots" id="map-hotspots" aria-label="Здания на карте" hidden>
-        <button type="button" class="hotspot house" data-destination="home">Дом</button>
-        <button type="button" class="hotspot coffee-shop" data-destination="cafe">Кафе</button>
-        <button type="button" class="hotspot parcel-shop" data-destination="pickup">Пункт выдачи</button>
-      </div>
-    </div>
-    <div class="goal" id="goal" hidden></div>
-    <section class="panel" id="panel" aria-label="Действия в локации"></section>
-    <noscript><p class="panel">Для игры нужен JavaScript.</p></noscript>
-  </main>
-  <dialog class="phone" id="phone" aria-labelledby="phone-title"></dialog>
-</body>
-</html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live in Town · Старый город</title><link rel="stylesheet" href="town.css">
+<script defer src="town-data.js"></script><script defer src="town-model.js"></script><script defer src="town-engine.js"></script><script defer src="town-assets.js"></script><script defer src="town-art.js"></script><script defer src="town-play.js"></script></head>
+<body><header><div class="brand"><span class="stamp" aria-hidden="true">T</span> Live in Town</div><nav><button id="journal">☷ &nbsp; Журнал</button><button id="settings" aria-label="Настройки">⚙</button></nav></header>
+<main><div class="heading"><div><small>СТАРЫЙ ГОРОД</small><h1 id="name"></h1></div><span id="save-note" role="status"></span></div>
+<div class="spread"><section class="scene"><div class="picture" id="picture"><div id="town-art" class="art-frame" role="img"></div><div id="pins"></div></div><div class="caption"><span id="scene-caption"></span><button id="map">На карту ↗</button></div></section>
+<section class="panel" id="panel" aria-label="Взаимодействие"></section></div><section id="inspector" hidden></section></main>
+<dialog id="modal"><header><h2 id="modal-title"></h2><button id="dismiss" aria-label="Закрыть">×</button></header><div id="modal-body"></div></dialog>
+<noscript>Для игры включите JavaScript.</noscript></body></html>

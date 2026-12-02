@@ -1,0 +1,122 @@
+const assert = require('node:assert/strict');
+const {readTown,town:model} = require('./project');
+const {create} = require('../apps/game/town-engine');
+const project=readTown();
+const copy=structuredClone;
+const row=(type,id,p=project)=>model.byId(p[type],id);
+
+function walk(route) {
+  let game=create(project);
+  const go=(...scenes)=>scenes.forEach(id=>assert.ok(game.move(id),'Переход в '+id));
+  function talk(who,expected){
+    const [q]=game.topics(who);assert.equal(q?.id,expected);assert.ok(game.begin('quests',q.id));
+    return q.id;
+  }
+  function next(type,id,choice=0){
+    const n=game.current(type,id);
+    const a=game.answers(n)[choice];assert.ok(game.advance(type,id,a?.id||0));
+  }
+  function finish(type,id,choice=0){
+    for(let i=0;game.current(type,id);i++){assert.ok(i<12);next(type,id,choice);choice=0;}
+  }
+  function sms(id,interrupt=false) {
+    assert.ok(game.begin('sms',id));next('sms',id);
+    if(interrupt){
+      const position=copy(game.s.positions['sms/'+id]);
+      game=create(project,JSON.parse(JSON.stringify(game.s)));go(0,5);
+      assert.ok(!game.begin('sms',id));assert.deepEqual(game.s.positions['sms/'+id],position);
+      if(id===1){talk(2,7);assert.equal(game.answers(game.current('quests',7))[0].fallback,true);}
+      go(0,1);assert.ok(game.begin('sms',id));
+    }
+    finish('sms',id);assert.equal(game.s.sms[id].done,true);
+  }
+  function withoutCode(){
+    talk(2,7);assert.deepEqual(game.answers(game.current('quests',7)).map(a=>a.fallback),[true]);
+    finish('quests',7);assert.equal(game.stage(7),'active');assert.equal(game.stage(8),'done');assert.equal(game.stage(9),'new');
+  }
+  assert.equal(game.s.scene,1);assert.equal(Object.keys(game.s.addresses).length,4);
+  game.readMail(1);assert.equal(game.s.journal.length,0);
+  go(0,6);assert.equal(game.topics(3).length,0);go(0,1);
+  game.readMail(1,true);game.readMail(1,true);assert.equal(game.s.journal.length,1);
+  go(0,5);assert.ok(!game.readMail(1));talk(2,1);finish('quests',1);
+  assert.equal(game.stage(8),'new');assert.equal(game.stage(2),'active');
+  go(0,2);talk(1,2);finish('quests',2);assert.equal(game.placement(row('people',3)).scene,2);talk(3,3);finish('quests',3);
+  assert.equal(game.placement(row('people',3)).scene,4);assert.ok(game.s.flags[1]);go(4);talk(3,4);
+  next('quests',4,route==='no'?1:0);const pos=copy(game.s.positions['quests/4']);
+  game=create(project,copy(game.s));assert.equal(game.s.scene,4);assert.deepEqual(game.s.positions['quests/4'],pos);
+  assert.equal(game.stage(5),'new');assert.equal(game.stage(6),'new');assert.equal(game.stage(7),'new');
+  assert.ok(game.begin('quests',4));finish('quests',4);go(2,0);
+  if(route==='no'){
+    go(5);assert.equal(game.topics(2).length,0);go(0,1);
+    assert.deepEqual(Object.keys(game.s.sms),['2']);
+    assert.ok(game.begin('sms',2));next('sms',2);assert.equal(game.s.quests[7]?.accepted,undefined);
+    assert.ok(game.begin('sms',2));finish('sms',2);assert.equal(game.s.quests[7].accepted,'sms/2');
+    go(0,5);withoutCode();withoutCode();assert.equal(game.s.sms[3],undefined);go(0,1);sms(3,true);
+  }else{
+    assert.equal(game.s.quests[7].accepted,'quests/4');
+    if(route==='yes-post'){go(5);withoutCode();withoutCode();go(0);}
+    go(1);assert.deepEqual(Object.keys(game.s.sms),['1']);sms(1,route==='yes-home');
+    assert.equal(game.s.sms[3],undefined);
+  }
+  go(0,5);talk(2,7);assert.deepEqual(game.answers(game.current('quests',7)).map(a=>a.fallback),[false]);
+  next('quests',7);assert.equal(game.stage(9),'new');game=create(project,copy(game.s));finish('quests',7);
+  assert.equal(game.stage(9),'active');assert.equal(game.placement(row('people',3)).scene,6);
+  go(0,6);talk(3,9);next('quests',9);next('quests',9,route==='no'?1:0);finish('quests',9);
+  assert.equal(game.stage(9),'done');assert.equal(game.topics(3).length,0);
+  assert.deepEqual(game.s.journal.map(j=>j.id),[1,2,3,7,9]);
+  assert.equal(new Set(game.s.log.map(c=>c.id)).size,game.s.log.length);
+  console.log('Пройден маршрут '+route);
+}
+['yes-post','yes-home','no'].forEach(walk);
+
+const edited=copy(project),quest=row('quests',1,edited),original=copy(quest);
+const duplicate=model.duplicate(edited,'quests',quest);
+assert.notEqual(duplicate.dialog.start,quest.dialog.start);
+assert.equal(duplicate.dialog.nodes.at(-1).commands[0].target,duplicate.id);
+assert.deepEqual(quest,original);
+duplicate.dialog.nodes[0].phrase.en='Edited';assert.notEqual(duplicate.dialog.nodes[0].phrase.en,quest.dialog.nodes[0].phrase.en);
+model.validate(edited,project);
+const changed=copy(project);
+row('quests',1,changed).dialog.nodes[0].phrase.en='Updated';
+assert.equal(model.prepare(changed,project).quests[0].dialog.version,1);
+const ending=changed.quests[0].dialog.nodes.at(-1).commands[0],oldId=ending.id;
+ending.target=2;model.prepare(changed,project);assert.notEqual(ending.id,oldId);assert.equal(changed.quests[0].dialog.version,2);
+const broken=copy(project);broken.people.shift();assert.throws(()=>model.validate(broken),/people #1/);
+
+const codes=copy(project);
+codes.codes[0].value='302';codes.codes[1].value='095';
+const playable=model.playable(model.validate(codes));
+assert.match(playable.mail[0].body.en,/302/);
+assert.match(playable.quests[0].journal,/302/);
+assert.match(playable.quests[0].dialog.nodes[0].answers[0].phrase.en,/three zero two/);
+assert.match(playable.sms[0].dialog.nodes[0].phrase.en,/095/);
+assert.match(playable.quests[6].dialog.nodes[0].answers[0].phrase.en,/zero nine five/);
+codes.codes.pop();assert.throws(()=>model.validate(codes),/код #2/);
+
+const game=create(project);game.readMail(1,true);
+const old=copy(game.s);old.scene=42;old.journal.push({id:99,text:'Старое поручение'});old.mail[23]={read:true};
+const oldCafe=copy(old);oldCafe.scene=3;assert.equal(create(project,oldCafe).s.scene,2);
+const restored=create(project,old);assert.equal(restored.s.scene,1);assert.equal(restored.s.mail[23],undefined);
+assert.equal(restored.s.journal.at(-1).text,'Старое поручение');
+
+const deferred=copy(project),message=deferred.sms[0],first=message.dialog.nodes[0];
+first.commands.push({id:model.take(deferred,'commands'),type:'flag',target:1});
+const test=create(deferred);test.s.quests[5]={stage:'done'};test.s.quests[4]={stage:'done'};test.settle();
+test.begin('sms',1);test.advance('sms',1);assert.equal(test.s.flags[1],undefined);
+const revised=copy(deferred);revised.sms[0].dialog.start=revised.sms[0].dialog.nodes[1].id;
+model.prepare(revised,deferred);const resumed=create(revised,test.s);
+assert.equal(resumed.s.positions['sms/1'].pending.length,0);
+resumed.advance('sms',1);assert.equal(resumed.s.flags[1],undefined);
+test.advance('sms',1);assert.equal(test.s.flags[1],true);
+const queued=copy(project),topic=queued.quests[0],other=model.duplicate(queued,'quests',topic);
+topic.mode='click';topic.pause={flag:1};
+other.mode='click';other.when={flag:1};
+const queueGame=create(queued);queueGame.move(0);queueGame.move(5);
+queueGame.begin('quests',topic.id);const order=queueGame.s.queue[topic.id];
+queueGame.s.flags[1]=true;queueGame.settle();
+assert.equal(queueGame.stage(topic.id),'paused');assert.equal(queueGame.topics(2)[0].id,other.id);
+other.priority=10;other.when={all:[]};
+queueGame.s.flags[1]=false;queueGame.settle();
+assert.equal(queueGame.stage(topic.id),'active');assert.equal(queueGame.s.queue[topic.id],order);
+assert.equal(queueGame.topics(2)[0].id,topic.id,'Незавершённый разговор должен иметь преимущество перед новым');
+console.log('Проверены копирование, ссылки, версии диалогов, восстановление и отложенные команды.');

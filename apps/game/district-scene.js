@@ -76,7 +76,7 @@ const District = (() => {
     tree(w*.17,h+12,1.35,true); tree(w*.88,h+18,1.58); tree(w*.54,h+14,.9,true);
     ctx.restore();
   }
-  function homeBase() {
+  function homeBase(withDevices = true) {
     rect(0,-150,764,770,gradient(0,-110,710,445,'#f9d8a7','#d99877'));
     path('M152-150H240L648 363H339Z','#ffe6ab55');
     path('M244-150H260L665 363H648Z','#fff1bd48');
@@ -137,6 +137,11 @@ const District = (() => {
     path('M659 346Q687 338 717 346L713 385Q709 399 686 397Q664 397 661 383Z',gradient(658,344,718,384,'#e49a63','#af5c3f'),'#93583e');
     oval(688,346,29,7,'#e9b37c'); oval(688,346,24,4.5,'#593e32');
     // Laptop and the landscape on its screen.
+    if (withDevices) laptop();
+    deskNotes();
+    if (withDevices) phone();
+  }
+  function laptop() {
     oval(354,418,142,10,'#80574638');
     path('M234 378L225 250Q224 241 234 241H439Q446 241 447 249L457 378Z','#39464a','#65564a',3);
     clipped('M234 249H439L449 368H242Z',()=>{
@@ -152,6 +157,8 @@ const District = (() => {
     for(let j=0;j<3;j++) for(let i=0;i<16;i++) rect(239+i*13-j*2,385+j*4,10,2.7,'#89918a');
     path('M308 402H371L377 411H303Z','#b6aa95','#8d8778',1);
     // Notebook, pencil and closed journal at the edges of the desk.
+  }
+  function deskNotes() {
     path('M12 447L87 388L190 401L144 466Z','#a77b54');
     path('M11 440L86 382L189 395L143 457Z','#f1d8a6','#b89368');
     for(let i=0;i<6;i++) path('M'+(82-i*5)+' '+(394+i*7)+'l74 10',null,'#be9e762e',1.6);
@@ -161,6 +168,8 @@ const District = (() => {
     path('M565 455L701 443V449L566 463Z','#d9bd92');
     path('M648 401L654 400L686 450L679 451Z','#b99164');
     // Phone is entirely drawn here except for the notification light.
+  }
+  function phone() {
     path('M412 476L475 418Q479 415 486 416L534 423Q541 424 537 432L478 491Q475 495 467 494L415 486Q408 484 412 476Z','#283a40','#766a58',2.5);
     path('M418 478L478 422Q480 420 485 421L529 428L471 485Z',gradient(438,475,512,426,'#51666d','#72909a'));
     path('M431 466L442 456L498 459L487 469Z','#9aabb036');
@@ -273,16 +282,16 @@ const District = (() => {
       for (const [x,y] of [pts[0],pts[6]]) {tile(x-4,y-26,9,30,2,'#f2d6ab','#b19880');oval(x+.5,y-25,5,3,'#ffe5bb');}
     }
   }
-  function mapBase() {
+  function mapBase(withBuildings = true, autumn = false) {
     rect(0,0,764,509,gradient(0,0,764,509,'#e7ce9e','#f2d5a8'));
     path(canal,'#74969b','#b69f82',18);path(canal,gradient(200,0,550,509,'#86a9a9','#517e8b'),'#efe0bc',7);
     for(const d of ['M-23 246L161 175L302 125','M-25 427L136 360L230 288','M396 223L533 169L775 99','M423 292L557 252L779 192','M513 498L677 444L787 402']){
       path(d,null,'#d8ba94',28); path(d,null,'#f6dfb7',24);
     }
     for(const [x,y,s] of [[13,139,.95],[256,96,.66],[304,73,.64],[344,32,.74],[474,93,.67],[720,115,1.15],[751,158,.75],[478,220,.64],[24,343,1.1],[82,313,.8],[160,328,.86],[20,491,.92],[95,472,1.15],[189,460,.8],[457,307,.94],[488,347,.64],[744,379,.88],[744,471,.95]]){
-      tree(x,y,s,x%3===0);
+      tree(x,y,s,autumn || x%3===0);
     }
-    building(62,56,'home');building(511,42,'cafe');building(526,268,'pickup');
+    if(withBuildings){building(62,56,'home');building(511,42,'cafe');building(526,268,'pickup');}
     fence([[13,274],[58,255],[102,237],[147,218],[192,200],[238,181],[276,163]]);
     fence([[425,313],[447,331],[469,347],[491,361],[513,375]]);
     fence([[101,356],[133,376],[165,394],[196,412],[227,431]]);
@@ -322,17 +331,24 @@ const District = (() => {
     ctx.restore();
   }
   function person(kind) {
-    const staff=kind==='clerk', mia=kind==='mia', woman=staff||mia;
+    const staff=kind==='clerk', mia=kind==='mia', photographer=kind==='photographer', woman=staff||mia||photographer;
     const hair=woman?'#543728':'#443c32', skin=woman?'#efb087':'#dca27d';
     if(woman) {oval(18,-37,17,17,hair);oval(16,-39,12,11,'#694634');}
     path('M-48 72Q-46 36-36 24Q-26 14-12 14L12 13Q33 16 39 30Q47 47 50 72Z',
-      woman?'#f4dfbd':'#71939c','#876d58',1.8);
+      photographer?'#6e9691':kind==='barista'?'#eed9b4':woman?'#f4dfbd':'#71939c','#876d58',1.8);
     path('M-10 1L-12 17Q-7 27 5 23L13 15L10-4Z',skin,'#b27c5c',1.5);
     path('M-9 8Q1 14 11 3L11 8Q2 19-10 14Z','#d48e6c');
-    if(woman) {
+    if(photographer){
+      path('M-15 16Q-9 34 3 36Q12 29 16 15L22 18Q14 38 4 43Q-11 38-20 18Z','#e7d9b7');
+      path('M19 18L25 20L-16 72H-24Z','#756044');
+      oval(-2,48,2,2,'#e3c39a');
+    } else if(woman) {
       path('M-23 19L-18 16L-12 37H15L18 15L24 17L25 40L35 72H-33L-25 42Z',staff?'#36596c':'#b46a4e');
       path('M-26 55Q-30 47-35 48M30 52Q34 44 37 45',null,'#bcaa90',2);
       tile(3,41,14,5,1,'#ead6ad');
+    } else if(kind==='barista'){
+      path('M-23 20L-16 17L-10 35H12L18 17L24 20L20 39L30 72H-31L-22 40Z','#98553c');
+      path('M-11 48H10V57Q0 64-11 57Z','#ae694b');
     } else {
       path('M-13 18L-1 26L-8 34L-20 21ZM12 16L0 25L7 32L19 20Z','#547982');
     }
@@ -345,9 +361,10 @@ const District = (() => {
     oval(-17,-15,1.7,2.3,'#40372e');oval(0,-16,1.8,2.4,'#40372e');
     path('M-11-16q0 5 -3 8q2 2 5 1',null,'#bd805e',1.3);
     path('M-12-1q5 4 12 -2',null,'#994f43',1.7);
+    if(kind==='barista')path('M-17-5Q-11-12-7-8Q-3-12 4-7Q1-3-5-5Q-9-2-17-5Z',hair);
     oval(18,-6,1.9,2.3,'#e4b468');
   }
-  function pickupBase() {
+  function pickupBase(withClerk = true) {
     rect(0,0,764,509,gradient(0,0,764,450,'#f7cfa8','#deac8e'));
     path('M0 448L301 375H764V509H0Z','#d5ae91');
     for(let i=0;i<6;i++) path('M'+(i*110-225)+' 509l213 -135',null,'#bd987e',2);
@@ -382,15 +399,17 @@ const District = (() => {
     path('M61 446L222 400V416L61 463Z','#466879');
     path('M64 459v30m140 -71v27M39 440v28',null,'#90694f',6);
     plant(26,443,1.8);
-    at(601,238,1.23,()=>person('clerk'));
+    if(withClerk)at(601,238,1.23,()=>person('clerk'));
     // Countertop and the clerk's folded hands.
     path('M361 313H764V509H367Z','#bc7959');
     rect(369,337,395,172,gradient(370,341,690,501,'#d09168','#b57457'));
     for(let i=0;i<5;i++){const x=382+i*86;rect(x,354,72,143,'#b97958');rect(x+3,357,66,137,'#ce8b66');}
     path('M349 309L386 294H764V327H350Q342 320 349 309Z','#dfac7e','#ac7457',2.4);
     path('M350 318H764V331H355Q349 331 350 318Z','#b77958');
-    path('M548 294Q550 284 564 282L589 284L613 277L636 284L626 294L607 295L593 291L578 299L556 299Z','#efb48d','#b68061',1.5);
-    for(let i=0;i<3;i++)path('M'+(563+i*4)+' 295l9 -7',null,'#ca9071',1);
+    if(withClerk){
+      path('M548 294Q550 284 564 282L589 284L613 277L636 284L626 294L607 295L593 291L578 299L556 299Z','#efb48d','#b68061',1.5);
+      for(let i=0;i<3;i++)path('M'+(563+i*4)+' 295l9 -7',null,'#ca9071',1);
+    }
     tile(661,250,62,42,4,'#344c5a');path('M682 292H703L708 304H675Z','#49616b');
     plant(743,291,.42);
   }
@@ -431,10 +450,32 @@ const District = (() => {
     cancelAnimationFrame(frame);render(performance.now());
     if(!motion.matches && place!=='cafe' && !document.hidden)frame=requestAnimationFrame(animate);
   }
-  if (motion.addEventListener) motion.addEventListener('change',refresh);
-  else motion.addListener(refresh);
-  document.addEventListener('visibilitychange',refresh);
+  if(canvas){
+    if (motion.addEventListener) motion.addEventListener('change',refresh);
+    else motion.addListener(refresh);
+    document.addEventListener('visibilitychange',refresh);
+  }
   return {
+    paint(context,kind,detail,t=0) {
+      const previous=ctx;ctx=context;ctx.save();
+      try {
+        switch(kind){
+          case 'home': homeBase(false); break;
+          case 'curtain': unread=false;homeDetails(t);break;
+          case 'mail': ctx.translate(-194,-240);laptop();break;
+          case 'sms': ctx.translate(-408,-415);phone();break;
+          case 'canal': mapBase(false,detail==='autumn');break;
+          case 'water': mapDetails(t);break;
+          case 'building': building(13,43,detail);break;
+          case 'pickup': pickupBase(false);break;
+          case 'leaves': ready=false;pickupDetails(t,0);break;
+          case 'person': at(50,56,1,()=>person(detail));break;
+          case 'parcel': box(0,10,84,53,19);break;
+          case 'vista': vista(0,0,250,215);break;
+          case 'plant': plant(0,0,1);break;
+        }
+      } finally {ctx.restore();ctx=previous;}
+    },
     show(next, parcelReady, hasUnread) {
       if(next!==place){highlighted=null;if(parcelReady&&next==='pickup')deliveryAt=-Infinity;}
       place=next;ready=parcelReady;unread=hasUnread;
@@ -453,7 +494,8 @@ const District = (() => {
       } else {
         oval(48,48,46,46,kind==='player'?'#abc9dd':'#f5d3b0');
         ctx.save();ctx.beginPath();ctx.arc(48,48,46,0,tau);ctx.clip();
-        at(48,55,.91,()=>person(kind));ctx.restore();
+        at(48,55,.91,()=>person(kind));
+        ctx.restore();
       }
       ctx=previous;return icon;
     },

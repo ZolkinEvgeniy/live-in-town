@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "coordinates": "Pixels from the upper-left corner of the original frame",
+  "scenes": {
+    "home": {
+      "reference": "../../../images/home.png",
+      "background": "home/background.png",
+      "width": 1310,
+      "height": 1200,
+      "layers": {
+        "mail-unread": {
+          "file": "home/mail-unread.png",
+          "x": 126,
+          "y": 675,
+          "width": 166,
+          "height": 131
+        },
+        "sms-unread": {
+          "file": "home/sms-unread.png",
+          "x": 392,
+          "y": 950,
+          "width": 52,
+          "height": 36
+        }
+      }
+    },
+    "cafe-counter": {
+      "reference": "../../../images/cafe.png",
+      "background": "cafe-counter/background.png",
+      "width": 1310,
+      "height": 1200,
+      "layers": {
+        "mia": {
+          "file": "cafe-counter/mia.png",
+          "x": 318,
+          "y": 390,
+          "width": 340,
+          "height": 664
+        },
+        "coffee": {
+          "file": "cafe-counter/coffee.png",
+          "x": 603,
+          "y": 631,
+          "width": 124,
+          "height": 88
+        }
+      }
+    },
+    "cafe-window": {
+      "reference": "../../../images/mia-cafe-scene.png",
+      "background": "cafe-window/background.png",
+      "width": 941,
+      "height": 861,
+      "layers": {
+        "mia": {
+          "file": "cafe-window/mia.png",
+          "x": 243,
+          "y": 65,
+          "width": 435,
+          "height": 685
+        }
+      }
+    },
+    "post": {
+      "reference": "../../../images/post.png",
+      "background": "post/background.png",
+      "width": 1310,
+      "height": 1200,
+      "layers": {
+        "parcel": {
+          "file": "post/parcel.png",
+          "x": 385,
+          "y": 617,
+          "width": 312,
+          "height": 195
+        }
+      }
+    },
+    "photolab": {
+      "reference": "../../../images/photolab.png",
+      "background": "photolab/background.png",
+      "width": 1310,
+      "height": 1200,
+      "layers": {
+        "mia": {
+          "file": "photolab/mia.png",
+          "x": 700,
+          "y": 195,
+          "width": 365,
+          "height": 988
+        },
+        "parcel": {
+          "file": "photolab/parcel.png",
+          "x": 5,
+          "y": 663,
+          "width": 267,
+          "height": 193
+        }
+      }
+    }
+  }
+}

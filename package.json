@@ -5,6 +5,8 @@
   "scripts": {
     "start": "node tools/studio.js",
     "build": "node tools/build.js",
-    "check": "node tools/check.js"
+    "check": "node tools/check.js",
+    "preview": "node tools/studio.js --dist",
+    "lan": "node tools/studio.js --dist --lan"
   }
 }

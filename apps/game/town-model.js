@@ -1,0 +1,202 @@
+/* Shared by the editor, the game and the local project server. */
+const TownModel = (() => {
+  const types = ['groups','flags','codes','addresses','scenes','devices','people','quests','sms','mail'];
+  const counted = [...types,'doors','nodes','answers','commands'];
+  const byId = (list,id) => list.find(item => item.id === id);
+  const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
+  const art = {
+    scene:['home','counter','table','pickup','studio'],
+    portrait:['barista','mia','clerk','player'],
+    person:['none','mia-counter','mia-table','mia-studio'],
+    prop:['coffee','post-parcel','studio-parcel'],
+    device:['none','mail-unread','sms-unread'],
+    map:['town-map']
+  };
+  const empty = () => ({all:[]});
+  const phrase = () => ({en:'Hello!',ru:'Привет!',hint:'',say:''});
+  const area = () => ({x:35,y:35,w:20,h:30});
+  const browserProjectKey = 'town.project.v2';
+  function readBrowserProject(storage) {
+    try {
+      const raw=storage.getItem(browserProjectKey);
+      return raw ? validate(JSON.parse(raw)) : null;
+    } catch {
+      return null;
+    }
+  }
+  const digits = ['zero','one','two','three','four','five','six','seven','eight','nine'];
+  function expand(text,codes) {
+    return text.replace(/\{(code|digits):(\d+)\}/g,(_,kind,id)=>{
+      const code=byId(codes,Number(id));
+      if(!code)throw Error('Отсутствует код #'+id);
+      return kind==='code'?code.value:[...code.value].map(d=>digits[Number(d)]).join(' ');
+    });
+  }
+  function playable(project) {
+    const p=structuredClone(project);
+    function resolve(obj){
+      if(!obj || typeof obj!=='object')return;
+      for(const [key,v] of Object.entries(obj)){
+        if(['en','ru','say','hint','journal'].includes(key) && typeof v==='string')obj[key]=expand(v,p.codes);
+        else if(v && typeof v==='object')resolve(v);
+      }
+    }
+    resolve(p);return p;
+  }
+  const take = (p,type) => { const n=p.next[type] || 1; p.next[type]=n+1; return n; };
+  function entities(p,visit) {
+    for (const type of types) for (const row of p[type]) {
+      visit(type,row);
+      for (const d of row.doors || []) visit('doors',d);
+      for (const node of row.dialog?.nodes || []) {
+        visit('nodes',node);
+        for (const a of node.answers) visit('answers',a);
+        for (const branch of [node,...node.answers]) for (const c of branch.commands) visit('commands',c);
+      }
+    }
+  }
+  function structure(d) {
+    if (!d) return '';
+    const commands = list => list.map(c=>[c.id,c.type,c.target]);
+    return JSON.stringify([d.start,d.nodes.map(n=>[n.id,n.speaker,n.to,commands(n.commands),
+      n.answers.map(a=>[a.id,a.to,a.fallback,commands(a.commands)])])]);
+  }
+  function prepare(p,old) {
+    const prior = new Map();
+    entities(old,(type,row)=>{if(type==='commands') prior.set(row.id,row);});
+    entities(p,(type,row)=>{
+      const was=prior.get(row.id);
+      if(type==='commands' && was && (was.type!==row.type || was.target!==row.target)) row.id=take(p,type);
+    });
+    for(const type of ['quests','sms']) for(const row of p[type]) if(row.dialog) {
+      const d=byId(old[type],row.id)?.dialog;
+      row.dialog.version=d ? d.version + Number(structure(row.dialog)!==structure(d)) : 1;
+    }
+    return p;
+  }
+  function validate(p,old) {
+    const fail = (where,msg) => { throw Error(where+' · '+msg); };
+    if(p.version!==1 || !p.name?.trim() || !p.hero?.trim() || !art.map.includes(p.mapArt)) fail('Проект','Проверьте название, героя, карту и версию.');
+    const ids={}, previous={};
+    for(const type of counted){ids[type]=new Set();previous[type]=new Set();}
+    if(old) entities(old,(t,r)=>previous[t].add(r.id));
+    for(const type of types) if(!Array.isArray(p[type])) fail(type,'Ожидается список.');
+    entities(p,(t,r)=>{
+      if(!Number.isSafeInteger(r.id)||r.id<1||ids[t].has(r.id)) fail(t,'Недопустимый или повторный ID '+r.id);
+      if(old && r.id<(old.next[t]||1) && !previous[t].has(r.id)) fail(t,'ID уже зарезервирован: '+r.id);
+      ids[t].add(r.id);
+    });
+    for(const t of counted) if(!Number.isSafeInteger(p.next[t]||1)||(p.next[t]||1)<=Math.max(0,...ids[t]) || old && (p.next[t]||1)<(old.next[t]||1)) fail(t,'Проверьте счётчик ID.');
+    const ref=(type,id,path,optional=false)=>{if(!(optional && id===0) && !ids[type].has(id)) fail(path,'Нет ссылки '+type+' #'+id);};
+    const choice=(value,list,path)=>{if(!list.includes(value))fail(path,'Недопустимое значение '+value);};
+    function condition(c,path) {
+      if(!c || typeof c!=='object')fail(path,'Ожидается условие.');
+      if('all' in c || 'any' in c) {
+        const list=c.all??c.any;
+        if(!Array.isArray(list))fail(path,'Укажите список условий.');
+        list.forEach((child,i)=>condition(child,path+' ['+(i+1)+']'));
+      } else if('quest' in c) {ref('quests',c.quest,path);choice(c.stage,['new','accepted','active','paused','done'],path);}
+      else if('sms' in c) {ref('sms',c.sms,path);choice(c.stage,['delivered','read','done'],path);}
+      else if('scene' in c)ref('scenes',c.scene,path);
+      else if('flag' in c)ref('flags',c.flag,path);
+      else fail(path,'Неизвестное условие.');
+    }
+    const rect=(a,path)=>{
+      if(!a || ![a.x,a.y,a.w,a.h].every(Number.isFinite) || a.x<0 || a.y<0 || a.w<=0 || a.h<=0 || a.x+a.w>100.001 || a.y+a.h>100.001)fail(path,'Область должна помещаться в сцену (0–100%).');
+    };
+    const checkText=(v,path)=>{try{expand(v,p.codes);}catch(error){fail(path,error.message);}};
+    const line=(v,path)=>{
+      if(!v?.en?.trim() || !v.ru?.trim() || typeof v.say!=='string' || typeof v.hint!=='string')fail(path,'Заполните английскую фразу и перевод.');
+      for(const field of ['en','ru','hint','say'])checkText(v[field],path+' / '+field);
+    };
+    const number=(v,path)=>{if(!Number.isFinite(v))fail(path,'Введите число.');};
+    for(const type of types) for(const r of p[type]) {
+      const path=type+' #'+r.id+' «'+r.name+'»';
+      if(!r.name?.trim())fail(path,'Заполните название.');
+      if(['addresses','quests','sms','mail'].includes(type))condition(r.when,path+' / условие');
+      if(type==='codes' && (typeof r.value!=='string' || !/^\d+$/.test(r.value)))fail(path,'Код должен содержать цифры.');
+      if(r.area)rect(r.area,path+' / область');
+      if(['quests','sms','mail'].includes(type))ref('groups',r.group,path+' / сюжет');
+      if(type==='addresses'){ref('scenes',r.entry,path+' / вход'); rect(r.area,path);}
+      if(type==='devices'){rect(r.area,path);number(r.layer,path);choice(r.image,art.device,path+' / значок');if(r.visual)rect(r.visual,path+' / размещение значка');}
+      if(type==='scenes'){
+        choice(r.art,art.scene,path);
+        for(const d of r.doors){ref('scenes',d.to,path+' / переход '+d.name);rect(d.area,path);if(!d.name?.trim())fail(path,'Назовите переход.');}
+        for(const item of r.props){
+          choice(item.image,art.prop,path);
+          condition(item.when,path+' / предмет');
+          if(item.visual)rect(item.visual,path+' / размещение предмета');
+          number(item.layer,path);
+          if(item.during!==undefined){
+            const localNodes=p.quests.filter(q=>q.scene===r.id).flatMap(q=>q.dialog?.nodes||[]);
+            if(!Array.isArray(item.during) || !item.during.length || item.during.some(id=>!byId(localNodes,id)))fail(path,'Выберите реплики заданий этой сцены для показа предмета.');
+          }
+        }
+      }
+      if(type==='people'){
+        choice(r.avatar,art.portrait,path);line(r.idle,path);if(!r.placements.length)fail(path,'Добавьте базовое размещение.');
+        for(const a of r.placements){ref('scenes',a.scene,path+' / размещение');choice(a.image,art.person,path);rect(a.area,path);if(a.visual)rect(a.visual,path+' / изображение');condition(a.when,path+' / размещение');number(a.layer,path);number(a.priority,path);if(!(a.scale>0 && Number.isFinite(a.scale)))fail(path,'Масштаб должен быть положительным.');}
+      }
+      if(type==='mail'){
+        choice(r.mode,['condition','command'],path);ref('people',r.person,path+' / отправитель');ref('quests',r.target,path+' / принять',true);line(r.subject,path);line(r.body,path);
+      }
+      if(type==='quests'){
+        choice(r.mode,['auto','click','accept','fact','scene'],path);condition(r.pause,path+' / пауза');number(r.priority,path);
+        ref('scenes',r.scene,path+' / сцена',r.mode==='fact');ref('people',r.person,path+' / инициатор',r.mode==='fact');
+        for(const person of r.participants)ref('people',person,path+' / участник');
+        if(typeof r.journal!=='string')fail(path,'Проверьте журнал.');
+        checkText(r.journal,path+' / журнал');
+      }
+      if(type==='sms')ref('people',r.person,path+' / отправитель');
+      if(type==='sms' || type==='quests' && r.mode!=='fact') {
+        const d=r.dialog;
+        if(!d || !d.nodes?.length || !Number.isSafeInteger(d.version))fail(path,'Создайте диалог.');
+        const own=new Set(d.nodes.map(n=>n.id));
+        if(!own.has(d.start))fail(path,'Начальная реплика отсутствует.');
+        for(const n of d.nodes){
+          const np=path+' / реплика #'+n.id;
+          ref('people',n.speaker,np+' / говорящий',true);
+          if(n.speaker && n.speaker!==r.person && !(r.participants||[]).includes(n.speaker))fail(np,'Говорящий должен участвовать в диалоге.');
+          for(const b of [n,...n.answers]){
+            const bp=b===n?np:np+' / ответ #'+b.id;
+            line(b.phrase,bp);
+            if(b.to!==0 && !own.has(b.to))fail(bp,'Переход должен вести в реплику этого диалога.');
+            if(b!==n)condition(b.when,bp);
+            for(const c of b.commands){
+              choice(c.type,Object.keys(targetType),bp);ref(targetType[c.type],c.target,bp+' / команда #'+c.id);
+            }
+          }
+        }
+      }
+    }
+    for(const [from,to] of Object.entries(p.sceneRedirects||{})){
+      if(!/^\d+$/.test(from) || Number(from)<1 || ids.scenes.has(Number(from)))fail('Переходы сохранений','Исходная сцена должна быть удалена.');
+      ref('scenes',to,'Переход сохранения из сцены #'+from);
+    }
+    if(p.ending)condition(p.ending.when,'Проект / условие финала');
+    if(!ids.scenes.has(1)||byId(p.addresses,1)?.entry!==1 || p.addresses.filter(a=>a.entry===1).length!==1 || p.devices.length!==2 || byId(p.devices,1)?.kind!=='mail'||byId(p.devices,2)?.kind!=='sms')fail('Дом','Сохраните одну домашнюю сцену, один адрес дома и оба встроенных устройства.');
+    return p;
+  }
+  function duplicate(p,type,row) {
+    const copy=structuredClone(row);copy.id=take(p,type);copy.name+=' (копия)';
+    if(copy.dialog){
+      const links=new Map(copy.dialog.nodes.map(n=>[n.id,take(p,'nodes')]));
+      copy.dialog.start=links.get(copy.dialog.start);copy.dialog.version=1;
+      for(const n of copy.dialog.nodes){
+        n.id=links.get(n.id);
+        for(const b of [n,...n.answers]){
+          if(b!==n)b.id=take(p,'answers');
+          b.to=links.get(b.to)||0;
+          for(const c of b.commands){c.id=take(p,'commands');if(targetType[c.type]===type && c.target===row.id)c.target=copy.id;}
+        }
+      }
+    }
+    const remap=v=>{if(!v || typeof v!=='object')return;
+      if(type==='quests' && v.quest===row.id)v.quest=copy.id;
+      if(type==='sms' && v.sms===row.id)v.sms=copy.id;
+      Object.values(v).forEach(remap);};
+    remap(copy);p[type].push(copy);return copy;
+  }
+  return {types,art,empty,phrase,area,take,byId,targetType,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
+})();
+if(typeof module!=='undefined') module.exports=TownModel;

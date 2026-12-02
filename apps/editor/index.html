@@ -1,5 +1,6 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Мастерская района · Live in Town</title><link rel="stylesheet" href="/editor/studio.css">
-<header><div><small>LIVE IN TOWN</small><h1>Мастерская района</h1></div><a href="/game/" target="_blank" rel="noopener">Открыть игру ↗</a></header>
-<main><aside><small>СТАРЫЙ ГОРОД / КАФЕ</small><h2>Первый заказ</h2><nav id="steps"></nav><button id="addStep">+ Новый шаг</button></aside>
-<section><div id="form"></div><footer><button id="save" class="primary">Сохранить и проверить</button><span role="status" id="status"></span></footer></section>
-<aside class="preview"><h2>В игре</h2><button id="play">Пройти с этого шага ↻</button><iframe title="Предпросмотр игры"></iframe></aside></main><script src="/editor/studio.js"></script></html>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Мастерская района · Live in Town</title><link rel="stylesheet" href="town-editor.css">
+<script defer src="../game/town-data.js"></script><script defer src="../game/town-model.js"></script><script defer src="../game/town-assets.js"></script><script defer src="../game/town-art.js"></script><script defer src="town-editor.js"></script></head>
+<body><header><div class="brand"><b>T</b> Live in Town <span>/ Мастерская</span></div><nav><a href="../game/" target="_blank" rel="noopener">Открыть игру ↗</a><button id="export-project" disabled>Скачать JSON</button><button id="save" class="primary" disabled>Сохранить проект</button></nav></header>
+<main><div class="mast"><div><small>СТАРЫЙ ГОРОД</small><h1>Мастерская района</h1></div><p id="status" role="status">Загрузка проекта…</p></div>
+<div class="layout"><aside><h2>Проект</h2><input type="search" id="search" aria-label="Поиск карточек" placeholder="Название или ID"><div id="library"></div> </aside>
+<section class="sheet"><div class="tabs"><button id="edit-tab" disabled>Карточка</button><button id="preview-tab" disabled>Предпросмотр</button></div><div id="form"></div><div id="test" hidden></div></section></div></main></body></html>

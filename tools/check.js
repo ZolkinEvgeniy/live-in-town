@@ -19,4 +19,5 @@ const invalid=JSON.parse(JSON.stringify(data));
 invalid.nodes[0].answers[0].to='missing-step';
 assert.throws(()=>validate(invalid));
 console.log('Проверены фразы, переходы, доступность шагов и путь до чека.');
+require('./check-town');
 

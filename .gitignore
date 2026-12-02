@@ -1,7 +1,9 @@
 node_modules/
-apps/editor/compiled/
 dist/
+dist.tmp/
 build_android/
 android/.debug/
 *.tmp
+.DS_Store
+Thumbs.db
 

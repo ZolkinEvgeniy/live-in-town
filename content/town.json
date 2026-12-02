@@ -1,0 +1,1314 @@
+{
+  "version": 1,
+  "name": "Live in Town",
+  "hero": "Алекс",
+  "mapArt": "town-map",
+  "next": {
+    "groups": 3,
+    "flags": 2,
+    "scenes": 7,
+    "doors": 5,
+    "addresses": 5,
+    "devices": 3,
+    "people": 4,
+    "quests": 10,
+    "sms": 4,
+    "mail": 2,
+    "commands": 14,
+    "nodes": 32,
+    "answers": 11,
+    "codes": 3
+  },
+  "groups": [
+    {
+      "id": 1,
+      "name": "Поручение баристы"
+    },
+    {
+      "id": 2,
+      "name": "Посылка Мии"
+    }
+  ],
+  "flags": [
+    {
+      "id": 1,
+      "name": "Знаком с Мией"
+    }
+  ],
+  "addresses": [
+    {
+      "id": 1,
+      "name": "Дом",
+      "entry": 1,
+      "area": {
+        "x": 2,
+        "y": 38,
+        "w": 28,
+        "h": 19
+      },
+      "when": {
+        "all": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Кафе",
+      "entry": 2,
+      "area": {
+        "x": 12,
+        "y": 61,
+        "w": 35,
+        "h": 14.5
+      },
+      "when": {
+        "all": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Почта",
+      "entry": 5,
+      "area": {
+        "x": 33,
+        "y": 39,
+        "w": 21,
+        "h": 13
+      },
+      "when": {
+        "all": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Фотомастерская",
+      "entry": 6,
+      "area": {
+        "x": 62,
+        "y": 60,
+        "w": 32,
+        "h": 15.5
+      },
+      "when": {
+        "all": []
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": 1,
+      "name": "Дом",
+      "art": "home",
+      "exit": true,
+      "doors": [],
+      "props": []
+    },
+    {
+      "id": 2,
+      "name": "Кафе · стойка",
+      "art": "counter",
+      "exit": true,
+      "doors": [
+        {
+          "id": 1,
+          "name": "К столику у окна",
+          "to": 4,
+          "area": {
+            "x": 67,
+            "y": 81,
+            "w": 29,
+            "h": 13
+          }
+        }
+      ],
+      "props": [
+        {
+          "image": "coffee",
+          "layer": 4,
+          "when": {
+            "quest": 3,
+            "stage": "active"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Кафе · столик у окна",
+      "art": "table",
+      "exit": false,
+      "doors": [
+        {
+          "id": 4,
+          "name": "К стойке",
+          "to": 2,
+          "area": {
+            "x": 3,
+            "y": 84,
+            "w": 22,
+            "h": 13
+          }
+        }
+      ],
+      "props": []
+    },
+    {
+      "id": 5,
+      "name": "Почта",
+      "art": "pickup",
+      "exit": true,
+      "doors": [],
+      "props": [
+        {
+          "image": "post-parcel",
+          "layer": 4,
+          "when": {
+            "all": []
+          },
+          "during": [
+            2,
+            23,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Фотомастерская",
+      "art": "studio",
+      "exit": true,
+      "doors": [],
+      "props": [
+        {
+          "image": "studio-parcel",
+          "layer": 4,
+          "when": {
+            "quest": 9,
+            "stage": "done"
+          }
+        }
+      ]
+    }
+  ],
+  "devices": [
+    {
+      "id": 1,
+      "kind": "mail",
+      "name": "Компьютер",
+      "area": {
+        "x": 3,
+        "y": 52,
+        "w": 25,
+        "h": 23
+      },
+      "layer": 2,
+      "image": "mail-unread"
+    },
+    {
+      "id": 2,
+      "kind": "sms",
+      "name": "Телефон",
+      "area": {
+        "x": 27,
+        "y": 77,
+        "w": 10,
+        "h": 9
+      },
+      "layer": 3,
+      "image": "sms-unread"
+    }
+  ],
+  "people": [
+    {
+      "id": 1,
+      "name": "Бариста",
+      "avatar": "barista",
+      "idle": {
+        "en": "Welcome to the café!",
+        "ru": "Добро пожаловать в кафе!",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
+        {
+          "scene": 2,
+          "image": "none",
+          "area": {
+            "x": 61,
+            "y": 29,
+            "w": 20,
+            "h": 29
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 0,
+          "when": {
+            "all": []
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Сотрудник почты",
+      "avatar": "clerk",
+      "idle": {
+        "en": "Hello! Welcome to the post office.",
+        "ru": "Здравствуйте! Добро пожаловать на почту.",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
+        {
+          "scene": 5,
+          "image": "none",
+          "area": {
+            "x": 52,
+            "y": 30,
+            "w": 18,
+            "h": 33
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 0,
+          "when": {
+            "all": []
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Мия",
+      "avatar": "mia",
+      "idle": {
+        "en": "Hi! Nice to see you.",
+        "ru": "Привет! Рада тебя видеть.",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
+        {
+          "scene": 2,
+          "image": "mia-counter",
+          "area": {
+            "x": 27,
+            "y": 35,
+            "w": 20,
+            "h": 49
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 0,
+          "when": {
+            "all": []
+          }
+        },
+        {
+          "scene": 4,
+          "image": "mia-table",
+          "area": {
+            "x": 31,
+            "y": 12,
+            "w": 38,
+            "h": 69
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 1,
+          "when": {
+            "quest": 3,
+            "stage": "done"
+          }
+        },
+        {
+          "scene": 6,
+          "image": "mia-studio",
+          "area": {
+            "x": 57,
+            "y": 19,
+            "w": 21,
+            "h": 76
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 2,
+          "when": {
+            "any": [
+              {
+                "quest": 9,
+                "stage": "active"
+              },
+              {
+                "quest": 9,
+                "stage": "done"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "id": 1,
+      "name": "Забрать посылку баристы",
+      "group": 1,
+      "mode": "accept",
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 5,
+      "person": 2,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "Забрать посылку баристы на почте. Код {code:1}.",
+      "dialog": {
+        "version": 1,
+        "start": 1,
+        "nodes": [
+          {
+            "id": 1,
+            "speaker": 2,
+            "phrase": {
+              "en": "How can I help?",
+              "ru": "Чем могу помочь?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 2,
+            "commands": [],
+            "answers": [
+              {
+                "id": 1,
+                "phrase": {
+                  "en": "I’m here to pick up a parcel for the café. The code is {digits:1}.",
+                  "ru": "Я за посылкой для кафе. Код {code:1}.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 2,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "speaker": 2,
+            "phrase": {
+              "en": "Yes, this one is for the café. Here you go.",
+              "ru": "Да, вот посылка для кафе. Держите.",
+              "hint": "Here you go — вот, держите",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 1,
+                "type": "finish",
+                "target": 1
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "name": "Принести посылку в кафе",
+      "group": 1,
+      "mode": "auto",
+      "when": {
+        "quest": 1,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 2,
+      "person": 1,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "Передать посылку баристе у стойки.",
+      "dialog": {
+        "version": 1,
+        "start": 3,
+        "nodes": [
+          {
+            "id": 3,
+            "speaker": 0,
+            "phrase": {
+              "en": "Here’s your parcel.",
+              "ru": "Вот ваша посылка.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 4,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 4,
+            "speaker": 1,
+            "phrase": {
+              "en": "Thanks! Can you give this coffee to the woman at the counter?",
+              "ru": "Спасибо! Передашь этот кофе девушке у стойки?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 2,
+                "phrase": {
+                  "en": "Of course.",
+                  "ru": "Конечно.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 0,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": [
+                  {
+                    "id": 2,
+                    "type": "finish",
+                    "target": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "name": "Передать кофе у стойки",
+      "group": 2,
+      "mode": "auto",
+      "when": {
+        "quest": 2,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 2,
+      "person": 3,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "Передать кофе девушке у стойки.",
+      "dialog": {
+        "version": 1,
+        "start": 6,
+        "nodes": [
+          {
+            "id": 6,
+            "speaker": 0,
+            "phrase": {
+              "en": "Here’s your coffee.",
+              "ru": "Ваш кофе.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 7,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 7,
+            "speaker": 3,
+            "phrase": {
+              "en": "Thank you! I’m Mia.",
+              "ru": "Спасибо! Я Мия.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 8,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 8,
+            "speaker": 0,
+            "phrase": {
+              "en": "I’m Alex. Nice to meet you.",
+              "ru": "Я Алекс. Приятно познакомиться.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 9,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 9,
+            "speaker": 3,
+            "phrase": {
+              "en": "Let’s sit by the window. Can I ask you something?",
+              "ru": "Присядем у окна? Можно тебя кое о чём спросить?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 3,
+                "type": "flag",
+                "target": 1
+              },
+              {
+                "id": 4,
+                "type": "finish",
+                "target": 3
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "name": "Разговор за столиком у окна",
+      "group": 2,
+      "mode": "click",
+      "when": {
+        "quest": 3,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 4,
+      "person": 3,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "",
+      "dialog": {
+        "version": 1,
+        "start": 10,
+        "nodes": [
+          {
+            "id": 10,
+            "speaker": 3,
+            "phrase": {
+              "en": "There’s a parcel for me at the post office. Can you pick it up?",
+              "ru": "На почте для меня посылка. Сможешь её забрать?",
+              "hint": "pick up a parcel — забрать посылку",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 3,
+                "phrase": {
+                  "en": "Yes, I can.",
+                  "ru": "Да, смогу.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 11,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 4,
+                "phrase": {
+                  "en": "Sorry, I can’t promise.",
+                  "ru": "Извини, пока не могу обещать.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 13,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 11,
+            "speaker": 3,
+            "phrase": {
+              "en": "Thank you! Can I have your number? I’ll text you.",
+              "ru": "Спасибо! Оставишь свой номер? Я тебе напишу.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 12,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 12,
+            "speaker": 0,
+            "phrase": {
+              "en": "Sure. Here it is.",
+              "ru": "Конечно. Вот мой номер.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 5,
+                "type": "finish",
+                "target": 5
+              },
+              {
+                "id": 6,
+                "type": "accept",
+                "target": 7
+              },
+              {
+                "id": 7,
+                "type": "finish",
+                "target": 4
+              }
+            ],
+            "answers": []
+          },
+          {
+            "id": 13,
+            "speaker": 3,
+            "phrase": {
+              "en": "That’s OK. Can I have your number?",
+              "ru": "Хорошо. Оставишь свой номер?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 14,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 14,
+            "speaker": 0,
+            "phrase": {
+              "en": "Sure. Here it is.",
+              "ru": "Конечно. Вот мой номер.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 8,
+                "type": "finish",
+                "target": 6
+              },
+              {
+                "id": 9,
+                "type": "finish",
+                "target": 4
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "name": "Согласился в кафе",
+      "group": 2,
+      "mode": "fact",
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 0,
+      "person": 0,
+      "participants": [],
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "dialog": null
+    },
+    {
+      "id": 6,
+      "name": "Отказался в кафе",
+      "group": 2,
+      "mode": "fact",
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 0,
+      "person": 0,
+      "participants": [],
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "dialog": null
+    },
+    {
+      "id": 7,
+      "name": "Забрать посылку Мии",
+      "group": 2,
+      "mode": "accept",
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 5,
+      "person": 2,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "Забрать посылку Мии на почте.",
+      "dialog": {
+        "version": 1,
+        "start": 22,
+        "nodes": [
+          {
+            "id": 22,
+            "speaker": 2,
+            "phrase": {
+              "en": "Is the parcel for Mia? What’s the code?",
+              "ru": "Посылка для Мии? Назовите код.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 7,
+                "phrase": {
+                  "en": "It’s {digits:2}.",
+                  "ru": "Код {code:2}.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 23,
+                "when": {
+                  "any": [
+                    {
+                      "sms": 1,
+                      "stage": "done"
+                    },
+                    {
+                      "sms": 3,
+                      "stage": "done"
+                    }
+                  ]
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 8,
+                "phrase": {
+                  "en": "I don’t have the code. I’ll ask Mia.",
+                  "ru": "У меня пока нет кода. Я спрошу у Мии.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 25,
+                "when": {
+                  "all": []
+                },
+                "fallback": true,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 23,
+            "speaker": 2,
+            "phrase": {
+              "en": "That’s right. Here’s Mia’s parcel.",
+              "ru": "Всё верно. Вот посылка Мии.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 24,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 24,
+            "speaker": 0,
+            "phrase": {
+              "en": "Thanks.",
+              "ru": "Спасибо.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 11,
+                "type": "finish",
+                "target": 7
+              }
+            ],
+            "answers": []
+          },
+          {
+            "id": 25,
+            "speaker": 2,
+            "phrase": {
+              "en": "OK. Come back with the code.",
+              "ru": "Хорошо. Приходите с кодом.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 12,
+                "type": "finish",
+                "target": 8
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "name": "Сотрудник запросил код Мии",
+      "group": 2,
+      "mode": "fact",
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 0,
+      "person": 0,
+      "participants": [],
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "dialog": null
+    },
+    {
+      "id": 9,
+      "name": "Передать посылку в фотомастерской",
+      "group": 2,
+      "mode": "auto",
+      "when": {
+        "quest": 7,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 6,
+      "person": 3,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "Отнести посылку Мии в фотомастерскую.",
+      "dialog": {
+        "version": 1,
+        "start": 26,
+        "nodes": [
+          {
+            "id": 26,
+            "speaker": 0,
+            "phrase": {
+              "en": "Here’s your parcel.",
+              "ru": "Вот твоя посылка.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 27,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 27,
+            "speaker": 3,
+            "phrase": {
+              "en": "Thanks! It’s film for my camera. I want to take photos of the people on this street.",
+              "ru": "Спасибо! Это плёнка для моей камеры. Я хочу снять людей, которые работают на этой улице.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 9,
+                "phrase": {
+                  "en": "Will you start with the barista?",
+                  "ru": "Начнёшь с баристы?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 28,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 10,
+                "phrase": {
+                  "en": "Why do you like film?",
+                  "ru": "Почему тебе нравится снимать на плёнку?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 29,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 28,
+            "speaker": 3,
+            "phrase": {
+              "en": "Yes! He wants a photo with his coffee pot.",
+              "ru": "Да! Он хочет сфотографироваться с кофейником.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 30,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 29,
+            "speaker": 3,
+            "phrase": {
+              "en": "I like waiting for the photos. Each one is a surprise.",
+              "ru": "Мне нравится ждать проявки. Каждый снимок — сюрприз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 30,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 30,
+            "speaker": 0,
+            "phrase": {
+              "en": "Can I see the photos when they’re ready?",
+              "ru": "Покажешь снимки, когда будут готовы?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 31,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 31,
+            "speaker": 3,
+            "phrase": {
+              "en": "Of course. Thanks for coming!",
+              "ru": "Конечно. Спасибо, что зашёл!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 13,
+                "type": "finish",
+                "target": 9
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    }
+  ],
+  "sms": [
+    {
+      "id": 1,
+      "name": "Мия присылает код",
+      "group": 2,
+      "person": 3,
+      "when": {
+        "all": [
+          {
+            "quest": 5,
+            "stage": "done"
+          },
+          {
+            "quest": 4,
+            "stage": "done"
+          }
+        ]
+      },
+      "dialog": {
+        "version": 1,
+        "start": 15,
+        "nodes": [
+          {
+            "id": 15,
+            "speaker": 3,
+            "phrase": {
+              "en": "Hi, it’s Mia. My pick-up code is {code:2}. Please bring the parcel to the photo studio. I’ll meet you there.",
+              "ru": "Привет, это Мия. Код моей посылки {code:2}. Принеси её в фотомастерскую, пожалуйста. Встретимся там.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 16,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 16,
+            "speaker": 0,
+            "phrase": {
+              "en": "OK. See you there!",
+              "ru": "Хорошо. До встречи!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "name": "Мия возвращается к просьбе",
+      "group": 2,
+      "person": 3,
+      "when": {
+        "all": [
+          {
+            "quest": 6,
+            "stage": "done"
+          },
+          {
+            "quest": 4,
+            "stage": "done"
+          }
+        ]
+      },
+      "dialog": {
+        "version": 1,
+        "start": 17,
+        "nodes": [
+          {
+            "id": 17,
+            "speaker": 3,
+            "phrase": {
+              "en": "Hi, it’s Mia. Can you pick up my parcel after all? Can you help?",
+              "ru": "Привет, это Мия. Сможешь всё-таки забрать мою посылку? Поможешь?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 5,
+                "phrase": {
+                  "en": "Yes, I’ll go to the post office.",
+                  "ru": "Да, я зайду на почту.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 18,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 18,
+            "speaker": 3,
+            "phrase": {
+              "en": "Thank you!",
+              "ru": "Спасибо!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 10,
+                "type": "accept",
+                "target": 7
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "name": "Удалось забрать?",
+      "group": 2,
+      "person": 3,
+      "when": {
+        "all": [
+          {
+            "quest": 6,
+            "stage": "done"
+          },
+          {
+            "sms": 2,
+            "stage": "done"
+          },
+          {
+            "quest": 8,
+            "stage": "done"
+          }
+        ]
+      },
+      "dialog": {
+        "version": 1,
+        "start": 19,
+        "nodes": [
+          {
+            "id": 19,
+            "speaker": 3,
+            "phrase": {
+              "en": "Hi! Did you get the parcel?",
+              "ru": "Привет! Удалось забрать посылку?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 6,
+                "phrase": {
+                  "en": "They need a code.",
+                  "ru": "На почте просят код.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 20,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 20,
+            "speaker": 3,
+            "phrase": {
+              "en": "Oh, yes! It’s {code:2}. Please bring the parcel to the photo studio.",
+              "ru": "Ой, точно! Код {code:2}. Принеси посылку в фотомастерскую, пожалуйста.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 21,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 21,
+            "speaker": 0,
+            "phrase": {
+              "en": "OK. See you there!",
+              "ru": "Хорошо. До встречи!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ]
+      }
+    }
+  ],
+  "mail": [
+    {
+      "id": 1,
+      "name": "A parcel for the café",
+      "subject": {
+        "en": "A parcel for the café",
+        "ru": "Посылка для кафе",
+        "hint": "",
+        "say": ""
+      },
+      "group": 1,
+      "person": 1,
+      "mode": "condition",
+      "when": {
+        "all": []
+      },
+      "target": 1,
+      "body": {
+        "en": "Hi! There’s a parcel for the café at the post office. The code is {code:1}. Can you pick it up and bring it to me? I’m at the counter.",
+        "ru": "Привет! На почте посылка для кафе. Код {code:1}. Сможешь забрать её и принести мне? Я за стойкой.",
+        "hint": "pick up a parcel — забрать посылку",
+        "say": ""
+      }
+    }
+  ],
+  "codes": [
+    {
+      "id": 1,
+      "name": "Код баристы",
+      "value": "618"
+    },
+    {
+      "id": 2,
+      "name": "Код Мии",
+      "value": "427"
+    }
+  ],
+  "ending": {
+    "when": {
+      "quest": 9,
+      "stage": "done"
+    },
+    "text": "Мия покажет Алексу фотографии, когда проявит плёнку."
+  },
+  "sceneRedirects": {
+    "3": 2
+  }
+}

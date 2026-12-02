@@ -1,5 +1,5 @@
 const canvas = document.getElementById('cafe-canvas');
-const ctx = canvas.getContext('2d');
+const ctx = canvas?.getContext('2d');
 const sceneWidth = 960;
 const sceneHeight = 560;
 
@@ -213,13 +213,13 @@ function drawMia(ctx) {
 
 const cupBase = {x:432,y:493};
 
-function drawForeground(ctx) {
+function drawForeground(ctx, withBarista = true) {
   drawWindowFrame(ctx);
   drawDecor(ctx);
   pathShape(ctx,'M334 431H960V479H334Z','#a86541');
   pathShape(ctx,'M334 440H960','none','#d89b6a',8);
   drawMachine(ctx);
-  drawMia(ctx);
+  if (withBarista) drawMia(ctx);
 
   // The counter cuts across the character's waist; hands remain above its rim.
   pathShape(ctx,'M0 489Q444 484 712 476Q865 472 960 456V560H0Z','#86472f');
@@ -385,4 +385,4 @@ function drawPaperCup(ctx) {
   ctx.restore();
 }
 
-const CafeScene = startCafeScene();
+const CafeScene = canvas ? startCafeScene() : null;
