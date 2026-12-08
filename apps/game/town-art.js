@@ -5,12 +5,17 @@ const TownArt = (() => {
   const images = {
     'mia-counter':['cafe-counter','mia'], 'mia-table':['cafe-window','mia'], 'mia-studio':['photolab','mia'],
     'mia-gazebo':['gazebo','mia'], 'gazebo-books':['gazebo','books'], 'gazebo-camera':['gazebo','camera'],
+    'sophie-gazebo':['gazebo','sophie'], 'gazebo-table':['gazebo','table'],
+    'gazebo-parking-plan':['gazebo','parking-plan'], 'gazebo-proposal':['gazebo','proposal'],
     'sophie-workshop':['workshop','sophie'], 'workshop-foreground':['workshop','foreground'],
+    'river-parking-plan':['workshop-plan','plan'], 'river-proposal':['workshop-plan','proposal'],
+    'river-path-card':['workshop-plan','path-card'], 'river-van-card':['workshop-plan','van-card'],
+    'river-path-mark':['workshop-plan','path-mark'], 'river-van-mark':['workshop-plan','van-mark'],
     coffee:['cafe-counter','coffee'], 'post-parcel':['post','parcel'], 'studio-parcel':['photolab','parcel'],
-    'nina-grocery':['grocery','nina'], ruth:['library-counter','ruth'], nina:['library-reading-room','nina'],
+    'nina-grocery':['grocery','nina'], 'lena-grocery':['grocery','lena'], ruth:['library-counter','ruth'], nina:['library-reading-room','nina'],
     'mail-unread':['home','mail-unread'], 'sms-unread':['home','sms-unread']
   };
-  const portraits = {mia:'mia', barista:'barista', clerk:'clerk', player:'alex', ruth:'ruth', nina:'nina'};
+  const portraits = {mia:'mia', barista:'barista', clerk:'clerk', player:'alex', ruth:'ruth', nina:'nina', sophie:'sophie', lena:'lena'};
   const src = file => new URL(file, assetRoot).href;
   function frame(key) {
     return key === 'town-map' ? townLayers.map : townLayers.scenes[scenes[key] || key];

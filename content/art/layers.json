@@ -169,8 +169,18 @@
       "layers": {
         "mia": {"file": "gazebo/mia.png", "x": 0, "y": 0, "width": 972, "height": 706},
         "books": {"file": "gazebo/books.png", "x": 0, "y": 0, "width": 972, "height": 706},
-        "camera": {"file": "gazebo/camera.png", "x": 0, "y": 0, "width": 972, "height": 706}
+        "camera": {"file": "gazebo/camera.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "sophie": {"file": "gazebo/sophie.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "table": {"file": "gazebo/table.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "parking-plan": {"file": "gazebo/parking-plan.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "proposal": {"file": "gazebo/proposal.png", "x": 0, "y": 0, "width": 972, "height": 706}
       }
+    },
+    "river-trail": {
+      "background": "river-trail/background.png",
+      "width": 972,
+      "height": 706,
+      "layers": {}
     },
     "workshop": {
       "background": "workshop/background.png",
@@ -186,6 +196,7 @@
       "width": 972,
       "height": 706,
       "layers": {
+        "lena": {"file": "grocery/lena.png", "x": 0, "y": 0, "width": 972, "height": 706},
         "nina": {
           "file": "grocery/nina.png",
           "x": 226,
@@ -193,6 +204,25 @@
           "width": 520,
           "height": 480
         }
+      }
+    },
+    "grocery-loading": {
+      "background": "grocery-loading/background.png",
+      "width": 972,
+      "height": 706,
+      "layers": {}
+    },
+    "workshop-plan": {
+      "background": "workshop-plan/background.png",
+      "width": 972,
+      "height": 706,
+      "layers": {
+        "plan": {"file": "workshop-plan/plan.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "proposal": {"file": "workshop-plan/proposal.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "path-card": {"file": "workshop-plan/path-card.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "van-card": {"file": "workshop-plan/van-card.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "path-mark": {"file": "workshop-plan/path-mark.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "van-mark": {"file": "workshop-plan/van-mark.png", "x": 0, "y": 0, "width": 972, "height": 706}
       }
     }
   },

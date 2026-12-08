@@ -5,10 +5,13 @@ const TownModel = (() => {
   const byId = (list,id) => list.find(item => item.id === id);
   const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
   const art = {
-    scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo','workshop'],
-    portrait:['barista','mia','clerk','player','ruth','nina'],
-    person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop'],
-    prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera','workshop-foreground'],
+    scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo','workshop',
+      'river-trail','grocery-loading','workshop-plan'],
+    portrait:['barista','mia','clerk','player','ruth','nina','sophie','lena'],
+    person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop','sophie-gazebo','lena-grocery'],
+    prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera','workshop-foreground',
+      'gazebo-table','gazebo-parking-plan','gazebo-proposal','river-parking-plan','river-proposal',
+      'river-path-card','river-van-card','river-path-mark','river-van-mark'],
     device:['none','mail-unread','sms-unread'],
     map:['town-map']
   };
