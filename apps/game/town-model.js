@@ -5,10 +5,10 @@ const TownModel = (() => {
   const byId = (list,id) => list.find(item => item.id === id);
   const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
   const art = {
-    scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo'],
+    scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo','workshop'],
     portrait:['barista','mia','clerk','player','ruth','nina'],
-    person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo'],
-    prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera'],
+    person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop'],
+    prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera','workshop-foreground'],
     device:['none','mail-unread','sms-unread'],
     map:['town-map']
   };

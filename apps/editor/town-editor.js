@@ -13,6 +13,7 @@
     none:'Фон сцены', 'town-map':'Осенняя карта',
     'mia-counter':'Мия · стойка', 'mia-table':'Мия · столик', 'mia-studio':'Мия · фотомастерская',
     gazebo:'Беседка у реки', 'mia-gazebo':'Мия · беседка', 'gazebo-books':'Книги · беседка', 'gazebo-camera':'Фотоаппарат · беседка',
+    workshop:'Веломастерская', 'sophie-workshop':'Софи · веломастерская', 'workshop-foreground':'Стойка · веломастерская',
     coffee:'Чашка на стойке', 'post-parcel':'Посылка · почта', 'studio-parcel':'Посылка · фотомастерская',
     'mail-unread':'Конверт компьютера', 'sms-unread':'Конверт телефона'
   };

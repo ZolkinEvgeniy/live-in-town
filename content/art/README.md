@@ -12,6 +12,7 @@
 | Библиотека · стойка | [background.png](library-counter/background.png) | [Рут с книгой](library-counter/ruth.png) и [портрет Рут](portraits/ruth.png). |
 | Библиотека · читальный зал | [background.png](library-reading-room/background.png) | [Нина с книгой](library-reading-room/nina.png) и [портрет Нины](portraits/nina.png). |
 | Библиотека · стеллажи | [background.png](library-shelves/background.png) | — |
+| Веломастерская | [background.png](workshop/background.png) | [Стойка](workshop/foreground.png) как предмет сцены на слое 1. [Софи](workshop/sophie.png) как изображение персонажа на слое 2. |
 
 ## Координаты
 

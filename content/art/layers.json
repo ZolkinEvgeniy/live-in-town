@@ -172,6 +172,15 @@
         "camera": {"file": "gazebo/camera.png", "x": 0, "y": 0, "width": 972, "height": 706}
       }
     },
+    "workshop": {
+      "background": "workshop/background.png",
+      "width": 972,
+      "height": 706,
+      "layers": {
+        "foreground": {"file": "workshop/foreground.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "sophie": {"file": "workshop/sophie.png", "x": 0, "y": 0, "width": 972, "height": 706}
+      }
+    },
     "grocery": {
       "background": "grocery/background.png",
       "width": 972,
