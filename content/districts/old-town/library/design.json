@@ -1,0 +1,117 @@
+{
+  "address": {
+    "name": "Библиотека",
+    "entry": "library-counter",
+    "availableFromStart": true,
+    "proposedMapArea": { "x": 49, "y": 34, "w": 22, "h": 5 }
+  },
+  "scenes": {
+    "library-counter": {
+      "name": "Стойка библиотеки",
+      "mapExit": true,
+      "person": "ruth",
+      "doors": [
+        { "label": "Стеллажи", "to": "library-shelves", "anchor": "bottom-left" },
+        { "label": "Читальный зал", "to": "library-reading-room", "anchor": "bottom-right" }
+      ]
+    },
+    "library-reading-room": {
+      "name": "Читальный зал",
+      "mapExit": false,
+      "person": "nina",
+      "doors": [{ "label": "К стойке", "to": "library-counter", "anchor": "bottom-left" }]
+    },
+    "library-shelves": {
+      "name": "Стеллажи",
+      "mapExit": false,
+      "doors": [{ "label": "К стойке", "to": "library-counter", "anchor": "bottom-left" }]
+    }
+  },
+  "people": {
+    "ruth": { "name": "Рут", "dialog": "ruth-greeting" },
+    "nina": { "name": "Нина", "dialog": "nina-greeting" },
+    "player": { "name": "Алекс", "portrait": "portraits/alex.png" }
+  },
+  "dialogs": {
+    "ruth-greeting": {
+      "onExit": "restart",
+      "line": { "en": "Hello! Can I help you?", "ru": "Здравствуйте! Могу я вам помочь?" },
+      "answers": [
+        {
+          "en": "I’m looking for a book.",
+          "ru": "Я ищу книгу.",
+          "reply": { "en": "The books are on the shelves to your left.", "ru": "Книги на стеллажах слева от вас." }
+        },
+        {
+          "en": "Where is the reading room?",
+          "ru": "Где читальный зал?",
+          "reply": { "en": "It’s on your right, by the windows.", "ru": "Он справа от вас, у окон." }
+        },
+        {
+          "en": "I’d like to return a book.",
+          "ru": "Я хочу вернуть книгу.",
+          "reply": { "en": "You can return books here.", "ru": "Книги можно вернуть здесь." }
+        }
+      ]
+    },
+    "nina-greeting": {
+      "onExit": "restart",
+      "line": { "en": "You can sit here.", "ru": "Можешь сесть здесь." },
+      "answers": [
+        {
+          "en": "Thanks. What are you reading?",
+          "ru": "Спасибо. Что ты читаешь?",
+          "reply": { "en": "A cookbook. I’m looking for another one.", "ru": "Кулинарную книгу. Я ищу ещё одну." }
+        },
+        {
+          "en": "Is that a cookbook?",
+          "ru": "Это кулинарная книга?",
+          "reply": { "en": "Yes, it is. I need one more.", "ru": "Да. Мне нужна ещё одна." }
+        },
+        {
+          "en": "I’m looking for a book.",
+          "ru": "Я ищу книгу.",
+          "reply": { "en": "Me too. Can you help me?", "ru": "Я тоже. Можешь мне помочь?" }
+        }
+      ],
+      "nextLine": {
+        "en": "Can you find the green book about soup?",
+        "ru": "Можешь найти зелёную книгу про суп?"
+      },
+      "afterCompletion": {
+        "en": "Thanks again for the book!",
+        "ru": "Ещё раз спасибо за книгу!"
+      }
+    },
+    "nina-handoff": {
+      "speaker": "nina",
+      "line": { "en": "That’s the book I need. Thank you!", "ru": "Это та книга, которая мне нужна. Спасибо!" }
+    }
+  },
+  "exercise": {
+    "id": "find-ninas-book",
+    "scene": "library-shelves",
+    "label": "Найти книгу",
+    "onExit": "restart",
+    "prompt": {
+      "speaker": "nina",
+      "en": "Find the green book about soup.",
+      "ru": "Найди зелёную книгу про суп."
+    },
+    "options": [
+      { "id": "green-pie", "color": "green", "en": "Pies for Everyone", "ru": "Пироги для всех" },
+      { "id": "red-soup", "color": "red", "en": "Soup for Two", "ru": "Суп на двоих" },
+      { "id": "green-soup", "color": "green", "en": "Simple Soups", "ru": "Простые супы" }
+    ],
+    "correct": "green-soup",
+    "wrong": {
+      "en": "Try again. Check the color and the title.",
+      "ru": "Попробуй ещё раз. Проверь цвет и название."
+    },
+    "success": {
+      "scene": "library-reading-room",
+      "dialog": "nina-handoff",
+      "journal": "Я нашёл зелёную книгу про суп и передал её Нине."
+    }
+  }
+}

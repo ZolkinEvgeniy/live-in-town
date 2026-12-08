@@ -4,30 +4,35 @@ const TownArt = (() => {
   const scenes = {home:'home', counter:'cafe-counter', table:'cafe-window', pickup:'post', studio:'photolab'};
   const images = {
     'mia-counter':['cafe-counter','mia'], 'mia-table':['cafe-window','mia'], 'mia-studio':['photolab','mia'],
+    'mia-gazebo':['gazebo','mia'], 'gazebo-books':['gazebo','books'], 'gazebo-camera':['gazebo','camera'],
     coffee:['cafe-counter','coffee'], 'post-parcel':['post','parcel'], 'studio-parcel':['photolab','parcel'],
+    'nina-grocery':['grocery','nina'], ruth:['library-counter','ruth'], nina:['library-reading-room','nina'],
     'mail-unread':['home','mail-unread'], 'sms-unread':['home','sms-unread']
   };
-  const portraits = {mia:'mia', barista:'barista', clerk:'clerk', player:'alex'};
+  const portraits = {mia:'mia', barista:'barista', clerk:'clerk', player:'alex', ruth:'ruth', nina:'nina'};
   const src = file => new URL(file, assetRoot).href;
   function frame(key) {
-    return key === 'town-map'
-      ? {background:'map.png',width:941,height:1672}
-      : townLayers.scenes[scenes[key]];
+    return key === 'town-map' ? townLayers.map : townLayers.scenes[scenes[key] || key];
   }
   function location(image) {
     if (!Object.hasOwn(images,image)) return null;
     const [scene,key]=images[image];
     const canvas=townLayers.scenes[scene], layer=canvas.layers[key];
+    const viewport=canvas.viewport || {x:0,y:0,width:canvas.width,height:canvas.height};
     return {
       file:layer.file,
-      area:{x:100*layer.x/canvas.width,y:100*layer.y/canvas.height,
-        w:100*layer.width/canvas.width,h:100*layer.height/canvas.height}
+      area:{x:100*(layer.x-viewport.x)/viewport.width,y:100*(layer.y-viewport.y)/viewport.height,
+        w:100*layer.width/viewport.width,h:100*layer.height/viewport.height}
     };
   }
-  function place(node,area,scale=1) {
+  function place(node,area,key,scale=1) {
+    const info=frame(key);
+    // Project percentages remain relative to the interactive illustration.
+    const {x,y,width,height}=info.viewport || {x:0,y:0,width:info.width,height:info.height};
+    const left=area.x+(1-scale)*area.w/2, top=area.y+(1-scale)*area.h/2;
     Object.assign(node.style, {
-      left:area.x+(1-scale)*area.w/2+'%', top:area.y+(1-scale)*area.h/2+'%',
-      width:area.w*scale+'%', height:area.h*scale+'%'
+      left:(100*x+left*width)/info.width+'%', top:(100*y+top*height)/info.height+'%',
+      width:area.w*scale*width/info.width+'%', height:area.h*scale*height/info.height+'%'
     });
   }
   function render(host,key,layers,label) {
@@ -45,7 +50,7 @@ const TownArt = (() => {
       const img=document.createElement('img');
       img.className='art-layer';img.alt='';img.src=src(image.file);
       img.dataset.asset=item.image;
-      place(img,item.visual||image.area,item.scale);
+      place(img,item.visual||image.area,key,item.scale);
       return [img];
     });
     for(const old of [...host.children])if(old!==background)old.remove();

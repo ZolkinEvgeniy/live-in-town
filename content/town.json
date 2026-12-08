@@ -4,19 +4,19 @@
   "hero": "Алекс",
   "mapArt": "town-map",
   "next": {
-    "groups": 3,
-    "flags": 2,
-    "scenes": 7,
-    "doors": 5,
-    "addresses": 5,
+    "groups": 4,
+    "flags": 4,
+    "scenes": 11,
+    "doors": 9,
+    "addresses": 7,
     "devices": 3,
-    "people": 4,
-    "quests": 10,
+    "people": 6,
+    "quests": 20,
     "sms": 4,
     "mail": 2,
-    "commands": 14,
-    "nodes": 32,
-    "answers": 11,
+    "commands": 27,
+    "nodes": 93,
+    "answers": 41,
     "codes": 3
   },
   "groups": [
@@ -27,12 +27,24 @@
     {
       "id": 2,
       "name": "Посылка Мии"
+    },
+    {
+      "id": 3,
+      "name": "Яблоки для Нины"
     }
   ],
   "flags": [
     {
       "id": 1,
       "name": "Знаком с Мией"
+    },
+    {
+      "id": 2,
+      "name": "Нина попросила найти рецепт"
+    },
+    {
+      "id": 3,
+      "name": "Отложил просьбу Нины"
     }
   ],
   "addresses": [
@@ -90,6 +102,35 @@
       },
       "when": {
         "all": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Библиотека",
+      "entry": 7,
+      "area": {
+        "x": 51,
+        "y": 34,
+        "w": 19,
+        "h": 6
+      },
+      "when": {
+        "all": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Продуктовый магазин",
+      "entry": 10,
+      "area": {
+        "x": 74,
+        "y": 38,
+        "w": 24,
+        "h": 15
+      },
+      "when": {
+        "quest": 13,
+        "stage": "done"
       }
     }
   ],
@@ -188,6 +229,322 @@
           }
         }
       ]
+    },
+    {
+      "id": 7,
+      "name": "Стойка библиотеки",
+      "art": "library-counter",
+      "exit": true,
+      "doors": [
+        {
+          "id": 5,
+          "name": "Стеллажи",
+          "to": 9,
+          "area": {
+            "x": 2,
+            "y": 85,
+            "w": 40,
+            "h": 13
+          }
+        },
+        {
+          "id": 6,
+          "name": "Читальный зал",
+          "to": 8,
+          "area": {
+            "x": 58,
+            "y": 85,
+            "w": 40,
+            "h": 13
+          }
+        }
+      ],
+      "props": []
+    },
+    {
+      "id": 8,
+      "name": "Читальный зал",
+      "art": "library-reading-room",
+      "exit": false,
+      "doors": [
+        {
+          "id": 7,
+          "name": "К стойке",
+          "to": 7,
+          "area": {
+            "x": 2,
+            "y": 85,
+            "w": 40,
+            "h": 13
+          }
+        }
+      ],
+      "props": []
+    },
+    {
+      "id": 9,
+      "name": "Стеллажи",
+      "art": "library-shelves",
+      "exit": false,
+      "doors": [
+        {
+          "id": 8,
+          "name": "К стойке",
+          "to": 7,
+          "area": {
+            "x": 2,
+            "y": 85,
+            "w": 40,
+            "h": 13
+          }
+        }
+      ],
+      "props": [],
+      "exercise": {
+        "name": "Кулинария",
+        "onExit": "restart",
+        "prompt": {
+          "en": "I need an apple dessert I can make on the stove.",
+          "ru": "Мне нужен яблочный десерт, который можно приготовить на плите.",
+          "hint": "",
+          "say": ""
+        },
+        "wrong": {
+          "en": "Try again. Check the color and the title.",
+          "ru": "Попробуй ещё раз. Проверь цвет и название.",
+          "say": "",
+          "hint": ""
+        },
+        "options": [
+          {
+            "color": "red",
+            "phrase": {
+              "en": "Apple Pies",
+              "ru": "Яблочные пироги",
+              "hint": "",
+              "say": ""
+            },
+            "recipes": [
+              {
+                "title": {
+                  "en": "Easy Apple Pie",
+                  "ru": "Простой яблочный пирог",
+                  "hint": "",
+                  "say": ""
+                },
+                "text": {
+                  "en": "Bake the pie in the oven.",
+                  "ru": "Испеките пирог в духовке.",
+                  "hint": "",
+                  "say": ""
+                }
+              }
+            ],
+            "reaction": {
+              "en": "This recipe needs an oven.",
+              "ru": "Для этого рецепта нужна духовка.",
+              "hint": "",
+              "say": ""
+            },
+            "correct": false
+          },
+          {
+            "color": "green",
+            "phrase": {
+              "en": "Quick Desserts",
+              "ru": "Быстрые десерты",
+              "hint": "",
+              "say": ""
+            },
+            "recipes": [
+              {
+                "title": {
+                  "en": "Warm Cinnamon Apples",
+                  "ru": "Тёплые яблоки с корицей",
+                  "hint": "",
+                  "say": ""
+                },
+                "text": {
+                  "en": "Cook the apples in a pan for ten minutes. Add cinnamon.",
+                  "ru": "Готовьте яблоки на сковороде десять минут. Добавьте корицу.",
+                  "hint": "",
+                  "say": ""
+                }
+              }
+            ],
+            "reaction": {
+              "en": "This is it. An apple dessert I can show Nina.",
+              "ru": "Вот он. Яблочный десерт, который можно показать Нине.",
+              "hint": "",
+              "say": ""
+            },
+            "correct": true
+          },
+          {
+            "color": "blue",
+            "phrase": {
+              "en": "One-Pan Meals",
+              "ru": "Блюда на одной сковороде",
+              "hint": "",
+              "say": ""
+            },
+            "recipes": [
+              {
+                "title": {
+                  "en": "Chicken with Apples",
+                  "ru": "Курица с яблоками",
+                  "hint": "",
+                  "say": ""
+                },
+                "text": {
+                  "en": "Cook the chicken and apples in a pan.",
+                  "ru": "Готовьте курицу и яблоки на сковороде.",
+                  "hint": "",
+                  "say": ""
+                }
+              }
+            ],
+            "reaction": {
+              "en": "It has apples, but it’s a main dish.",
+              "ru": "Тут есть яблоки, но это основное блюдо.",
+              "hint": "",
+              "say": ""
+            },
+            "correct": false
+          },
+          {
+            "color": "red",
+            "phrase": {
+              "en": "Fruit Desserts",
+              "ru": "Фруктовые десерты",
+              "hint": "",
+              "say": ""
+            },
+            "recipes": [
+              {
+                "title": {
+                  "en": "Baked Apples",
+                  "ru": "Запечённые яблоки",
+                  "hint": "",
+                  "say": ""
+                },
+                "text": {
+                  "en": "Bake the apples in the oven.",
+                  "ru": "Запеките яблоки в духовке.",
+                  "hint": "",
+                  "say": ""
+                }
+              },
+              {
+                "title": {
+                  "en": "Warm Pears",
+                  "ru": "Тёплые груши",
+                  "hint": "",
+                  "say": ""
+                },
+                "text": {
+                  "en": "Cook the pears in a pan.",
+                  "ru": "Готовьте груши на сковороде.",
+                  "hint": "",
+                  "say": ""
+                }
+              }
+            ],
+            "reaction": {
+              "en": "The apples go in the oven. The pears go in the pan.",
+              "ru": "Яблоки готовят в духовке, а груши — на сковороде.",
+              "hint": "",
+              "say": ""
+            },
+            "correct": false
+          },
+          {
+            "color": "green",
+            "phrase": {
+              "en": "Easy Sweets",
+              "ru": "Простые сладости",
+              "hint": "",
+              "say": ""
+            },
+            "recipes": [
+              {
+                "title": {
+                  "en": "Bananas with Honey",
+                  "ru": "Бананы с мёдом",
+                  "hint": "",
+                  "say": ""
+                },
+                "text": {
+                  "en": "Cook the bananas in a pan. Add honey.",
+                  "ru": "Готовьте бананы на сковороде. Добавьте мёд.",
+                  "hint": "",
+                  "say": ""
+                }
+              }
+            ],
+            "reaction": {
+              "en": "This is a dessert, but it has bananas.",
+              "ru": "Это десерт, но из бананов.",
+              "hint": "",
+              "say": ""
+            },
+            "correct": false
+          },
+          {
+            "color": "blue",
+            "phrase": {
+              "en": "Cold Desserts",
+              "ru": "Холодные десерты",
+              "hint": "",
+              "say": ""
+            },
+            "recipes": [
+              {
+                "title": {
+                  "en": "Apple Yogurt Cups",
+                  "ru": "Яблочные стаканчики с йогуртом",
+                  "hint": "",
+                  "say": ""
+                },
+                "text": {
+                  "en": "Mix the apples with yogurt. Serve cold.",
+                  "ru": "Смешайте яблоки с йогуртом. Подавайте охлаждёнными.",
+                  "hint": "",
+                  "say": ""
+                }
+              }
+            ],
+            "reaction": {
+              "en": "You serve this cold. Nina wants to cook on the stove.",
+              "ru": "Этот десерт подают холодным. Нина хочет приготовить десерт на плите.",
+              "hint": "",
+              "say": ""
+            },
+            "correct": false
+          }
+        ],
+        "quest": 14,
+        "destination": 9,
+        "person": 5,
+        "success": {
+          "en": "Show Nina the recipe in the reading room.",
+          "ru": "Покажи рецепт Нине в читальном зале.",
+          "hint": "",
+          "say": ""
+        },
+        "when": {
+          "flag": 2
+        },
+        "shelfSize": 3
+      }
+    },
+    {
+      "id": 10,
+      "name": "Продуктовый магазин",
+      "art": "grocery",
+      "doors": [],
+      "props": [],
+      "exit": true
     }
   ],
   "devices": [
@@ -344,6 +701,81 @@
                 "stage": "done"
               }
             ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Рут",
+      "avatar": "ruth",
+      "idle": {
+        "en": "Hello! Can I help you?",
+        "ru": "Здравствуйте! Могу я вам помочь?",
+        "say": "",
+        "hint": ""
+      },
+      "placements": [
+        {
+          "scene": 7,
+          "image": "ruth",
+          "area": {
+            "x": 32,
+            "y": 16,
+            "w": 39,
+            "h": 63
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 0,
+          "when": {
+            "all": []
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Нина",
+      "avatar": "nina",
+      "idle": {
+        "en": "See you around, Alex.",
+        "ru": "До встречи, Алекс.",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
+        {
+          "scene": 8,
+          "image": "nina",
+          "area": {
+            "x": 32,
+            "y": 16,
+            "w": 39,
+            "h": 63
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 0,
+          "when": {
+            "all": []
+          }
+        },
+        {
+          "scene": 10,
+          "image": "nina-grocery",
+          "area": {
+            "x": 29,
+            "y": 14,
+            "w": 45,
+            "h": 86
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 4,
+          "when": {
+            "quest": 13,
+            "stage": "done"
           }
         }
       ]
@@ -1052,6 +1484,1405 @@
               }
             ],
             "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "name": "Найти книгу для Нины",
+      "group": 3,
+      "mode": "fact",
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 0,
+      "person": 0,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "Я нашёл зелёную книгу про суп и передал её Нине."
+    },
+    {
+      "id": 11,
+      "name": "Разговор с Рут",
+      "group": 3,
+      "mode": "click",
+      "when": {
+        "quest": 13,
+        "stage": "new"
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 7,
+      "person": 4,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "",
+      "dialog": {
+        "version": 2,
+        "onExit": "restart",
+        "start": 68,
+        "nodes": [
+          {
+            "id": 67,
+            "speaker": 0,
+            "phrase": {
+              "en": "Thanks!",
+              "ru": "Спасибо!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 68,
+            "speaker": 4,
+            "phrase": {
+              "en": "Hi! The reading room is through one door, and the shelves are through the other.",
+              "ru": "Здравствуйте! За одной дверью читальный зал, за другой — стеллажи.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 67,
+            "answers": [],
+            "commands": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "name": "Знакомство с Ниной",
+      "group": 3,
+      "mode": "click",
+      "when": {
+        "quest": 13,
+        "stage": "new"
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 8,
+      "person": 5,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "",
+      "dialog": {
+        "version": 2,
+        "onExit": "restart",
+        "start": 63,
+        "nodes": [
+          {
+            "id": 44,
+            "speaker": 5,
+            "phrase": {
+              "en": "Thanks! I’ll be here.",
+              "ru": "Спасибо! Я буду здесь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": [
+              {
+                "id": 19,
+                "type": "flag",
+                "target": 2
+              },
+              {
+                "id": 20,
+                "type": "accept",
+                "target": 13
+              },
+              {
+                "id": 21,
+                "type": "finish",
+                "target": 12
+              }
+            ]
+          },
+          {
+            "id": 45,
+            "speaker": 5,
+            "phrase": {
+              "en": "Okay. See you around.",
+              "ru": "Хорошо. Ещё увидимся.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": [
+              {
+                "id": 22,
+                "type": "flag",
+                "target": 3
+              },
+              {
+                "id": 23,
+                "type": "finish",
+                "target": 12
+              }
+            ]
+          },
+          {
+            "id": 46,
+            "speaker": 5,
+            "phrase": {
+              "en": "Yes. I need an apple dessert I can make on the stove. Can you help me find a recipe?",
+              "ru": "Да. Мне нужен яблочный десерт, который можно приготовить на плите. Поможешь найти рецепт?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [
+              {
+                "id": 19,
+                "phrase": {
+                  "en": "Sure. I’ll look for one.",
+                  "ru": "Конечно. Поищу.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 44,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 20,
+                "phrase": {
+                  "en": "Maybe later.",
+                  "ru": "Может, позже.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 45,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "commands": []
+          },
+          {
+            "id": 47,
+            "speaker": 0,
+            "phrase": {
+              "en": "Can you cook on the stove?",
+              "ru": "А на плите ты можешь готовить?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 46,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 48,
+            "speaker": 5,
+            "phrase": {
+              "en": "My neighbor gave me some apples. I wanted to make a pie, but my oven doesn’t work.",
+              "ru": "Соседка дала мне яблок. Я хотела испечь пирог, но духовка сломалась.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 47,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 49,
+            "speaker": 5,
+            "phrase": {
+              "en": "Look at this pie. I’d love to make it.",
+              "ru": "Посмотри на этот пирог. Я бы с удовольствием такой испекла.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 48,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 50,
+            "speaker": 5,
+            "phrase": {
+              "en": "I come here when I want some quiet. How do you like the library?",
+              "ru": "Я прихожу сюда, когда хочется тишины. Как тебе библиотека?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [
+              {
+                "id": 21,
+                "phrase": {
+                  "en": "I like it. Can I borrow books here?",
+                  "ru": "Мне нравится. Здесь можно брать книги домой?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 51,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 22,
+                "phrase": {
+                  "en": "It’s nice and quiet. Is it always like this?",
+                  "ru": "Здесь так тихо. Тут всегда так?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 52,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 23,
+                "phrase": {
+                  "en": "It’s nice. Can you recommend a short book?",
+                  "ru": "Мне здесь нравится. Можешь посоветовать короткую книгу?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 53,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "commands": []
+          },
+          {
+            "id": 51,
+            "speaker": 5,
+            "phrase": {
+              "en": "Of course. Ruth can help you get a library card. She’s at the front desk.",
+              "ru": "Конечно. Рут поможет оформить читательский билет. Она за стойкой у входа.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 49,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 52,
+            "speaker": 5,
+            "phrase": {
+              "en": "In this room, yes. That’s why I like this table. It has the best light for reading.",
+              "ru": "В этом зале да. Поэтому мне нравится этот стол. Здесь самый хороший свет для чтения.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 49,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 53,
+            "speaker": 5,
+            "phrase": {
+              "en": "Ask Ruth for a short book with pictures. She helped me find one about plants.",
+              "ru": "Попроси Рут подобрать короткую книгу с картинками. Она помогла мне найти такую про растения.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 49,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 54,
+            "speaker": 5,
+            "phrase": {
+              "en": "I work in the school office.",
+              "ru": "Я работаю в школьной канцелярии.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [
+              {
+                "id": 24,
+                "phrase": {
+                  "en": "What do you do there?",
+                  "ru": "Что ты там делаешь?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 55,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 25,
+                "phrase": {
+                  "en": "Do you like working there?",
+                  "ru": "Тебе нравится там работать?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 56,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 26,
+                "phrase": {
+                  "en": "Do you work with the teachers?",
+                  "ru": "Ты работаешь с учителями?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 57,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "commands": []
+          },
+          {
+            "id": 55,
+            "speaker": 5,
+            "phrase": {
+              "en": "I answer calls and help parents. It gets busy when school starts.",
+              "ru": "Отвечаю на звонки и помогаю родителям. Когда начинаются уроки, дел много.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 50,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 56,
+            "speaker": 5,
+            "phrase": {
+              "en": "Yes, I do. I like talking to people. But the school can get noisy.",
+              "ru": "Да, нравится. Мне нравится общаться с людьми. Но в школе бывает шумно.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 50,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 57,
+            "speaker": 5,
+            "phrase": {
+              "en": "Yes, I do. When they need something, they come to the office.",
+              "ru": "Да. Когда им что-то нужно, они приходят в канцелярию.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 50,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 58,
+            "speaker": 0,
+            "phrase": {
+              "en": "I work from home. I do different jobs for different people. What about you?",
+              "ru": "Работаю из дома. Беру разные заказы. А ты?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 54,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 59,
+            "speaker": 5,
+            "phrase": {
+              "en": "What do you do?",
+              "ru": "Чем ты занимаешься?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 58,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 60,
+            "speaker": 0,
+            "phrase": {
+              "en": "Yes. I moved here recently.",
+              "ru": "Да. Я недавно переехал сюда.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 59,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 61,
+            "speaker": 5,
+            "phrase": {
+              "en": "I’m Nina. Nice to meet you. Are you new in town?",
+              "ru": "Я Нина. Приятно познакомиться. Ты недавно в городе?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 60,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 62,
+            "speaker": 0,
+            "phrase": {
+              "en": "I’m Alex, by the way.",
+              "ru": "Кстати, я Алекс.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 61,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 63,
+            "speaker": 5,
+            "phrase": {
+              "en": "You can sit here.",
+              "ru": "Можешь сесть здесь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [
+              {
+                "id": 27,
+                "phrase": {
+                  "en": "Thanks. What are you reading?",
+                  "ru": "Спасибо. Что читаешь?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 64,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 28,
+                "phrase": {
+                  "en": "Is that a cookbook?",
+                  "ru": "Это кулинарная книга?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 65,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 29,
+                "phrase": {
+                  "en": "I’m looking for a book.",
+                  "ru": "Я ищу книгу.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 66,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "commands": []
+          },
+          {
+            "id": 64,
+            "speaker": 5,
+            "phrase": {
+              "en": "A cookbook. Look at this apple pie!",
+              "ru": "Кулинарную книгу. Посмотри на этот яблочный пирог!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 62,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 65,
+            "speaker": 5,
+            "phrase": {
+              "en": "Yes. I like this apple pie recipe.",
+              "ru": "Да. Мне нравится этот рецепт яблочного пирога.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 62,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 66,
+            "speaker": 5,
+            "phrase": {
+              "en": "Me too. I need another cookbook.",
+              "ru": "Я тоже. Мне нужна другая кулинарная книга.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 62,
+            "answers": [],
+            "commands": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "name": "Яблоки для Нины",
+      "group": 3,
+      "mode": "auto",
+      "scene": 8,
+      "person": 5,
+      "when": {
+        "flag": 2
+      },
+      "pause": {
+        "any": []
+      },
+      "participants": [],
+      "priority": 10,
+      "hidden": false,
+      "journal": "Найти для Нины рецепт яблочного десерта, который можно приготовить на плите, и показать ей рецепт в читальном зале",
+      "dialog": {
+        "version": 2,
+        "onExit": "resume",
+        "start": 86,
+        "nodes": [
+          {
+            "id": 74,
+            "speaker": 5,
+            "phrase": {
+              "en": "See you there!",
+              "ru": "До встречи!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": [
+              {
+                "id": 24,
+                "type": "finish",
+                "target": 13
+              }
+            ]
+          },
+          {
+            "id": 75,
+            "speaker": 5,
+            "phrase": {
+              "en": "Okay. Thanks again!",
+              "ru": "Хорошо. Ещё раз спасибо!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": [
+              {
+                "id": 25,
+                "type": "finish",
+                "target": 13
+              }
+            ]
+          },
+          {
+            "id": 76,
+            "speaker": 5,
+            "phrase": {
+              "en": "I have apples, but I don’t have any cinnamon. I’m going to the grocery store. Want to come?",
+              "ru": "Яблоки у меня есть, а корицы нет. Я пойду в продуктовый. Хочешь со мной?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [
+              {
+                "id": 30,
+                "phrase": {
+                  "en": "Sure. I’ll meet you there.",
+                  "ru": "Конечно. Встретимся там.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 74,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 31,
+                "phrase": {
+                  "en": "Maybe later.",
+                  "ru": "Может, позже.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 75,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "commands": []
+          },
+          {
+            "id": 77,
+            "speaker": 5,
+            "phrase": {
+              "en": "I’m glad you came back. It’s nice to talk to someone who isn’t asking where the school office is.",
+              "ru": "Хорошо, что ты вернулся. Приятно поговорить с кем-то, кто не спрашивает, где школьная канцелярия.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [
+              {
+                "id": 32,
+                "phrase": {
+                  "en": "Do you cook a lot?",
+                  "ru": "Ты часто готовишь?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 78,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 33,
+                "phrase": {
+                  "en": "What else do you like to read?",
+                  "ru": "Что ещё любишь читать?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 79,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 34,
+                "phrase": {
+                  "en": "Maybe I’ll come here to read, too.",
+                  "ru": "Может, и я буду приходить сюда почитать.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 80,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "commands": []
+          },
+          {
+            "id": 78,
+            "speaker": 5,
+            "phrase": {
+              "en": "I make soup a lot. Desserts are for when I have someone to share them with.",
+              "ru": "Суп готовлю часто. А десерты — когда есть с кем поделиться.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 76,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 79,
+            "speaker": 5,
+            "phrase": {
+              "en": "Books about plants. I keep trying to grow herbs on my windowsill. The mint does well. The basil, not so well.",
+              "ru": "Книги о растениях. Всё пытаюсь выращивать зелень на подоконнике. Мята растёт хорошо. Базилик — так себе.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 76,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 80,
+            "speaker": 5,
+            "phrase": {
+              "en": "You should. And if you see me here, come and sit with me.",
+              "ru": "Приходи. И если увидишь меня здесь, садись рядом.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 76,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 81,
+            "speaker": 5,
+            "phrase": {
+              "en": "Thanks for finding this. I’ll write it down.",
+              "ru": "Спасибо, что нашёл рецепт. Я его запишу.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 77,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 82,
+            "speaker": 5,
+            "phrase": {
+              "en": "Great! Do I need the oven?",
+              "ru": "Отлично! Мне понадобится духовка?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [
+              {
+                "id": 35,
+                "phrase": {
+                  "en": "No. Cook the apples in a pan.",
+                  "ru": "Нет. Приготовь яблоки на сковороде.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 83,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 36,
+                "phrase": {
+                  "en": "Yes. Bake the apples in the oven.",
+                  "ru": "Да. Запеки яблоки в духовке.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 84,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 37,
+                "phrase": {
+                  "en": "No. Serve the apples cold.",
+                  "ru": "Нет. Подавай яблоки холодными.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 85,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "commands": [],
+            "recipe": {
+              "en": "Cook the apples in a pan for ten minutes. Add cinnamon.",
+              "ru": "Готовьте яблоки на сковороде десять минут. Добавьте корицу.",
+              "hint": "",
+              "say": ""
+            }
+          },
+          {
+            "id": 83,
+            "speaker": 5,
+            "phrase": {
+              "en": "Perfect. I can make that!",
+              "ru": "Отлично. Я смогу это приготовить!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 81,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 84,
+            "speaker": 5,
+            "phrase": {
+              "en": "The oven? Let’s read that line again.",
+              "ru": "Духовка? Давай перечитаем эту строчку.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 82,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 85,
+            "speaker": 5,
+            "phrase": {
+              "en": "Cold? The recipe says “cook the apples”.",
+              "ru": "Холодными? В рецепте сказано «приготовьте яблоки».",
+              "hint": "",
+              "say": ""
+            },
+            "to": 82,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 86,
+            "speaker": 0,
+            "phrase": {
+              "en": "I found a recipe for warm cinnamon apples.",
+              "ru": "Я нашёл рецепт тёплых яблок с корицей.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 82,
+            "answers": [],
+            "commands": []
+          }
+        ]
+      },
+      "dialogWhen": {
+        "quest": 14,
+        "stage": "done"
+      }
+    },
+    {
+      "id": 14,
+      "name": "Рецепт найден",
+      "group": 3,
+      "mode": "fact",
+      "scene": 0,
+      "person": 0,
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "participants": [],
+      "priority": 2,
+      "hidden": true,
+      "journal": ""
+    },
+    {
+      "id": 15,
+      "name": "Вернуться к просьбе Нины",
+      "group": 3,
+      "mode": "click",
+      "scene": 8,
+      "person": 5,
+      "when": {
+        "all": [
+          {
+            "flag": 3
+          },
+          {
+            "quest": 13,
+            "stage": "new"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "participants": [],
+      "priority": 2,
+      "hidden": false,
+      "journal": "",
+      "dialog": {
+        "version": 1,
+        "onExit": "restart",
+        "start": 43,
+        "nodes": [
+          {
+            "id": 41,
+            "speaker": 5,
+            "phrase": {
+              "en": "Thanks! I’ll be here.",
+              "ru": "Спасибо! Я буду здесь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": [
+              {
+                "id": 14,
+                "type": "flag",
+                "target": 2
+              },
+              {
+                "id": 15,
+                "type": "accept",
+                "target": 13
+              },
+              {
+                "id": 16,
+                "type": "finish",
+                "target": 15
+              }
+            ]
+          },
+          {
+            "id": 42,
+            "speaker": 5,
+            "phrase": {
+              "en": "Okay. See you around.",
+              "ru": "Хорошо. Ещё увидимся.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": [
+              {
+                "id": 17,
+                "type": "flag",
+                "target": 3
+              },
+              {
+                "id": 18,
+                "type": "finish",
+                "target": 12
+              }
+            ]
+          },
+          {
+            "id": 43,
+            "speaker": 5,
+            "phrase": {
+              "en": "Can you help me find a recipe?",
+              "ru": "Поможешь найти рецепт?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [
+              {
+                "id": 17,
+                "phrase": {
+                  "en": "Sure. I’ll look for one.",
+                  "ru": "Конечно. Поищу.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 41,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 18,
+                "phrase": {
+                  "en": "Maybe later.",
+                  "ru": "Может, позже.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 42,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "commands": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "name": "Уточнить приметы рецепта",
+      "group": 3,
+      "mode": "click",
+      "scene": 8,
+      "person": 5,
+      "when": {
+        "all": [
+          {
+            "flag": 2
+          },
+          {
+            "quest": 14,
+            "stage": "new"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "participants": [],
+      "priority": 2,
+      "hidden": false,
+      "journal": "",
+      "dialog": {
+        "version": 1,
+        "onExit": "restart",
+        "start": 70,
+        "nodes": [
+          {
+            "id": 69,
+            "speaker": 5,
+            "phrase": {
+              "en": "I need an apple dessert I can make on the stove.",
+              "ru": "Мне нужен яблочный десерт, который можно приготовить на плите.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 70,
+            "speaker": 0,
+            "phrase": {
+              "en": "What kind of dessert do you need?",
+              "ru": "Какой десерт тебе нужен?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 69,
+            "answers": [],
+            "commands": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "name": "Кулинарный раздел",
+      "group": 3,
+      "mode": "click",
+      "scene": 7,
+      "person": 4,
+      "when": {
+        "all": [
+          {
+            "flag": 2
+          },
+          {
+            "quest": 14,
+            "stage": "new"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "participants": [],
+      "priority": 2,
+      "hidden": false,
+      "journal": "",
+      "dialog": {
+        "version": 1,
+        "onExit": "restart",
+        "start": 72,
+        "nodes": [
+          {
+            "id": 71,
+            "speaker": 4,
+            "phrase": {
+              "en": "By the shelves. Look for the “Cooking” sign. There are cookbooks on both shelves.",
+              "ru": "В зале со стеллажами. Ищи табличку «Кулинария». Кулинарные книги стоят на обеих полках.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 72,
+            "speaker": 0,
+            "phrase": {
+              "en": "Where are the cookbooks?",
+              "ru": "Где кулинарные книги?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 71,
+            "answers": [],
+            "commands": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "name": "Нина ждёт рецепт",
+      "group": 3,
+      "mode": "click",
+      "scene": 7,
+      "person": 4,
+      "when": {
+        "all": [
+          {
+            "quest": 14,
+            "stage": "done"
+          },
+          {
+            "quest": 13,
+            "stage": "accepted"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "participants": [],
+      "priority": 2,
+      "hidden": false,
+      "journal": "",
+      "dialog": {
+        "version": 1,
+        "onExit": "restart",
+        "start": 73,
+        "nodes": [
+          {
+            "id": 73,
+            "speaker": 4,
+            "phrase": {
+              "en": "Nina is still in the reading room.",
+              "ru": "Нина всё ещё в читальном зале.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "name": "Корица",
+      "group": 3,
+      "mode": "click",
+      "scene": 10,
+      "person": 5,
+      "when": {
+        "quest": 13,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "participants": [],
+      "priority": 2,
+      "hidden": false,
+      "journal": "",
+      "dialog": {
+        "version": 1,
+        "onExit": "resume",
+        "start": 89,
+        "nodes": [
+          {
+            "id": 87,
+            "speaker": 5,
+            "phrase": {
+              "en": "See you, Alex.",
+              "ru": "До встречи, Алекс.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [],
+            "commands": [
+              {
+                "id": 26,
+                "type": "finish",
+                "target": 19
+              }
+            ]
+          },
+          {
+            "id": 88,
+            "speaker": 0,
+            "phrase": {
+              "en": "See you around, Nina.",
+              "ru": "До встречи, Нина.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 87,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 89,
+            "speaker": 5,
+            "phrase": {
+              "en": "Hi, Alex! I found the cinnamon. There’s enough here for a lot of apple desserts.",
+              "ru": "Привет, Алекс! Я нашла корицу. Тут хватит на много яблочных десертов.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "answers": [
+              {
+                "id": 38,
+                "phrase": {
+                  "en": "Are you making it for your neighbor, too?",
+                  "ru": "Соседку тоже угостишь?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 90,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 39,
+                "phrase": {
+                  "en": "Tell me how it turns out.",
+                  "ru": "Расскажи потом, как получится.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 91,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 40,
+                "phrase": {
+                  "en": "I’m glad I met you, Nina.",
+                  "ru": "Рад, что познакомился с тобой, Нина.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 92,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "commands": []
+          },
+          {
+            "id": 90,
+            "speaker": 5,
+            "phrase": {
+              "en": "Yes. She gave me the apples, so she gets the first bowl.",
+              "ru": "Да. Она дала мне яблоки, так что первая порция ей.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 88,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 91,
+            "speaker": 5,
+            "phrase": {
+              "en": "I will. If it’s good, I’ll write the recipe on a card for you.",
+              "ru": "Расскажу. Если получится вкусно, запишу тебе рецепт на карточке.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 88,
+            "answers": [],
+            "commands": []
+          },
+          {
+            "id": 92,
+            "speaker": 5,
+            "phrase": {
+              "en": "Me too. I’m glad you picked that seat in the library.",
+              "ru": "Я тоже. Хорошо, что ты выбрал то место в библиотеке.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 88,
+            "answers": [],
+            "commands": []
           }
         ]
       }

@@ -11,12 +11,20 @@
   const project=TownModel.playable((preview && read('town.draft.'+preview)) || editedProject || townProject);
   let snapshot=read(key),game=TownEngine.create(project,snapshot?.world);
   let screen=snapshot?.screen || {kind:'world'}, prefs=snapshot?.prefs || {sound:true};
+  const exerciseAt=id=>find(project.scenes,id)?.exercise;
+  function restored(view){
+    if(view.kind==='exercise' && exerciseAt(game.s.scene)?.onExit!=='resume')return {kind:'world'};
+    if(view.kind==='dialog' && !game.current(view.type,view.id))return {kind:'world'};
+    return view;
+  }
+  screen=restored(screen);
+  let underPhone=snapshot?.underPhone && restored(snapshot.underPhone);
   let autoFocus=false;
   const scene=()=>find(project.scenes,game.s.scene);
   const person=id=>find(project.people,id);
   const currentTask=()=>game.s.journal.filter(j=>j.text && find(project.quests,j.id) && game.stage(j.id)!=='done').at(-1);
   function save(){
-    try{storage.setItem(key,JSON.stringify({world:game.s,screen,prefs}));$('save-note').textContent=preview?'Тестовое сохранение':'Прогресс сохранён';}
+    try{storage.setItem(key,JSON.stringify({world:game.s,screen,prefs,underPhone}));$('save-note').textContent=preview?'Тестовое сохранение':'Прогресс сохранён';}
     catch{$('save-note').textContent='Хранилище браузера недоступно';}
   }
   function silence(){window.speechSynthesis?.cancel();}
@@ -28,21 +36,32 @@
     const voice=speechSynthesis.getVoices().find(v=>/^en[-_]/i.test(v.lang));if(voice)line.voice=voice;
     line.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))$('save-note').textContent='Озвучка недоступна';};speechSynthesis.speak(line);
   }
-  function lineCard(line,select){
+  function icon(name){
+    const wrapper=el('span','icon');
+    wrapper.setAttribute('aria-hidden','true');
+    wrapper.innerHTML=townIcons[name];
+    return wrapper;
+  }
+  for(const name of ['map','journal','phone'])$(name).prepend(icon(name));
+  function lineCard(line,select,header,answerHelp){
     const box=el('div',select?'choice':'phrase');
     const en=select?button(line.en,select,'answer'):el('p','english',line.en);en.lang='en';box.append(en);
     const tools=el('div','tools'),help=el('div','help');help.hidden=true;
-    const listen=button('▷ Послушать',()=>speech(line.say||line.en));listen.disabled=!prefs.sound || !window.speechSynthesis;
+    const listen=button('',()=>speech(line.say||line.en),'listen');listen.disabled=!prefs.sound || !window.speechSynthesis;
+    listen.append(icon('speaker'));
     listen.setAttribute('aria-label','Послушать: '+line.en);
     let level=0;
-    const translate=button(line.hint?'Подсказка':'Перевод',()=>{
+    const translate=button('RU',()=>{
       level++;const max=line.hint?2:1;
       if(level>max)level=0;
       help.hidden=!level;help.textContent=level===1&&line.hint?line.hint:line.ru;
-      translate.textContent=!level?(line.hint?'Подсказка':'Перевод'):level<max?'Полный перевод':'Скрыть перевод';
+      translate.setAttribute('aria-label',!level?'Показать перевод':level<max?'Полный перевод':'Скрыть перевод');
       translate.setAttribute('aria-expanded',String(!!level));translate.focus();
     });
-    translate.setAttribute('aria-expanded','false');tools.append(listen,translate);box.append(tools,help);return box;
+    translate.setAttribute('aria-label','Показать перевод');
+    translate.setAttribute('aria-expanded','false');if(answerHelp)answerHelp.push(translate);else tools.append(translate);
+    tools.append(listen);
+    (header||box).append(tools);box.append(help);return box;
   }
   function actions(){
     const list=[],add=(kind,label,area,fn,extras={})=>list.push({kind,label,area,fn,layer:1,...extras});
@@ -53,10 +72,15 @@
       for(const item of scene().props){
         if(game.test(item.when) && (!item.during || item.during.includes(activeNode)))list.push({...item,kind:'prop'});
       }
-      for(const d of scene().doors)add('door',d.name,d.area,()=>move(d.to));
+      const ex=scene().exercise;
+      if(ex && (!ex.when || game.test(ex.when)) && game.stage(ex.quest)!=='done')add('exercise',ex.name,{x:25,y:35,w:50,h:32},()=>show('exercise'));
+      for(const d of scene().doors){
+        const doorIcons={'library-counter':'arrow-left','library-reading-room':'armchair','library-shelves':'books'};
+        add('door',d.name,d.area,()=>move(d.to),{icon:doorIcons[find(project.scenes,d.to)?.art]});
+      }
       if(game.s.scene===1)for(const d of project.devices){
         const unread=Object.values(game.s[d.kind]).some(s=>!s.read);
-        add('device',d.name,d.area,()=>show(d.kind),{layer:d.layer,image:unread?d.image:'none',visual:d.visual,unread});
+        add('device',d.name,d.area,()=>d.kind==='sms'?openPhone():show(d.kind),{layer:d.layer,image:unread?d.image:'none',visual:d.visual,unread});
       }
       for(const p of project.people){
         const at=game.placement(p);
@@ -65,7 +89,7 @@
     }
     return list.sort((a,b)=>a.layer-b.layer);
   }
-  function move(to){if(game.move(to))show('world');}
+  function move(to){if(game.move(to)){underPhone=null;show('world');}}
   function show(kind,extra={}){silence();screen={kind,...extra};autoFocus=true;render();}
   function begin(type,id){if(game.begin(type,id))show('dialog',{type,id});}
   function talk(p){const q=game.topics(p.id)[0];if(q)begin('quests',q.id);else show('idle',{id:p.id});}
@@ -87,7 +111,71 @@
     }else if(!game.s.journal.length && game.s.scene===1 && project.mail.some(m=>game.s.mail[m.id] && !game.s.mail[m.id].accepted))
       panel.append(el('p','topic','На компьютере вас ждёт письмо.'));
   }
-  const leave=()=>show('world');
+  function openPhone(){
+    if(screen.kind==='sms' || screen.type==='sms'){closePhone();return;}
+    underPhone=screen;show('sms');
+  }
+  function closePhone(){
+    if(screen.type==='sms')game.abandon('sms',screen.id);
+    const previous=underPhone||{kind:'world'};
+    underPhone=null;show(previous.kind,previous);$('phone').focus({preventScroll:true});
+  }
+  function leave(){
+    if(screen.kind==='sms'){closePhone();return;}
+    if(screen.kind==='dialog'){
+      game.abandon(screen.type,screen.id);
+      if(screen.type==='sms'){show('sms');return;}
+    }
+    if(screen.kind==='exercise' && scene()?.exercise?.onExit==='restart' && game.s.exercises)delete game.s.exercises[game.s.scene];
+    show('world');
+  }
+  function exercisePanel(panel){
+    const ex=scene().exercise;
+    game.s.exercises ||= {};
+    const attempt=game.s.exercises[game.s.scene] ||= {};
+    const instruction=el('section','speech-card');
+    instruction.append(el('h2','',ex.name),lineCard(ex.prompt));panel.append(instruction);
+    const choices=el('div','book-options');
+    const colors={green:'Green',red:'Red',blue:'Blue'};
+    const shelfSize=ex.shelfSize||ex.options.length;
+    const shelf=attempt.shelf||0;
+    ex.options.forEach((option,index)=>{
+      if(Math.floor(index/shelfSize)!==shelf)return;
+      const b=button(option.phrase.en,()=>{attempt.index=index;attempt.wrong=false;render();$('pins').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});},'book '+option.color);
+      b.prepend(el('small','',colors[option.color]));
+      b.setAttribute('aria-pressed',String(attempt.index===index));
+      choices.append(b);
+    });
+    $('pins').append(choices);
+    const selection=el('section','reply-card');
+    const chosen=ex.options[attempt.index];
+    selection.append(el('h2','',chosen?'Выбранная книга':'Выберите книгу на стеллаже'));
+    if(ex.shelfSize){
+      const shelves=Math.ceil(ex.options.length/shelfSize);
+      const nav=el('div','actions');
+      for(const delta of [-1,1]){
+        const next=shelf+delta;
+        const arrow=button(delta<0?'← Предыдущая полка':'Следующая полка →',()=>{
+          attempt.shelf=next;delete attempt.index;attempt.wrong=false;render();
+        });
+        arrow.disabled=next<0||next>=shelves;nav.append(arrow);
+      }
+      instruction.append(el('p','', 'Полка '+(shelf+1)+' из '+shelves),nav);
+    }
+    if(chosen){
+      selection.append(lineCard(chosen.phrase));
+      for(const recipe of chosen.recipes||[])selection.append(lineCard(recipe.title),lineCard(recipe.text));
+    }
+    panel.append(selection);
+    if(attempt.wrong)selection.append(lineCard(chosen?.reaction||ex.wrong));
+    const confirm=button(ex.shelfSize?'Взять книгу':'Проверить',()=>{
+      const origin=game.s.scene;
+      if(game.checkExercise(attempt.index))show('handoff',{origin});
+      else{attempt.wrong=true;render();}
+    },'primary');
+    confirm.disabled=!ex.options[attempt.index];
+    selection.append(confirm,button('Выйти',leave));
+  }
   function device(panel){
     const mail=screen.kind==='mail',list=mail?project.mail:project.sms;
     title(panel,mail?'КОМПЬЮТЕР':'ТЕЛЕФОН',mail?'FreeMail':'Сообщения');
@@ -116,11 +204,15 @@
   }
   function conversation(panel){
     const {type,id}=screen,owner=find(project[type],id),node=game.current(type,id);
-    title(panel,type==='sms'?'ПЕРЕПИСКА':'РАЗГОВОР',type==='sms'?person(owner.person).name:owner.name);
+    panel.setAttribute('aria-label',type==='sms'?'Переписка':'Разговор');
     const who=person(node.speaker),row=el('div','row');
     row.append(TownArt.avatar(who?.avatar||'player'),el('span','speaker',who?.name||project.hero));
     const speechCard=el('div','speech-card');
-    speechCard.append(row,lineCard(node.phrase));panel.append(speechCard);
+    speechCard.append(row,lineCard(node.phrase,null,row));panel.append(speechCard);
+    if(node.recipe){
+      const details=el('details');details.open=true;
+      details.append(el('summary','','Рецепт'),lineCard(node.recipe));panel.append(details);
+    }
     const next=answer=>{
       silence();game.advance(type,id,answer);
       if(!game.current(type,id))show(type==='sms'?'sms':'world');else{autoFocus=true;render();}
@@ -129,16 +221,26 @@
     if(answers.length){
       const responses=el('div','reply-card'), speaker=el('div','row');
       speaker.append(TownArt.avatar('player'),el('span','speaker',project.hero));responses.append(speaker);
-      for(const a of answers)responses.append(lineCard(a.phrase,()=>next(a.id)));
+      const answerHelp=[];
+      const ru=button('RU',()=>{
+        for(const toggle of answerHelp)toggle.click();
+        ru.setAttribute('aria-expanded',String(answerHelp.some(t=>t.getAttribute('aria-expanded')==='true')));
+        ru.focus();
+      });
+      ru.setAttribute('aria-label','Показать перевод ответов');ru.setAttribute('aria-expanded','false');
+      speaker.append(ru);
+      for(const a of answers)responses.append(lineCard(a.phrase,()=>next(a.id),null,answerHelp));
       panel.append(responses);
     }
     const nav=el('div','actions');
     if(!node.answers.length)nav.append(button(node.to?'Далее':'Завершить',()=>next(0),'primary'));
-    nav.append(button('Отложить',leave));panel.append(nav);
+    nav.append(button(owner.dialog.onExit==='restart'?'Закрыть':'Отложить',leave));panel.append(nav);
   }
   function reconcileScreen(){
     if(screen.kind==='dialog' && !game.current(screen.type,screen.id) ||
-       ['letter','sms','mail'].includes(screen.kind) && game.s.scene!==1 ||
+       ['letter','mail'].includes(screen.kind) && game.s.scene!==1 ||
+       screen.kind==='exercise' && (!scene()?.exercise || game.stage(scene().exercise.quest)==='done') ||
+       screen.kind==='handoff' && !exerciseAt(screen.origin) ||
        screen.kind==='letter' && !find(project.mail,screen.id) ||
        screen.kind==='idle' && game.placement(person(screen.id)||{placements:[]})?.scene!==game.s.scene)screen={kind:'world'};
     if(screen.kind==='world' && !$('modal').open){
@@ -150,17 +252,29 @@
   }
   function render(){
     reconcileScreen();const list=actions(),free=screen.kind==='world',name=scene()?.name||'Карта района';
-    $('name').textContent=name;$('scene-caption').textContent=scene()?'Старый город  /  '+name:'Старый город  /  Адреса';
-    TownArt.render($('town-art'),scene()?.art||project.mapArt,list,name);
+    $('name').textContent=name;
+    const artKey=scene()?.art||project.mapArt;
+    TownArt.render($('town-art'),artKey,list,name);
     const pins=$('pins');pins.replaceChildren();
-    if(free)for(const a of list.filter(a=>a.fn)){
-      const b=button('',a.fn,'pin'),r=a.area;
-      TownArt.place(b,r);b.style.zIndex=String(10+list.indexOf(a));
-      b.setAttribute('aria-label',a.label+(a.unread?' · новое сообщение':''));b.append(el('span','',a.label));pins.append(b);
+    for(const a of list.filter(a=>a.fn && (free || a.kind==='door'))){
+      const b=button('',a.fn,'pin '+a.kind),r=a.area;
+      TownArt.place(b,r,artKey);b.style.zIndex=String(10+list.indexOf(a));
+      b.setAttribute('aria-label',a.label+(a.unread?' · новое сообщение':''));const label=el('span','pin-label',a.label);
+      if(a.icon)label.prepend(icon(a.icon));
+      b.append(label);pins.append(b);
     }
-    $('map').hidden=!free || !scene()?.exit;$('map').onclick=()=>move(0);
-    const panel=$('panel');panel.replaceChildren();
+    $('map').hidden=!scene()?.exit;$('map').onclick=()=>move(0);
+    const panel=$('panel');panel.replaceChildren();panel.setAttribute('aria-label','Взаимодействие');
     if(screen.kind==='world')world(panel,list);
+    $('phone').onclick=openPhone;
+    const unread=Object.values(game.s.sms).some(m=>!m.read);
+    $('phone').classList.toggle('unread',unread);
+    $('phone').setAttribute('aria-label',unread?'Телефон, есть непрочитанные сообщения':'Телефон');
+    if(screen.kind==='exercise')exercisePanel(panel);
+    if(screen.kind==='handoff'){
+      const ex=exerciseAt(screen.origin),who=person(ex.person);
+      panel.append(TownArt.avatar(ex.shelfSize?'player':who.avatar),el('h2','',ex.shelfSize?project.hero:who.name),...(ex.shelfSize?[lineCard(ex.options.find(o=>o.correct).reaction)]:[]),lineCard(ex.success),button('Закрыть',leave));
+    }
     if(screen.kind==='mail'||screen.kind==='sms')device(panel);
     if(screen.kind==='letter')letter(panel);
     if(screen.kind==='dialog')conversation(panel);
@@ -192,7 +306,7 @@
       l.append(c,' '+label);body.append(l);
     }
     const reset=button(preview?'Сбросить тестовое сохранение':'Начать заново',()=>{
-      body.replaceChildren(el('p','','Сбросить прогресс этого прохождения?'),button('Сбросить',()=>{silence();game=TownEngine.create(project);screen={kind:'world'};$('modal').close();render();},'primary'),button('Отмена',()=>$('modal').close()));
+      body.replaceChildren(el('p','','Сбросить прогресс этого прохождения?'),button('Сбросить',()=>{silence();game=TownEngine.create(project);underPhone=null;screen={kind:'world'};$('modal').close();render();},'primary'),button('Отмена',()=>$('modal').close()));
     });body.append(reset);
   };
   const describe=c=>c.all?c.all.map(describe).join(' И ')||'Всегда':c.any?c.any.map(describe).join(' ИЛИ ')||'Никогда':

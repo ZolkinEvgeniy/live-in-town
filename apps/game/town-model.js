@@ -5,10 +5,10 @@ const TownModel = (() => {
   const byId = (list,id) => list.find(item => item.id === id);
   const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
   const art = {
-    scene:['home','counter','table','pickup','studio'],
-    portrait:['barista','mia','clerk','player'],
-    person:['none','mia-counter','mia-table','mia-studio'],
-    prop:['coffee','post-parcel','studio-parcel'],
+    scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo'],
+    portrait:['barista','mia','clerk','player','ruth','nina'],
+    person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo'],
+    prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera'],
     device:['none','mail-unread','sms-unread'],
     map:['town-map']
   };
@@ -121,6 +121,18 @@ const TownModel = (() => {
       if(type==='devices'){rect(r.area,path);number(r.layer,path);choice(r.image,art.device,path+' / значок');if(r.visual)rect(r.visual,path+' / размещение значка');}
       if(type==='scenes'){
         choice(r.art,art.scene,path);
+        if(r.exercise){
+          const ex=r.exercise;
+          if(!ex.name?.trim())fail(path,'Назовите упражнение.');
+          if(ex.when)condition(ex.when,path);
+          if(ex.shelfSize!==undefined && !(Number.isInteger(ex.shelfSize)&&ex.shelfSize>0))fail(path,'Укажите число книг на полке.');
+          choice(ex.onExit,['resume','restart'],path);
+          ref('quests',ex.quest,path);ref('people',ex.person,path);ref('scenes',ex.destination,path);
+          if(byId(p.quests,ex.quest).mode!=='fact')fail(path,'Выберите задание-факт для результата.');
+          for(const key of ['prompt','wrong','success'])line(ex[key],path);
+          if(!Array.isArray(ex.options)||ex.options.length<2||ex.options.filter(o=>o.correct===true).length!==1)fail(path,'Нужны два или более вариантов и один правильный ответ.');
+          for(const o of ex.options){choice(o.color,['red','green','blue'],path);line(o.phrase,path);if(o.reaction)line(o.reaction,path);for(const recipe of o.recipes||[]){line(recipe.title,path);line(recipe.text,path);}}
+        }
         for(const d of r.doors){ref('scenes',d.to,path+' / переход '+d.name);rect(d.area,path);if(!d.name?.trim())fail(path,'Назовите переход.');}
         for(const item of r.props){
           choice(item.image,art.prop,path);
@@ -141,12 +153,15 @@ const TownModel = (() => {
         choice(r.mode,['condition','command'],path);ref('people',r.person,path+' / отправитель');ref('quests',r.target,path+' / принять',true);line(r.subject,path);line(r.body,path);
       }
       if(type==='quests'){
+        if(r.dialogWhen)condition(r.dialogWhen,path);
         choice(r.mode,['auto','click','accept','fact','scene'],path);condition(r.pause,path+' / пауза');number(r.priority,path);
         ref('scenes',r.scene,path+' / сцена',r.mode==='fact');ref('people',r.person,path+' / инициатор',r.mode==='fact');
         for(const person of r.participants)ref('people',person,path+' / участник');
         if(typeof r.journal!=='string')fail(path,'Проверьте журнал.');
         checkText(r.journal,path+' / журнал');
       }
+      if(r.dialog?.onExit!==undefined)choice(r.dialog.onExit,['restart','resume'],path);
+      if(type==='sms' && r.deliveryScene!==undefined)ref('scenes',r.deliveryScene,path,true);
       if(type==='sms')ref('people',r.person,path+' / отправитель');
       if(type==='sms' || type==='quests' && r.mode!=='fact') {
         const d=r.dialog;
@@ -154,6 +169,7 @@ const TownModel = (() => {
         const own=new Set(d.nodes.map(n=>n.id));
         if(!own.has(d.start))fail(path,'Начальная реплика отсутствует.');
         for(const n of d.nodes){
+          if(n.recipe)line(n.recipe,path);
           const np=path+' / реплика #'+n.id;
           ref('people',n.speaker,np+' / говорящий',true);
           if(n.speaker && n.speaker!==r.person && !(r.participants||[]).includes(n.speaker))fail(np,'Говорящий должен участвовать в диалоге.');
