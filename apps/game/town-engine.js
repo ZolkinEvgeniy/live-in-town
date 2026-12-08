@@ -14,7 +14,7 @@ const TownEngine = (() => {
     }
     const placement=person=>person.placements.filter(a=>test(a.when)).sort((a,b)=>b.priority-a.priority)[0];
     const present=id=>{const p=get(project.people,id);return p && placement(p)?.scene===s.scene;};
-    const here=q=>q.scene===s.scene && present(q.person) && q.participants.every(present);
+    const here=q=>(!q.dialogWhen || test(q.dialogWhen)) && q.scene===s.scene && present(q.person) && q.participants.every(present);
     function open(q) {
       if(stage(q.id)==='done'||q.mode==='fact')return false;
       const accepted=s.quests[q.id]?.accepted;
@@ -51,7 +51,12 @@ const TownEngine = (() => {
       }
       for(const a of project.addresses)if(test(a.when))s.addresses[a.id]=true;
       for(const m of project.mail)if(m.mode==='condition' && test(m.when))s.mail[m.id] ||= {read:false,accepted:false};
-      if(s.scene===1)for(const m of project.sms)if(test(m.when))s.sms[m.id] ||= {delivered:true,read:false,done:false};
+      for(const m of project.sms){
+        const deliveryScene=m.deliveryScene??1;
+        if((deliveryScene===0 || deliveryScene===s.scene) && test(m.when)){
+          s.sms[m.id] ||= {delivered:true,read:false,done:false};
+        }
+      }
       const tick=++s.tick;
       for(const q of project.quests){
         if(eligible(q))s.queue[q.id] ??= tick;
@@ -72,7 +77,7 @@ const TownEngine = (() => {
         .sort((a,b)=>Number(!!s.positions['quests/'+b.id])-Number(!!s.positions['quests/'+a.id]) || b.priority-a.priority || s.queue[a.id]-s.queue[b.id] || a.id-b.id);
     }
     function allowed(type,id) {
-      if(type==='sms')return s.scene===1 && s.sms[id]?.delivered && !s.sms[id]?.done;
+      if(type==='sms')return s.sms[id]?.delivered && !s.sms[id]?.done;
       const q=get(project.quests,id);
       return q && eligible(q) && here(q);
     }
@@ -102,19 +107,42 @@ const TownEngine = (() => {
       const pos=s.positions[key];
       if(a)pos.choices.push(a.id);
       const commands=[...node.commands,...(a?.commands || [])];
-      if(type==='sms')pos.pending.push(...commands.map(c=>c.id));
+      const deferred=type==='sms' || get(project[type],id).dialog.onExit==='restart';
+      if(deferred)pos.pending.push(...commands.map(c=>c.id));
       else commands.forEach(c=>command(c,key));
       const to=a?a.to:node.to;
       if(to)pos.node=to;
       else{
-        if(type==='sms'){
+        if(deferred){
           const lookup=new Map();
-          for(const n of get(project.sms,id).dialog.nodes)for(const b of [n,...n.answers])for(const c of b.commands)lookup.set(c.id,c);
+          for(const n of get(project[type],id).dialog.nodes)for(const b of [n,...n.answers])for(const c of b.commands)lookup.set(c.id,c);
           for(const cid of pos.pending)if(lookup.has(cid))command(lookup.get(cid),key);
-          s.sms[id].done=true;
+          if(type==='sms')s.sms[id].done=true;
         }
         delete s.positions[key];
       }
+      settle();return true;
+    }
+    function abandon(type,id){
+      if(get(project[type],id)?.dialog?.onExit==='restart')delete s.positions[type+'/'+id];
+    }
+    function resetAttempts(){
+      for(const key of Object.keys(s.positions)){
+        const [type,id]=key.split('/');
+        abandon(type,Number(id));
+      }
+      for(const id of Object.keys(s.exercises||{})){
+        if(get(project.scenes,Number(id))?.exercise?.onExit!=='resume')delete s.exercises[id];
+      }
+    }
+    function checkExercise(index){
+      const exercise=get(project.scenes,s.scene)?.exercise;
+      if(!exercise || exercise.when && !test(exercise.when) || stage(exercise.quest)==='done' || !exercise.options[index]?.correct)return false;
+      getQuest(exercise.quest).stage='done';
+      record(get(project.quests,exercise.quest));
+      resetAttempts();
+      if(s.exercises)delete s.exercises[s.scene];
+      s.scene=exercise.destination;
       settle();return true;
     }
     function move(to){
@@ -122,7 +150,7 @@ const TownEngine = (() => {
       const valid = s.scene===0 ? project.addresses.some(a=>a.entry===to && s.addresses[a.id]) :
         to===0 ? scene?.exit : scene?.doors.some(d=>d.to===to);
       if(!valid)return false;
-      s.scene=to;settle();return true;
+      resetAttempts();s.scene=to;settle();return true;
     }
     function readMail(id,agree=false){
       const m=get(project.mail,id), status=s.mail[id];
@@ -138,10 +166,11 @@ const TownEngine = (() => {
       else if(d.version!==s.positions[key].version || !get(d.nodes,s.positions[key].node))
         s.positions[key]={node:d.start,version:d.version,choices:[],pending:[]};
     }
+    resetAttempts();
     for(const id of Object.keys(s.mail))if(!get(project.mail,+id))delete s.mail[id];
     for(const j of s.journal){const q=get(project.quests,j.id);if(q)j.text=q.journal;}
     settle();
-    return {s,stage,test,placement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
+    return {s,abandon,checkExercise,stage,test,placement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
   }
   return {create};
 })();

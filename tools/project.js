@@ -38,11 +38,15 @@ const readTown = () => town.validate(JSON.parse(fs.readFileSync(townFile,'utf8')
 const artDir = path.join(root,'content/art');
 const layers = JSON.parse(fs.readFileSync(path.join(artDir,'layers.json'),'utf8'));
 const images = [
-  'map.png',
-  ...['alex','barista','clerk','mia'].map(name=>'portraits/'+name+'.png'),
+  layers.map.background,
+  ...['alex','barista','clerk','mia','ruth','nina'].map(name=>'portraits/'+name+'.png'),
   ...Object.values(layers.scenes).flatMap(scene=>[scene.background,...Object.values(scene.layers).map(item=>item.file)])
 ];
-const assetsBundle = () => 'const townLayers = '+JSON.stringify(layers)+';\n';
+const iconDir = path.join(root,'apps/game/icons');
+const icons = Object.fromEntries(fs.readdirSync(iconDir).filter(file=>file.endsWith('.svg')).map(file=>[
+  path.basename(file,'.svg'), fs.readFileSync(path.join(iconDir,file),'utf8')
+]));
+const assetsBundle = () => 'const townLayers = '+JSON.stringify(layers)+';\nconst townIcons = '+JSON.stringify(icons)+';\n';
 const townBundle = (standalone=false) => 'const townStandalone = '+standalone+';\nconst townProject = '+JSON.stringify(readTown())+';\n';
 module.exports = {root,read,revision,validate,bundle,town,townFile,readTown,townBundle,artDir,images,assetsBundle};
 

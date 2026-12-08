@@ -7,9 +7,12 @@
   const stages={new:'Не начато',active:'В процессе',paused:'На паузе',done:'Закончено',accepted:'Принято',delivered:'Доставлено',read:'Прочитано'};
   const arts={
     home:'Дом',counter:'Стойка',table:'Столик у окна',pickup:'Почта',studio:'Фотомастерская',
+    'library-counter':'Библиотека · стойка','library-reading-room':'Библиотека · читальный зал','library-shelves':'Библиотека · стеллажи',
+    ruth:'Рут',nina:'Нина',grocery:'Продуктовый магазин','nina-grocery':'Нина · магазин',
     barista:'Бариста',mia:'Мия',clerk:'Сотрудник',player:'Алекс',
     none:'Фон сцены', 'town-map':'Осенняя карта',
     'mia-counter':'Мия · стойка', 'mia-table':'Мия · столик', 'mia-studio':'Мия · фотомастерская',
+    gazebo:'Беседка у реки', 'mia-gazebo':'Мия · беседка', 'gazebo-books':'Книги · беседка', 'gazebo-camera':'Фотоаппарат · беседка',
     coffee:'Чашка на стойке', 'post-parcel':'Посылка · почта', 'studio-parcel':'Посылка · фотомастерская',
     'mail-unread':'Конверт компьютера', 'sms-unread':'Конверт телефона'
   };
@@ -128,6 +131,7 @@
     ref(box,'Начальная реплика',d,'start',d.nodes);
     list(box,'Реплики',d.nodes,()=>node(r.person),(b,n)=>{
       ref(b,'Кто говорит',n,'speaker',p.people.filter(w=>w.id===r.person || r.participants?.includes(w.id)),p.hero);
+      if(n.recipe)phrase(b,'Карточка рецепта',n.recipe);
       phrase(b,'Реплика',n.phrase);ref(b,'Далее без выбора',n,'to',d.nodes,'Конец разговора');effects(b,n);
       list(b,'Ответы игрока',n.answers,()=>({id:M.take(p,'answers'),phrase:M.phrase(),to:0,when:M.empty(),fallback:false,commands:[]}),(ab,a)=>{
         phrase(ab,'Ответ',a.phrase);ref(ab,'Следующая реплика',a,'to',d.nodes,'Конец разговора');input(ab,'Запасной ответ',a,'fallback','checkbox');
@@ -189,13 +193,17 @@
     }
     const artFrame=e('div','art-frame');
     artFrame.setAttribute('role','img');host.append(artFrame);
-    TownArt.render(artFrame,scene?.art||p.mapArt,layers,'Изображение и слои сцены');
+    const artKey=scene?.art||p.mapArt;
+    TownArt.render(artFrame,artKey,layers,'Изображение и слои сцены');
     for(const layer of layers){
       if(!layer.area)continue;
       const outline=e('div','outline');
-      TownArt.place(outline,layer.area);
+      TownArt.place(outline,layer.area,artKey);
       outline.append(e('small','',layer.label));host.append(outline);
     }
+  }
+  function exitMode(root,obj){
+    options(root,'При выходе',obj.onExit||'resume',[['resume','Продолжить с места остановки'],['restart','Начать сначала']],value=>modify(()=>{obj.onExit=value;}));
   }
   function form(root){
     const r=thing();root.append(e('small','over',type==='project'?'ПРОЕКТ':labels[type]+' / #'+r.id));
@@ -234,6 +242,35 @@
       list(root,'Внутренние переходы',r.doors,()=>({id:M.take(p,'doors'),name:'Перейти',area:M.area(),to:first('scenes')}),(b,d)=>{
         input(b,'Название действия',d,'name');ref(b,'Куда ведёт',d,'to',p.scenes);area(b,d.area);
       },d=>d.name);
+      const ex=r.exercise;
+      if(ex){
+        const box=group(root,'Мини-игра · выбор предмета',true);
+        input(box,'Название',ex,'name');exitMode(box,ex);
+        if(ex.when)condition(box,'Когда доступен поиск',ex.when);
+        if(ex.shelfSize)input(box,'Книг на полке',ex,'shelfSize','number');
+        phrase(box,'Инструкция',ex.prompt);phrase(box,'Подсказка при ошибке',ex.wrong);
+        list(box,'Варианты',ex.options,()=>({phrase:M.phrase(),color:'green',correct:false}),(b,o)=>{
+          phrase(b,'Название предмета',o.phrase);
+          if(o.reaction)phrase(b,'Реакция на выбор',o.reaction);
+          if(o.recipes)list(b,'Рецепты',o.recipes,()=>({title:M.phrase(),text:M.phrase()}),(box,recipe)=>{
+            phrase(box,'Название рецепта',recipe.title);phrase(box,'Отрывок',recipe.text);
+          },recipe=>recipe.title.en);
+          choice(b,'Цвет',o,'color',['red','green','blue'],{red:'Красный',green:'Зелёный',blue:'Синий'});
+          input(b,'Правильный ответ',o,'correct','checkbox');
+        },o=>o.phrase.en);
+        ref(box,'Завершаемое задание',ex,'quest',p.quests.filter(q=>q.mode==='fact'));
+        ref(box,'Сцена после успеха',ex,'destination',p.scenes);
+        ref(box,'Кто принимает предмет',ex,'person',p.people);phrase(box,'Финальная реплика',ex.success);
+        box.append(btn('Убрать мини-игру',()=>modify(()=>delete r.exercise)));
+      }else root.append(btn('+ Мини-игра выбора',()=>modify(()=>{
+        const result=defaults('quests');
+        Object.assign(result,{name:'Выбрать предмет · результат',mode:'fact',scene:0,person:0,journal:'Предмет выбран.'});
+        delete result.dialog;
+        p.quests.push(result);
+        r.exercise={name:'Выбрать предмет',onExit:'restart',prompt:M.phrase(),wrong:M.phrase(),success:M.phrase(),
+          options:[{phrase:M.phrase(),color:'red',correct:false},{phrase:M.phrase(),color:'green',correct:true}],
+          quest:result.id,destination:r.id,person:first('people')};
+      })));
       list(root,'Предметы',r.props,()=>({image:'coffee',layer:3,when:M.empty()}),(b,item)=>{
         art(b,'Изображение',item,'image','prop');visual(b,item);
         input(b,'Слой',item,'layer','number');condition(b,'Когда показать',item.when);
@@ -263,6 +300,7 @@
     }
     if(r.when && !(type==='mail'&&r.mode==='command'))condition(root,'Условие открытия',r.when);
     if(type==='quests'){
+      if(r.dialogWhen)condition(root,'Когда доступен разговор',r.dialogWhen);
       choice(root,'Способ старта',r,'mode',Object.keys(modes),modes,()=>{if(!r.dialog&&r.mode!=='fact')r.dialog=newDialog(r.person);});
       input(root,'Скрытое задание',r,'hidden','checkbox');input(root,'Запись журнала',r,'journal','textarea');
       if(r.mode!=='fact'){
@@ -273,7 +311,11 @@
       }
     }
     if(type==='sms'||type==='mail')ref(root,'Отправитель',r,'person',p.people);
-    if(type==='sms')dialog(root,r);
+    if(r.dialog)exitMode(root,r.dialog);
+    if(type==='sms'){
+      options(root,'Место доставки СМС',r.deliveryScene??1,[[0,'Любая сцена'],...p.scenes.map(s=>[s.id,s.name])],v=>modify(()=>{r.deliveryScene=Number(v);}));
+      dialog(root,r);
+    }
     if(type==='mail'){
       choice(root,'Доставка',r,'mode',['condition','command'],{condition:'По условию',command:'По команде'});
       phrase(root,'Тема письма',r.subject);phrase(root,'Текст письма',r.body);ref(root,'Задание для кнопки «Принять»',r,'target',p.quests,'Без принятия');

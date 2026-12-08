@@ -1,102 +1,201 @@
 {
   "version": 1,
-  "coordinates": "Pixels from the upper-left corner of the original frame",
+  "coordinates": "Pixels from the upper-left corner of the 972 × 706 frame",
   "scenes": {
     "home": {
       "reference": "../../../images/home.png",
       "background": "home/background.png",
-      "width": 1310,
-      "height": 1200,
+      "width": 972,
+      "height": 706,
       "layers": {
         "mail-unread": {
           "file": "home/mail-unread.png",
-          "x": 126,
-          "y": 675,
-          "width": 166,
-          "height": 131
+          "x": 174,
+          "y": 397,
+          "width": 98,
+          "height": 77
         },
         "sms-unread": {
           "file": "home/sms-unread.png",
-          "x": 392,
-          "y": 950,
-          "width": 52,
-          "height": 36
+          "x": 331,
+          "y": 559,
+          "width": 31,
+          "height": 21
         }
+      },
+      "viewport": {
+        "x": 100,
+        "y": 0,
+        "width": 771,
+        "height": 706
       }
     },
     "cafe-counter": {
       "reference": "../../../images/cafe.png",
       "background": "cafe-counter/background.png",
-      "width": 1310,
-      "height": 1200,
+      "width": 972,
+      "height": 706,
       "layers": {
         "mia": {
           "file": "cafe-counter/mia.png",
-          "x": 318,
-          "y": 390,
-          "width": 340,
-          "height": 664
+          "x": 287,
+          "y": 229,
+          "width": 200,
+          "height": 391
         },
         "coffee": {
           "file": "cafe-counter/coffee.png",
-          "x": 603,
-          "y": 631,
-          "width": 124,
-          "height": 88
+          "x": 455,
+          "y": 371,
+          "width": 73,
+          "height": 52
         }
+      },
+      "viewport": {
+        "x": 100,
+        "y": 0,
+        "width": 771,
+        "height": 706
       }
     },
     "cafe-window": {
       "reference": "../../../images/mia-cafe-scene.png",
       "background": "cafe-window/background.png",
-      "width": 941,
-      "height": 861,
+      "width": 972,
+      "height": 706,
       "layers": {
         "mia": {
           "file": "cafe-window/mia.png",
-          "x": 243,
-          "y": 65,
-          "width": 435,
-          "height": 685
+          "x": 299,
+          "y": 53,
+          "width": 357,
+          "height": 562
         }
+      },
+      "viewport": {
+        "x": 100,
+        "y": 0,
+        "width": 772,
+        "height": 706
       }
     },
     "post": {
       "reference": "../../../images/post.png",
       "background": "post/background.png",
-      "width": 1310,
-      "height": 1200,
+      "width": 972,
+      "height": 706,
       "layers": {
         "parcel": {
           "file": "post/parcel.png",
-          "x": 385,
-          "y": 617,
-          "width": 312,
-          "height": 195
+          "x": 327,
+          "y": 363,
+          "width": 184,
+          "height": 115
         }
+      },
+      "viewport": {
+        "x": 100,
+        "y": 0,
+        "width": 771,
+        "height": 706
       }
     },
     "photolab": {
       "reference": "../../../images/photolab.png",
       "background": "photolab/background.png",
-      "width": 1310,
-      "height": 1200,
+      "width": 972,
+      "height": 706,
       "layers": {
         "mia": {
           "file": "photolab/mia.png",
-          "x": 700,
-          "y": 195,
-          "width": 365,
-          "height": 988
+          "x": 512,
+          "y": 115,
+          "width": 215,
+          "height": 581
         },
         "parcel": {
           "file": "photolab/parcel.png",
-          "x": 5,
-          "y": 663,
-          "width": 267,
-          "height": 193
+          "x": 103,
+          "y": 390,
+          "width": 157,
+          "height": 114
+        }
+      },
+      "viewport": {
+        "x": 100,
+        "y": 0,
+        "width": 771,
+        "height": 706
+      }
+    },
+    "library-counter": {
+      "background": "library-counter/background.png",
+      "width": 972,
+      "height": 706,
+      "layers": {
+        "ruth": {
+          "file": "library-counter/ruth.png",
+          "x": 311,
+          "y": 154,
+          "width": 421,
+          "height": 452
         }
       }
+    },
+    "library-reading-room": {
+      "background": "library-reading-room/background.png",
+      "width": 972,
+      "height": 706,
+      "layers": {
+        "nina": {
+          "file": "library-reading-room/nina.png",
+          "x": 284,
+          "y": 117,
+          "width": 409,
+          "height": 476
+        }
+      }
+    },
+    "library-shelves": {
+      "background": "library-shelves/background.png",
+      "width": 972,
+      "height": 706,
+      "layers": {}
+    },
+    "gazebo": {
+      "background": "gazebo/background.png",
+      "width": 972,
+      "height": 706,
+      "layers": {
+        "mia": {"file": "gazebo/mia.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "books": {"file": "gazebo/books.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "camera": {"file": "gazebo/camera.png", "x": 0, "y": 0, "width": 972, "height": 706}
+      }
+    },
+    "grocery": {
+      "background": "grocery/background.png",
+      "width": 972,
+      "height": 706,
+      "layers": {
+        "nina": {
+          "file": "grocery/nina.png",
+          "x": 226,
+          "y": 226,
+          "width": 520,
+          "height": 480
+        }
+      }
+    }
+  },
+  "map": {
+    "background": "map.png",
+    "width": 972,
+    "height": 706,
+    "viewport": {
+      "x": 287,
+      "y": 0,
+      "width": 397,
+      "height": 706
     }
   }
 }

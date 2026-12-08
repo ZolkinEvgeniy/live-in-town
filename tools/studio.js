@@ -17,7 +17,7 @@ const files = Object.fromEntries([
   ['.js','application/javascript; charset=utf-8'],
   ['.html','text/html; charset=utf-8'],
   ['.css','text/css; charset=utf-8'],
-  ['.png','image/png']
+  ['.png','image/png'], ['.svg','image/svg+xml']
 ]);
 const json = 'application/json; charset=utf-8';
 const plain = 'text/plain; charset=utf-8';
@@ -72,6 +72,8 @@ const server = http.createServer(async (req,res) => {
       if(!images.includes(asset))return send(404,plain,'Изображение не найдено');
       return sendFile(path.join(fromBuild?path.join(root,'dist/game/art'):artDir,asset));
     }
+    const icon = /^\/game\/icons\/([a-z-]+\.svg)$/.exec(url.pathname);
+    if(icon)return sendFile(path.join(root,fromBuild?'dist':'apps','game/icons',icon[1]));
     const match = /^\/(game|editor)\/([a-z][a-z.-]+)?$/.exec(url.pathname);
     if (!match || lan && match[1]!=='game') return send(404,plain,'Страница не найдена');
     return sendFile(path.join(root,fromBuild?'dist':'apps',match[1],match[2]||'index.html'));

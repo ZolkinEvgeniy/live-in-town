@@ -24,7 +24,7 @@ function walk(route) {
     if(interrupt){
       const position=copy(game.s.positions['sms/'+id]);
       game=create(project,JSON.parse(JSON.stringify(game.s)));go(0,5);
-      assert.ok(!game.begin('sms',id));assert.deepEqual(game.s.positions['sms/'+id],position);
+      assert.ok(game.begin('sms',id));assert.deepEqual(game.s.positions['sms/'+id],position);
       if(id===1){talk(2,7);assert.equal(game.answers(game.current('quests',7))[0].fallback,true);}
       go(0,1);assert.ok(game.begin('sms',id));
     }
@@ -34,7 +34,7 @@ function walk(route) {
     talk(2,7);assert.deepEqual(game.answers(game.current('quests',7)).map(a=>a.fallback),[true]);
     finish('quests',7);assert.equal(game.stage(7),'active');assert.equal(game.stage(8),'done');assert.equal(game.stage(9),'new');
   }
-  assert.equal(game.s.scene,1);assert.equal(Object.keys(game.s.addresses).length,4);
+  assert.equal(game.s.scene,1);assert.equal(Object.keys(game.s.addresses).length,5);
   game.readMail(1);assert.equal(game.s.journal.length,0);
   go(0,6);assert.equal(game.topics(3).length,0);go(0,1);
   game.readMail(1,true);game.readMail(1,true);assert.equal(game.s.journal.length,1);
@@ -120,3 +120,47 @@ queueGame.s.flags[1]=false;queueGame.settle();
 assert.equal(queueGame.stage(topic.id),'active');assert.equal(queueGame.s.queue[topic.id],order);
 assert.equal(queueGame.topics(2)[0].id,topic.id,'Незавершённый разговор должен иметь преимущество перед новым');
 console.log('Проверены копирование, ссылки, версии диалогов, восстановление и отложенные команды.');
+
+function checkLibrary(defer, invitation){
+  let game=create(project);
+  const go=(...ids)=>ids.forEach(id=>assert.ok(game.move(id)));
+  function talk(person,id){
+    assert.equal(game.topics(person)[0]?.id,id);
+    assert.ok(game.begin('quests',id));
+  }
+  function finish(id,choose=()=>0){
+    for(let i=0,node; (node=game.current('quests',id)); i++){
+      assert.ok(i<40);
+      assert.ok(game.advance('quests',id,node.answers[choose(node)]?.id||0));
+    }
+  }
+  go(0,7,9);assert.equal(game.checkExercise(1),false);
+  go(7,8);talk(5,12);
+  finish(12,n=>defer && n.answers.length===2?1:0);
+  if(defer){
+    assert.equal(game.s.journal.length,0);
+    talk(5,15);finish(15);
+  }
+  assert.equal(game.stage(13),'active');
+  assert.deepEqual(game.s.journal.map(j=>j.id),[13]);
+  talk(5,16);finish(16);
+  go(7);talk(4,17);finish(17);go(9);
+  for(const i of [0,2,3,4,5])assert.equal(game.checkExercise(i),false);
+  assert.ok(game.checkExercise(1));assert.equal(game.s.scene,9);
+  assert.equal(game.checkExercise(1),false);assert.equal(game.stage(14),'done');
+  go(7);talk(4,18);finish(18);go(8);talk(5,13);
+  assert.ok(game.advance('quests',13));
+  const question=game.current('quests',13);
+  for(const wrong of question.answers.slice(1)){
+    assert.ok(game.advance('quests',13,wrong.id));assert.ok(game.advance('quests',13));
+    assert.equal(game.current('quests',13).id,question.id);
+  }
+  go(7,8);game=create(project,game.s);talk(5,13);
+  assert.equal(game.current('quests',13).id,question.id);
+  finish(13,n=>n.answers.length===2?invitation:0);
+  assert.equal(game.stage(13),'done');go(7,0,10);
+  talk(5,19);finish(19);assert.equal(game.topics(5).length,0);
+  assert.deepEqual(game.s.journal.map(j=>j.id),[13]);
+}
+checkLibrary(false,0);checkLibrary(true,1);
+console.log('Проверены обе концовки «Яблоки для Нины», ошибки рецепта и одноразовая встреча «Корица».');
