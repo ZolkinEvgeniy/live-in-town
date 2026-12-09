@@ -12,6 +12,7 @@
     barista:'Бариста',mia:'Мия',clerk:'Сотрудник',player:'Алекс',
     none:'Фон сцены', 'town-map':'Осенняя карта',
     'mia-counter':'Мия · стойка', 'mia-table':'Мия · столик', 'mia-studio':'Мия · фотомастерская',
+    'old-gazebo':'Старый снимок беседки', 'alex-gazebo':'Фотография Алекса',
     gazebo:'Беседка у реки', 'mia-gazebo':'Мия · беседка', 'gazebo-books':'Книги · беседка', 'gazebo-camera':'Фотоаппарат · беседка',
     workshop:'Веломастерская', 'sophie-workshop':'Софи · веломастерская', 'workshop-foreground':'Стойка · веломастерская',
     sophie:'Софи', lena:'Лена', 'sophie-gazebo':'Софи · беседка', 'lena-grocery':'Лена · магазин',
@@ -136,15 +137,23 @@
     if(!d){parent.append(btn('Создать диалог',()=>modify(()=>r.dialog=newDialog(r.person))));return;}
     const box=group(parent,'Диалог · версия '+d.version,true);
     ref(box,'Начальная реплика',d,'start',d.nodes);
+    if(d.alternateStart){
+      condition(box,'Условие другого начала',d.alternateStart.when);
+      ref(box,'Начальная реплика по условию',d.alternateStart,'node',d.nodes);
+    }
     list(box,'Реплики',d.nodes,()=>node(r.person),(b,n)=>{
       ref(b,'Кто говорит',n,'speaker',p.people.filter(w=>w.id===r.person || r.participants?.includes(w.id)),p.hero);
       if(n.recipe)phrase(b,'Карточка рецепта',n.recipe);
+      options(b,'Фотография',n.photo||'none',M.art.photo.map(key=>[key,key==='none'?'Без фотографии':arts[key]]),key=>modify(()=>{
+        if(key==='none')delete n.photo;else n.photo=key;
+      }));
       phrase(b,'Реплика',n.phrase);ref(b,'Далее без выбора',n,'to',d.nodes,'Конец разговора');effects(b,n);
       list(b,'Ответы игрока',n.answers,()=>({id:M.take(p,'answers'),phrase:M.phrase(),to:0,when:M.empty(),fallback:false,commands:[]}),(ab,a)=>{
         phrase(ab,'Ответ',a.phrase);ref(ab,'Следующая реплика',a,'to',d.nodes,'Конец разговора');input(ab,'Запасной ответ',a,'fallback','checkbox');
         condition(ab,'Условие видимости',a.when);effects(ab,a);
       },a=>'#'+a.id+' · '+a.phrase.en,true);
     },n=>'#'+n.id+' · '+n.phrase.en,true,removed=>{
+      if(d.alternateStart?.node===removed.id)return 'Реплика выбрана для начала диалога по условию.';
       if(d.start===removed.id)return 'Реплика #'+removed.id+' указана в поле «Начальная реплика».';
       for(const n of d.nodes.filter(n=>n!==removed)){
         if(n.to===removed.id)return 'Реплика #'+n.id+' ссылается на #'+removed.id+' в поле «Далее без выбора».';
@@ -288,16 +297,15 @@
         art(b,'Изображение',item,'image','prop');visual(b,item);
         input(b,'Слой',item,'layer','number');condition(b,'Когда показать',item.when);
         const localNodes=p.quests.filter(q=>q.scene===r.id).flatMap(q=>q.dialog?.nodes||[]);
-        if(localNodes.length){
-          const settings=group(b,'Показ во время реплик');
-          settings.append(e('p','muted','Без выбранных реплик предмет появляется по условию выше.'));
+        if(localNodes.length)for(const [key,title] of [['during','Показывать только во время реплик'],['hideDuring','Скрывать во время реплик']]){
+          const settings=group(b,title);
           for(const node of localNodes){
-            const check=e('input');check.type='checkbox';check.checked=Boolean(item.during?.includes(node.id));
+            const check=e('input');check.type='checkbox';check.checked=Boolean(item[key]?.includes(node.id));
             field(settings,'#'+node.id+' · '+node.phrase.en,check);
             check.onchange=()=>{
-              const during=new Set(item.during);
+              const during=new Set(item[key]);
               if(check.checked)during.add(node.id);else during.delete(node.id);
-              if(during.size)item.during=[...during];else delete item.during;
+              if(during.size)item[key]=[...during];else delete item[key];
               changed();
             };
           }
@@ -308,6 +316,7 @@
       art(root,'Аватар',r,'avatar','portrait');phrase(root,'Обычная реплика',r.idle);
       list(root,'Размещения',r.placements,placement,(b,a)=>{
         ref(b,'Сцена',a,'scene',p.scenes);art(b,'Изображение',a,'image','person');visual(b,a);const grid=container(b);
+        input(b,'Оставаться до выхода из сцены',a,'stayUntilExit','checkbox');
         input(grid,'Приоритет',a,'priority','number');input(grid,'Слой',a,'layer','number');input(grid,'Масштаб',a,'scale','number');area(b,a.area);condition(b,'Условие размещения',a.when);
       },a=>get(p.scenes,a.scene)?.name+' · приоритет '+a.priority);
     }

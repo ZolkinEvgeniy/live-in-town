@@ -13,6 +13,12 @@ const TownEngine = (() => {
       return Boolean(s.flags[c.flag]);
     }
     const placement=person=>person.placements.filter(a=>test(a.when)).sort((a,b)=>b.priority-a.priority)[0];
+    function visiblePlacement(person){
+      const current=placement(person);
+      if(current?.scene===s.scene)return current;
+      const retained=person.placements[s.visitPlacements?.[person.id]];
+      return retained?.stayUntilExit && retained.scene===s.scene?retained:current;
+    }
     const present=id=>{const p=get(project.people,id);return p && placement(p)?.scene===s.scene;};
     const here=q=>(!q.dialogWhen || test(q.dialogWhen)) && q.scene===s.scene &&
       (q.mode==='spot' || present(q.person)) && q.participants.every(present);
@@ -58,6 +64,14 @@ const TownEngine = (() => {
           s.sms[m.id] ||= {delivered:true,read:false,done:false};
         }
       }
+      for(const person of project.people){
+        const current=placement(person);
+        if(current?.scene!==s.scene)continue;
+        if(current.stayUntilExit){
+          s.visitPlacements ||= {};
+          s.visitPlacements[person.id]=person.placements.indexOf(current);
+        }else if(s.visitPlacements)delete s.visitPlacements[person.id];
+      }
       const tick=++s.tick;
       for(const q of project.quests){
         if(eligible(q))s.queue[q.id] ??= tick;
@@ -82,12 +96,16 @@ const TownEngine = (() => {
       const q=get(project.quests,id);
       return q && eligible(q) && here(q);
     }
+    function startNode(dialog){
+      const alternate=dialog.alternateStart;
+      return alternate && test(alternate.when)?alternate.node:dialog.start;
+    }
     function begin(type,id){
       if(!allowed(type,id))return false;
       const owner=get(project[type],id), d=owner.dialog,key=type+'/'+id;
       if(type==='sms')s.sms[id].read=true;
       else if(stage(id)==='new'){getQuest(id).stage='active';record(owner);}
-      s.positions[key] ||= {node:d.start,version:d.version,choices:[],pending:[]};
+      s.positions[key] ||= {node:startNode(d),version:d.version,choices:[],pending:[]};
       settle();return true;
     }
     function current(type,id) {
@@ -143,15 +161,19 @@ const TownEngine = (() => {
       record(get(project.quests,exercise.quest));
       resetAttempts();
       if(s.exercises)delete s.exercises[s.scene];
-      s.scene=exercise.destination;
-      settle();return true;
+      enterScene(exercise.destination);return true;
+    }
+    function enterScene(to){
+      if(s.scene!==to)delete s.visitPlacements;
+      s.scene=to;
+      settle();
     }
     function move(to){
       const scene=get(project.scenes,s.scene);
       const valid = s.scene===0 ? project.addresses.some(a=>a.entry===to && s.addresses[a.id]) :
         to===0 ? scene?.exit : scene?.doors.some(d=>d.to===to && (!d.when || test(d.when)));
       if(!valid)return false;
-      resetAttempts();s.scene=to;settle();return true;
+      resetAttempts();enterScene(to);return true;
     }
     function readMail(id,agree=false){
       const m=get(project.mail,id), status=s.mail[id];
@@ -165,13 +187,15 @@ const TownEngine = (() => {
       const [type,id]=key.split('/'), d=get(project[type]||[],Number(id))?.dialog;
       if(!d || type==='quests' && stage(Number(id))==='done')delete s.positions[key];
       else if(d.version!==s.positions[key].version || !get(d.nodes,s.positions[key].node))
-        s.positions[key]={node:d.start,version:d.version,choices:[],pending:[]};
+        s.positions[key]={node:startNode(d),version:d.version,choices:[],pending:[]};
     }
     resetAttempts();
     for(const id of Object.keys(s.mail))if(!get(project.mail,+id))delete s.mail[id];
+    for(const id of Object.keys(s.sms))if(!get(project.sms,+id))delete s.sms[id];
+    if(project.retiredQuests)s.journal=s.journal.filter(j=>!project.retiredQuests.includes(j.id));
     for(const j of s.journal){const q=get(project.quests,j.id);if(q)j.text=q.journal;}
     settle();
-    return {s,abandon,checkExercise,stage,test,placement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
+    return {s,abandon,checkExercise,stage,test,placement,visiblePlacement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
   }
   return {create};
 })();

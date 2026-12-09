@@ -17,7 +17,7 @@ const files = Object.fromEntries([
   ['.js','application/javascript; charset=utf-8'],
   ['.html','text/html; charset=utf-8'],
   ['.css','text/css; charset=utf-8'],
-  ['.png','image/png'], ['.svg','image/svg+xml']
+  ['.png','image/png'], ['.jpg','image/jpeg'], ['.svg','image/svg+xml']
 ]);
 const json = 'application/json; charset=utf-8';
 const plain = 'text/plain; charset=utf-8';

@@ -226,15 +226,13 @@
       }
     }
   },
+  "photos": {
+    "old-gazebo": {"file": "gazebo/old-photo.jpg", "alt": "Деревянная беседка за водой. На переднем плане каменные перила моста."},
+    "alex-gazebo": {"file": "photolab/alex-print.jpg", "inscription": "Your first photo in town.", "alt": "Алекс смеётся, держа открытую книгу. За перилами беседки видна река."}
+  },
   "map": {
     "background": "map.png",
-    "width": 972,
-    "height": 706,
-    "viewport": {
-      "x": 287,
-      "y": 0,
-      "width": 397,
-      "height": 706
-    }
+    "width": 1024,
+    "height": 1536
   }
 }

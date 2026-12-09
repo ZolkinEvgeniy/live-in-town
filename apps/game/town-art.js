@@ -69,5 +69,12 @@ const TownArt = (() => {
     img.src=src('portraits/'+(portraits[key]||portraits.player)+'.png');
     return img;
   }
-  return {render,place,location,avatar};
+  function photo(key) {
+    const file=townLayers.photos?.[key];
+    if(!file?.file)return null;
+    const img=document.createElement('img');
+    img.className='dialog-photo';img.alt=file.alt;img.src=src(file.file);
+    return img;
+  }
+  return {render,place,location,avatar,photo};
 })();

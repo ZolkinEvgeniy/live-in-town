@@ -70,7 +70,8 @@
     }else{
       const activeNode=screen.kind==='dialog'?game.current(screen.type,screen.id)?.id:undefined;
       for(const item of scene().props){
-        if(game.test(item.when) && (!item.during || item.during.includes(activeNode)))list.push({...item,kind:'prop'});
+        if(game.test(item.when) && (!item.during || item.during.includes(activeNode)) && !item.hideDuring?.includes(activeNode))
+          list.push({...item,kind:'prop'});
       }
       const ex=scene().exercise;
       if(ex && (!ex.when || game.test(ex.when)) && game.stage(ex.quest)!=='done')add('exercise',ex.name,{x:25,y:35,w:50,h:32},()=>show('exercise'));
@@ -87,7 +88,7 @@
         add('device',d.name,d.area,()=>d.kind==='sms'?openPhone():show(d.kind),{layer:d.layer,image:unread?d.image:'none',visual:d.visual,unread});
       }
       for(const p of project.people){
-        const at=game.placement(p);
+        const at=game.visiblePlacement(p);
         if(at?.scene===game.s.scene)add('person',p.name,at.area,()=>talk(p),at);
       }
     }
@@ -206,6 +207,24 @@
     }
     row.append(button('К письмам',()=>show('mail')),button('Закрыть',leave));panel.append(row);
   }
+  function viewPhoto(image,inscription){
+    const stage=$('photo-stage'),flip=$('photo-flip');
+    const front=image.cloneNode();
+    stage.replaceChildren(front);
+    flip.hidden=!inscription;
+    flip.textContent='Перевернуть';
+    flip.onclick=()=>{
+      const showingFront=stage.firstChild===front;
+      if(showingFront){
+        const back=el('p','photo-back',inscription);
+        back.lang='en';
+        stage.replaceChildren(back);
+      }else stage.replaceChildren(front);
+      flip.textContent=showingFront?'Показать лицевую сторону':'Перевернуть';
+    };
+    $('photo-viewer').showModal();
+  }
+  $('photo-return').onclick=()=>$('photo-viewer').close();
   function conversation(panel){
     const {type,id}=screen,owner=find(project[type],id),node=game.current(type,id);
     panel.setAttribute('aria-label',type==='sms'?'Переписка':'Разговор');
@@ -213,6 +232,14 @@
     row.append(TownArt.avatar(who?.avatar||'player'),el('span','speaker',who?.name||project.hero));
     const speechCard=el('div','speech-card');
     speechCard.append(row,lineCard(node.phrase,null,row));panel.append(speechCard);
+    if(node.photo && node.photo!=='none'){
+      const image=TownArt.photo?.(node.photo);
+      if(image){
+        const thumbnail=button('Рассмотреть снимок',()=>viewPhoto(image,townLayers.photos[node.photo].inscription),'photo-thumbnail');
+        thumbnail.prepend(image);
+        speechCard.append(thumbnail);
+      }
+    }
     if(node.recipe){
       const details=el('details');details.open=true;
       details.append(el('summary','','Рецепт'),lineCard(node.recipe));panel.append(details);
@@ -239,6 +266,7 @@
     const nav=el('div','actions');
     if(!node.answers.length)nav.append(button(node.to?'Далее':'Завершить',()=>next(0),'primary'));
     nav.append(button(owner.dialog.onExit==='restart'?'Закрыть':'Отложить',leave));panel.append(nav);
+
   }
   function reconcileScreen(){
     if(screen.kind==='dialog' && !game.current(screen.type,screen.id) ||
@@ -246,7 +274,7 @@
        screen.kind==='exercise' && (!scene()?.exercise || game.stage(scene().exercise.quest)==='done') ||
        screen.kind==='handoff' && !exerciseAt(screen.origin) ||
        screen.kind==='letter' && !find(project.mail,screen.id) ||
-       screen.kind==='idle' && game.placement(person(screen.id)||{placements:[]})?.scene!==game.s.scene)screen={kind:'world'};
+       screen.kind==='idle' && game.visiblePlacement(person(screen.id)||{placements:[]})?.scene!==game.s.scene)screen={kind:'world'};
     if(screen.kind==='world' && !$('modal').open){
       const auto=project.quests.filter(q=>q.mode==='scene' && game.allowed('quests',q.id) && !game.s.positions['quests/'+q.id]).sort((a,b)=>b.priority-a.priority || game.s.queue[a.id]-game.s.queue[b.id] || a.id-b.id)[0];
       if(auto && !game.s.automatic?.[auto.id]){

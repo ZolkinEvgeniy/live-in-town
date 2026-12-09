@@ -8,15 +8,15 @@
     "flags": 4,
     "scenes": 16,
     "doors": 18,
-    "addresses": 8,
+    "addresses": 9,
     "devices": 3,
     "people": 8,
-    "quests": 35,
-    "sms": 4,
+    "quests": 39,
+    "sms": 5,
     "mail": 2,
-    "commands": 40,
-    "nodes": 112,
-    "answers": 44,
+    "commands": 44,
+    "nodes": 132,
+    "answers": 55,
     "codes": 3
   },
   "groups": [
@@ -26,15 +26,11 @@
     },
     {
       "id": 2,
-      "name": "Посылка Мии"
+      "name": "Первая фотография в городе"
     },
     {
       "id": 3,
       "name": "Яблоки для Нины"
-    },
-    {
-      "id": 4,
-      "name": "Тропа к реке"
     }
   ],
   "flags": [
@@ -58,9 +54,9 @@
       "entry": 1,
       "area": {
         "x": 2,
-        "y": 38,
+        "y": 34,
         "w": 28,
-        "h": 19
+        "h": 15
       },
       "when": {
         "all": []
@@ -71,10 +67,10 @@
       "name": "Кафе",
       "entry": 2,
       "area": {
-        "x": 12,
-        "y": 61,
-        "w": 35,
-        "h": 14.5
+        "x": 3,
+        "y": 51,
+        "w": 32,
+        "h": 15
       },
       "when": {
         "all": []
@@ -85,10 +81,10 @@
       "name": "Почта",
       "entry": 5,
       "area": {
-        "x": 33,
-        "y": 39,
-        "w": 21,
-        "h": 13
+        "x": 38,
+        "y": 33,
+        "w": 24,
+        "h": 14
       },
       "when": {
         "all": []
@@ -99,10 +95,10 @@
       "name": "Фотомастерская",
       "entry": 6,
       "area": {
-        "x": 62,
-        "y": 60,
-        "w": 32,
-        "h": 15.5
+        "x": 40,
+        "y": 54,
+        "w": 24,
+        "h": 12
       },
       "when": {
         "all": []
@@ -113,10 +109,10 @@
       "name": "Библиотека",
       "entry": 7,
       "area": {
-        "x": 51,
-        "y": 34,
-        "w": 19,
-        "h": 6
+        "x": 70,
+        "y": 32,
+        "w": 29,
+        "h": 17
       },
       "when": {
         "all": []
@@ -127,34 +123,14 @@
       "name": "Продуктовый магазин",
       "entry": 10,
       "area": {
-        "x": 74,
-        "y": 38,
-        "w": 24,
-        "h": 15
+        "x": 68,
+        "y": 51,
+        "w": 30,
+        "h": 16
       },
       "when": {
-        "any": [
-          {
-            "quest": 13,
-            "stage": "done"
-          },
-          {
-            "all": [
-              {
-                "quest": 22,
-                "stage": "done"
-              },
-              {
-                "quest": 23,
-                "stage": "done"
-              },
-              {
-                "quest": 24,
-                "stage": "done"
-              }
-            ]
-          }
-        ]
+        "quest": 13,
+        "stage": "done"
       }
     },
     {
@@ -162,13 +138,27 @@
       "name": "Беседка у реки",
       "entry": 11,
       "area": {
-        "x": 57,
-        "y": 81,
-        "w": 27,
+        "x": 48,
+        "y": 83,
+        "w": 23,
         "h": 15
       },
       "when": {
         "all": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Веломастерская",
+      "entry": 14,
+      "when": {
+        "all": []
+      },
+      "area": {
+        "x": 6,
+        "y": 68,
+        "w": 30,
+        "h": 13
       }
     }
   ],
@@ -204,9 +194,12 @@
           "image": "coffee",
           "layer": 4,
           "when": {
-            "quest": 3,
-            "stage": "active"
-          }
+            "quest": 1,
+            "stage": "done"
+          },
+          "during": [
+            4
+          ]
         }
       ]
     },
@@ -244,9 +237,7 @@
             "all": []
           },
           "during": [
-            2,
-            23,
-            24
+            2
           ]
         }
       ]
@@ -257,16 +248,7 @@
       "art": "studio",
       "exit": true,
       "doors": [],
-      "props": [
-        {
-          "image": "studio-parcel",
-          "layer": 4,
-          "when": {
-            "quest": 9,
-            "stage": "done"
-          }
-        }
-      ]
+      "props": []
     },
     {
       "id": 7,
@@ -580,23 +562,7 @@
       "id": 10,
       "name": "Продуктовый магазин",
       "art": "grocery",
-      "doors": [
-        {
-          "id": 11,
-          "name": "К служебному входу",
-          "to": 13,
-          "area": {
-            "x": 75,
-            "y": 77,
-            "w": 23,
-            "h": 21
-          },
-          "when": {
-            "quest": 25,
-            "stage": "done"
-          }
-        }
-      ],
+      "doors": [],
       "props": [],
       "exit": true
     },
@@ -605,283 +571,50 @@
       "name": "Беседка у реки",
       "art": "gazebo",
       "exit": true,
-      "doors": [
-        {
-          "id": 9,
-          "name": "Пройти по тропе",
-          "to": 12,
-          "area": {
-            "x": 73,
-            "y": 66,
-            "w": 24,
-            "h": 21
-          },
-          "when": {
-            "quest": 21,
-            "stage": "done"
-          }
-        },
-        {
-          "id": 14,
-          "name": "В веломастерскую",
-          "to": 14,
-          "area": {
-            "x": 2,
-            "y": 77,
-            "w": 30,
-            "h": 20
-          },
-          "when": {
-            "all": [
-              {
-                "quest": 26,
-                "stage": "done"
-              },
-              {
-                "quest": 27,
-                "stage": "done"
-              }
-            ]
-          }
-        }
-      ],
+      "doors": [],
       "props": [
         {
-          "image": "gazebo-table",
-          "layer": 3,
+          "image": "gazebo-books",
+          "layer": 4,
           "when": {
             "all": []
-          }
+          },
+          "during": [
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126
+          ]
         },
         {
-          "image": "gazebo-parking-plan",
-          "layer": 4,
+          "image": "gazebo-camera",
+          "layer": 5,
           "when": {
-            "any": [
-              {
-                "quest": 33,
-                "stage": "new"
-              },
-              {
-                "quest": 33,
-                "stage": "active"
-              }
-            ]
-          }
-        },
-        {
-          "image": "gazebo-proposal",
-          "layer": 4,
-          "when": {
-            "quest": 33,
-            "stage": "done"
-          }
+            "all": []
+          },
+          "during": [
+            125,
+            126
+          ]
         }
       ]
-    },
-    {
-      "id": 12,
-      "name": "Тропа за беседкой",
-      "art": "river-trail",
-      "exit": true,
-      "doors": [
-        {
-          "id": 10,
-          "name": "Вернуться к беседке",
-          "to": 11,
-          "area": {
-            "x": 31,
-            "y": 86,
-            "w": 30,
-            "h": 13
-          }
-        }
-      ],
-      "props": []
-    },
-    {
-      "id": 13,
-      "name": "Служебный вход магазина",
-      "art": "grocery-loading",
-      "exit": true,
-      "doors": [
-        {
-          "id": 12,
-          "name": "Войти в магазин",
-          "to": 10,
-          "area": {
-            "x": 60,
-            "y": 86,
-            "w": 34,
-            "h": 12
-          }
-        },
-        {
-          "id": 13,
-          "name": "В веломастерскую",
-          "to": 14,
-          "area": {
-            "x": 2,
-            "y": 85,
-            "w": 38,
-            "h": 13
-          },
-          "when": {
-            "all": [
-              {
-                "quest": 26,
-                "stage": "done"
-              },
-              {
-                "quest": 27,
-                "stage": "done"
-              }
-            ]
-          }
-        }
-      ],
-      "props": []
     },
     {
       "id": 14,
       "name": "Веломастерская",
       "art": "workshop",
       "exit": true,
-      "doors": [
-        {
-          "id": 15,
-          "name": "Рассмотреть план на верстаке",
-          "to": 15,
-          "area": {
-            "x": 36,
-            "y": 70,
-            "w": 46,
-            "h": 19
-          },
-          "when": {
-            "quest": 28,
-            "stage": "done"
-          }
-        },
-        {
-          "id": 17,
-          "name": "К беседке",
-          "to": 11,
-          "area": {
-            "x": 2,
-            "y": 77,
-            "w": 29,
-            "h": 20
-          }
-        }
-      ],
+      "doors": [],
       "props": [
         {
           "image": "workshop-foreground",
           "layer": 1,
           "when": {
             "all": []
-          }
-        }
-      ]
-    },
-    {
-      "id": 15,
-      "name": "План на верстаке",
-      "art": "workshop-plan",
-      "exit": false,
-      "doors": [
-        {
-          "id": 16,
-          "name": "Отойти от верстака",
-          "to": 14,
-          "area": {
-            "x": 1,
-            "y": 89,
-            "w": 20,
-            "h": 10
-          }
-        }
-      ],
-      "props": [
-        {
-          "image": "river-parking-plan",
-          "layer": 2,
-          "when": {
-            "any": [
-              {
-                "quest": 33,
-                "stage": "new"
-              },
-              {
-                "quest": 33,
-                "stage": "active"
-              }
-            ]
-          }
-        },
-        {
-          "image": "river-path-card",
-          "layer": 3,
-          "when": {
-            "any": [
-              {
-                "quest": 30,
-                "stage": "new"
-              },
-              {
-                "quest": 30,
-                "stage": "active"
-              }
-            ]
-          }
-        },
-        {
-          "image": "river-van-card",
-          "layer": 3,
-          "when": {
-            "any": [
-              {
-                "quest": 33,
-                "stage": "new"
-              },
-              {
-                "quest": 33,
-                "stage": "active"
-              }
-            ]
-          }
-        },
-        {
-          "image": "river-path-mark",
-          "layer": 3,
-          "when": {
-            "all": [
-              {
-                "quest": 30,
-                "stage": "done"
-              },
-              {
-                "any": [
-                  {
-                    "quest": 33,
-                    "stage": "new"
-                  },
-                  {
-                    "quest": 33,
-                    "stage": "active"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "image": "river-proposal",
-          "layer": 2,
-          "when": {
-            "quest": 33,
-            "stage": "done"
           }
         }
       ]
@@ -986,22 +719,6 @@
       },
       "placements": [
         {
-          "scene": 2,
-          "image": "mia-counter",
-          "area": {
-            "x": 27,
-            "y": 35,
-            "w": 20,
-            "h": 49
-          },
-          "scale": 1,
-          "layer": 2,
-          "priority": 0,
-          "when": {
-            "all": []
-          }
-        },
-        {
           "scene": 4,
           "image": "mia-table",
           "area": {
@@ -1012,10 +729,52 @@
           },
           "scale": 1,
           "layer": 2,
+          "priority": 0,
+          "when": {
+            "any": [
+              {
+                "quest": 35,
+                "stage": "new"
+              },
+              {
+                "quest": 35,
+                "stage": "active"
+              }
+            ]
+          },
+          "stayUntilExit": true
+        },
+        {
+          "scene": 11,
+          "image": "mia-gazebo",
+          "area": {
+            "x": 22,
+            "y": 25,
+            "w": 23,
+            "h": 69
+          },
+          "scale": 1,
+          "layer": 2,
           "priority": 1,
           "when": {
-            "quest": 3,
-            "stage": "done"
+            "all": [
+              {
+                "sms": 4,
+                "stage": "done"
+              },
+              {
+                "any": [
+                  {
+                    "quest": 37,
+                    "stage": "new"
+                  },
+                  {
+                    "quest": 37,
+                    "stage": "active"
+                  }
+                ]
+              }
+            ]
           }
         },
         {
@@ -1031,16 +790,8 @@
           "layer": 2,
           "priority": 2,
           "when": {
-            "any": [
-              {
-                "quest": 9,
-                "stage": "active"
-              },
-              {
-                "quest": 9,
-                "stage": "done"
-              }
-            ]
+            "quest": 37,
+            "stage": "done"
           }
         }
       ]
@@ -1116,86 +867,6 @@
           "when": {
             "quest": 13,
             "stage": "done"
-          }
-        }
-      ]
-    },
-    {
-      "id": 6,
-      "name": "Софи",
-      "avatar": "sophie",
-      "idle": {
-        "en": "Hi, Alex!",
-        "ru": "Привет, Алекс!",
-        "hint": "",
-        "say": ""
-      },
-      "placements": [
-        {
-          "scene": 11,
-          "image": "sophie-gazebo",
-          "area": {
-            "x": 46,
-            "y": 18,
-            "w": 29,
-            "h": 56
-          },
-          "scale": 1,
-          "layer": 2,
-          "priority": 0,
-          "when": {
-            "scene": 11
-          }
-        },
-        {
-          "scene": 14,
-          "image": "sophie-workshop",
-          "area": {
-            "x": 51,
-            "y": 12,
-            "w": 38,
-            "h": 57
-          },
-          "scale": 1,
-          "layer": 2,
-          "priority": 0,
-          "when": {
-            "scene": 14
-          }
-        }
-      ]
-    },
-    {
-      "id": 7,
-      "name": "Лена",
-      "avatar": "lena",
-      "idle": {
-        "en": "Good morning! Can I help you?",
-        "ru": "Доброе утро! Чем могу помочь?",
-        "hint": "",
-        "say": ""
-      },
-      "placements": [
-        {
-          "scene": 10,
-          "image": "lena-grocery",
-          "area": {
-            "x": 59,
-            "y": 40,
-            "w": 22,
-            "h": 59
-          },
-          "scale": 1,
-          "layer": 2,
-          "priority": 0,
-          "when": {
-            "scene": 10
-          },
-          "visual": {
-            "x": 27,
-            "y": 15,
-            "w": 73,
-            "h": 85
           }
         }
       ]
@@ -1293,7 +964,7 @@
       "hidden": false,
       "journal": "Передать посылку баристе у стойки.",
       "dialog": {
-        "version": 1,
+        "version": 2,
         "start": 3,
         "nodes": [
           {
@@ -1305,7 +976,20 @@
               "hint": "",
               "say": ""
             },
+            "to": 131,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 131,
+            "speaker": 1,
             "to": 4,
+            "phrase": {
+              "en": "Thanks for bringing it! Do you see Mia? We went to school together. She always sits by the window.",
+              "ru": "Спасибо, что принёс! Видишь Мию? Мы вместе учились в школе. Она всегда сидит у окна.",
+              "hint": "went to school together — вместе учились в школе",
+              "say": ""
+            },
             "commands": [],
             "answers": []
           },
@@ -1313,9 +997,9 @@
             "id": 4,
             "speaker": 1,
             "phrase": {
-              "en": "Thanks! Can you give this coffee to the woman at the counter?",
-              "ru": "Спасибо! Передашь этот кофе девушке у стойки?",
-              "hint": "",
+              "en": "Can you take this coffee to her? She has the same order as always.",
+              "ru": "Отнесёшь ей этот кофе? У неё всё тот же заказ.",
+              "hint": "as always — как всегда",
               "say": ""
             },
             "to": 0,
@@ -1349,99 +1033,11 @@
     },
     {
       "id": 3,
-      "name": "Передать кофе у стойки",
+      "name": "Кофе передан Мие",
       "group": 2,
-      "mode": "auto",
+      "mode": "fact",
       "when": {
         "quest": 2,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "scene": 2,
-      "person": 3,
-      "participants": [],
-      "priority": 0,
-      "hidden": false,
-      "journal": "Передать кофе девушке у стойки.",
-      "dialog": {
-        "version": 1,
-        "start": 6,
-        "nodes": [
-          {
-            "id": 6,
-            "speaker": 0,
-            "phrase": {
-              "en": "Here’s your coffee.",
-              "ru": "Ваш кофе.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 7,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 7,
-            "speaker": 3,
-            "phrase": {
-              "en": "Thank you! I’m Mia.",
-              "ru": "Спасибо! Я Мия.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 8,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 8,
-            "speaker": 0,
-            "phrase": {
-              "en": "I’m Alex. Nice to meet you.",
-              "ru": "Я Алекс. Приятно познакомиться.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 9,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 9,
-            "speaker": 3,
-            "phrase": {
-              "en": "Let’s sit by the window. Can I ask you something?",
-              "ru": "Присядем у окна? Можно тебя кое о чём спросить?",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 3,
-                "type": "flag",
-                "target": 1
-              },
-              {
-                "id": 4,
-                "type": "finish",
-                "target": 3
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 4,
-      "name": "Разговор за столиком у окна",
-      "group": 2,
-      "mode": "click",
-      "when": {
-        "quest": 3,
         "stage": "done"
       },
       "pause": {
@@ -1451,462 +1047,8 @@
       "person": 3,
       "participants": [],
       "priority": 0,
-      "hidden": false,
-      "journal": "",
-      "dialog": {
-        "version": 1,
-        "start": 10,
-        "nodes": [
-          {
-            "id": 10,
-            "speaker": 3,
-            "phrase": {
-              "en": "There’s a parcel for me at the post office. Can you pick it up?",
-              "ru": "На почте для меня посылка. Сможешь её забрать?",
-              "hint": "pick up a parcel — забрать посылку",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [],
-            "answers": [
-              {
-                "id": 3,
-                "phrase": {
-                  "en": "Yes, I can.",
-                  "ru": "Да, смогу.",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 11,
-                "when": {
-                  "all": []
-                },
-                "fallback": false,
-                "commands": []
-              },
-              {
-                "id": 4,
-                "phrase": {
-                  "en": "Sorry, I can’t promise.",
-                  "ru": "Извини, пока не могу обещать.",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 13,
-                "when": {
-                  "all": []
-                },
-                "fallback": false,
-                "commands": []
-              }
-            ]
-          },
-          {
-            "id": 11,
-            "speaker": 3,
-            "phrase": {
-              "en": "Thank you! Can I have your number? I’ll text you.",
-              "ru": "Спасибо! Оставишь свой номер? Я тебе напишу.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 12,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 12,
-            "speaker": 0,
-            "phrase": {
-              "en": "Sure. Here it is.",
-              "ru": "Конечно. Вот мой номер.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 5,
-                "type": "finish",
-                "target": 5
-              },
-              {
-                "id": 6,
-                "type": "accept",
-                "target": 7
-              },
-              {
-                "id": 7,
-                "type": "finish",
-                "target": 4
-              }
-            ],
-            "answers": []
-          },
-          {
-            "id": 13,
-            "speaker": 3,
-            "phrase": {
-              "en": "That’s OK. Can I have your number?",
-              "ru": "Хорошо. Оставишь свой номер?",
-              "hint": "",
-              "say": ""
-            },
-            "to": 14,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 14,
-            "speaker": 0,
-            "phrase": {
-              "en": "Sure. Here it is.",
-              "ru": "Конечно. Вот мой номер.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 8,
-                "type": "finish",
-                "target": 6
-              },
-              {
-                "id": 9,
-                "type": "finish",
-                "target": 4
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 5,
-      "name": "Согласился в кафе",
-      "group": 2,
-      "mode": "fact",
-      "when": {
-        "all": []
-      },
-      "pause": {
-        "any": []
-      },
-      "scene": 0,
-      "person": 0,
-      "participants": [],
-      "priority": 0,
       "hidden": true,
-      "journal": "",
-      "dialog": null
-    },
-    {
-      "id": 6,
-      "name": "Отказался в кафе",
-      "group": 2,
-      "mode": "fact",
-      "when": {
-        "all": []
-      },
-      "pause": {
-        "any": []
-      },
-      "scene": 0,
-      "person": 0,
-      "participants": [],
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "dialog": null
-    },
-    {
-      "id": 7,
-      "name": "Забрать посылку Мии",
-      "group": 2,
-      "mode": "accept",
-      "when": {
-        "all": []
-      },
-      "pause": {
-        "any": []
-      },
-      "scene": 5,
-      "person": 2,
-      "participants": [],
-      "priority": 0,
-      "hidden": false,
-      "journal": "Забрать посылку Мии на почте.",
-      "dialog": {
-        "version": 1,
-        "start": 22,
-        "nodes": [
-          {
-            "id": 22,
-            "speaker": 2,
-            "phrase": {
-              "en": "Is the parcel for Mia? What’s the code?",
-              "ru": "Посылка для Мии? Назовите код.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [],
-            "answers": [
-              {
-                "id": 7,
-                "phrase": {
-                  "en": "It’s {digits:2}.",
-                  "ru": "Код {code:2}.",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 23,
-                "when": {
-                  "any": [
-                    {
-                      "sms": 1,
-                      "stage": "done"
-                    },
-                    {
-                      "sms": 3,
-                      "stage": "done"
-                    }
-                  ]
-                },
-                "fallback": false,
-                "commands": []
-              },
-              {
-                "id": 8,
-                "phrase": {
-                  "en": "I don’t have the code. I’ll ask Mia.",
-                  "ru": "У меня пока нет кода. Я спрошу у Мии.",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 25,
-                "when": {
-                  "all": []
-                },
-                "fallback": true,
-                "commands": []
-              }
-            ]
-          },
-          {
-            "id": 23,
-            "speaker": 2,
-            "phrase": {
-              "en": "That’s right. Here’s Mia’s parcel.",
-              "ru": "Всё верно. Вот посылка Мии.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 24,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 24,
-            "speaker": 0,
-            "phrase": {
-              "en": "Thanks.",
-              "ru": "Спасибо.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 11,
-                "type": "finish",
-                "target": 7
-              }
-            ],
-            "answers": []
-          },
-          {
-            "id": 25,
-            "speaker": 2,
-            "phrase": {
-              "en": "OK. Come back with the code.",
-              "ru": "Хорошо. Приходите с кодом.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 12,
-                "type": "finish",
-                "target": 8
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 8,
-      "name": "Сотрудник запросил код Мии",
-      "group": 2,
-      "mode": "fact",
-      "when": {
-        "all": []
-      },
-      "pause": {
-        "any": []
-      },
-      "scene": 0,
-      "person": 0,
-      "participants": [],
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "dialog": null
-    },
-    {
-      "id": 9,
-      "name": "Передать посылку в фотомастерской",
-      "group": 2,
-      "mode": "auto",
-      "when": {
-        "quest": 7,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "scene": 6,
-      "person": 3,
-      "participants": [],
-      "priority": 0,
-      "hidden": false,
-      "journal": "Отнести посылку Мии в фотомастерскую.",
-      "dialog": {
-        "version": 1,
-        "start": 26,
-        "nodes": [
-          {
-            "id": 26,
-            "speaker": 0,
-            "phrase": {
-              "en": "Here’s your parcel.",
-              "ru": "Вот твоя посылка.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 27,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 27,
-            "speaker": 3,
-            "phrase": {
-              "en": "Thanks! It’s film for my camera. I want to take photos of the people on this street.",
-              "ru": "Спасибо! Это плёнка для моей камеры. Я хочу снять людей, которые работают на этой улице.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [],
-            "answers": [
-              {
-                "id": 9,
-                "phrase": {
-                  "en": "Will you start with the barista?",
-                  "ru": "Начнёшь с баристы?",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 28,
-                "when": {
-                  "all": []
-                },
-                "fallback": false,
-                "commands": []
-              },
-              {
-                "id": 10,
-                "phrase": {
-                  "en": "Why do you like film?",
-                  "ru": "Почему тебе нравится снимать на плёнку?",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 29,
-                "when": {
-                  "all": []
-                },
-                "fallback": false,
-                "commands": []
-              }
-            ]
-          },
-          {
-            "id": 28,
-            "speaker": 3,
-            "phrase": {
-              "en": "Yes! He wants a photo with his coffee pot.",
-              "ru": "Да! Он хочет сфотографироваться с кофейником.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 30,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 29,
-            "speaker": 3,
-            "phrase": {
-              "en": "I like waiting for the photos. Each one is a surprise.",
-              "ru": "Мне нравится ждать проявки. Каждый снимок — сюрприз.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 30,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 30,
-            "speaker": 0,
-            "phrase": {
-              "en": "Can I see the photos when they’re ready?",
-              "ru": "Покажешь снимки, когда будут готовы?",
-              "hint": "",
-              "say": ""
-            },
-            "to": 31,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 31,
-            "speaker": 3,
-            "phrase": {
-              "en": "Of course. Thanks for coming!",
-              "ru": "Конечно. Спасибо, что зашёл!",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 13,
-                "type": "finish",
-                "target": 9
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
+      "journal": "Кофе передан Мие за столиком у окна."
     },
     {
       "id": 10,
@@ -3308,108 +2450,329 @@
       }
     },
     {
-      "id": 20,
-      "name": "Тропа к реке",
-      "group": 4,
+      "id": 35,
+      "name": "Кофе и просьба Мии",
+      "group": 2,
       "mode": "auto",
       "when": {
-        "quest": 21,
-        "stage": "done"
+        "any": [
+          {
+            "quest": 2,
+            "stage": "done"
+          },
+          {
+            "quest": 3,
+            "stage": "done"
+          }
+        ]
       },
       "pause": {
         "any": []
       },
+      "scene": 4,
+      "person": 3,
+      "participants": [],
       "priority": 0,
       "hidden": false,
-      "journal": "Осмотрите три места на тропе за беседкой и поговорите с Леной в магазине. Отметьте тропу и место разгрузки на плане в мастерской, затем вернитесь к Софи у беседки.",
-      "participants": [],
-      "scene": 11,
-      "person": 6,
-      "dialogWhen": {
-        "quest": 33,
-        "stage": "done"
-      },
+      "journal": "Отнеси Мие кофе за столик у окна и поговори с ней о библиотеке.",
       "dialog": {
-        "version": 1,
-        "start": 110,
+        "version": 2,
+        "start": 6,
         "nodes": [
           {
-            "id": 110,
-            "speaker": 6,
+            "id": 6,
+            "speaker": 0,
             "phrase": {
-              "en": "Look at our new plan. The path stays open and the van can still stop by the shop.",
-              "ru": "Посмотри на наш новый план. Тропа остаётся открытой, и фургон по-прежнему может остановиться у магазина.",
+              "en": "Here’s your coffee.",
+              "ru": "Ваш кофе.",
               "hint": "",
               "say": ""
             },
-            "to": 111,
+            "to": 7,
             "commands": [],
             "answers": []
           },
           {
-            "id": 111,
-            "speaker": 6,
+            "id": 7,
+            "speaker": 3,
             "phrase": {
-              "en": "I’ll take it to the town meeting. Thanks for your help, Alex!",
-              "ru": "Я отнесу его на встречу жителей. Спасибо за помощь, Алекс!",
+              "en": "Thank you! I’m Mia.",
+              "ru": "Спасибо! Я Мия.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 8,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 8,
+            "speaker": 0,
+            "phrase": {
+              "en": "I’m Alex. Nice to meet you.",
+              "ru": "Я Алекс. Приятно познакомиться.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 9,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 9,
+            "speaker": 3,
+            "phrase": {
+              "en": "Nice to meet you too, Alex.",
+              "ru": "Мне тоже приятно познакомиться, Алекс.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 112,
+            "commands": [
+              {
+                "id": 3,
+                "type": "flag",
+                "target": 1
+              },
+              {
+                "id": 4,
+                "type": "finish",
+                "target": 3
+              }
+            ],
+            "answers": []
+          },
+          {
+            "id": 112,
+            "speaker": 3,
+            "phrase": {
+              "en": "Can you go to the library for me? I’m looking for books about this town, especially ones with old photos.",
+              "ru": "Можешь сходить для меня в библиотеку? Я ищу книги об этом городе, особенно со старыми фотографиями.",
+              "hint": "I’m looking for — я ищу",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 44,
+                "phrase": {
+                  "en": "Sure. I can look for them.",
+                  "ru": "Конечно. Я могу их поискать.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 113,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 45,
+                "phrase": {
+                  "en": "Sorry, I can’t right now.",
+                  "ru": "Извини, сейчас не могу.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 114,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 113,
+            "speaker": 3,
+            "phrase": {
+              "en": "Thanks! Can I have your number? I’ll text you and tell you where to bring the books.",
+              "ru": "Спасибо! Дашь свой номер? Я напишу, куда принести книги.",
               "hint": "",
               "say": ""
             },
             "to": 0,
-            "commands": [
+            "commands": [],
+            "answers": [
               {
-                "id": 39,
-                "type": "finish",
-                "target": 20
+                "id": 46,
+                "phrase": {
+                  "en": "Sure. Here’s my number.",
+                  "ru": "Конечно. Вот мой номер.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 0,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": [
+                  {
+                    "id": 40,
+                    "type": "finish",
+                    "target": 35
+                  }
+                ]
               }
-            ],
+            ]
+          },
+          {
+            "id": 114,
+            "speaker": 3,
+            "phrase": {
+              "en": "That’s okay. Let me know if you change your mind.",
+              "ru": "Ничего страшного. Скажи, если передумаешь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
             "answers": []
           }
-        ]
+        ],
+        "alternateStart": {
+          "when": {
+            "quest": 3,
+            "stage": "done"
+          },
+          "node": 112
+        }
       }
     },
     {
-      "id": 21,
-      "name": "Объявление у беседки",
-      "group": 4,
-      "mode": "click",
+      "id": 36,
+      "name": "Взять книги о городе",
+      "group": 2,
+      "mode": "auto",
       "when": {
-        "all": []
+        "quest": 35,
+        "stage": "done"
       },
       "pause": {
         "any": []
       },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
+      "scene": 7,
+      "person": 4,
       "participants": [],
-      "scene": 11,
-      "person": 6,
+      "priority": 10,
+      "hidden": false,
+      "journal": "Возьми у Рут книги о городе со старыми фотографиями. Потом вернись домой и проверь телефон.",
       "dialog": {
         "version": 1,
-        "start": 93,
+        "start": 115,
         "nodes": [
           {
-            "id": 93,
-            "speaker": 6,
+            "id": 115,
+            "speaker": 4,
             "phrase": {
-              "en": "Can you hold this corner?",
-              "ru": "Можешь придержать этот угол?",
+              "en": "Hello! What are you looking for?",
+              "ru": "Здравствуйте! Что вы ищете?",
               "hint": "",
               "say": ""
             },
-            "to": 94,
+            "to": 0,
             "commands": [],
             "answers": [
+              {
+                "id": 47,
+                "phrase": {
+                  "en": "I’m looking for books about this town. Do you have any with old photos?",
+                  "ru": "Я ищу книги об этом городе. У вас есть книги со старыми фотографиями?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 116,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 116,
+            "speaker": 4,
+            "phrase": {
+              "en": "Of course. These two books have old photos of the town. You can borrow them.",
+              "ru": "Конечно. В этих двух книгах есть старые фотографии города. Можешь взять их почитать.",
+              "hint": "borrow — взять на время",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
               {
                 "id": 41,
+                "type": "finish",
+                "target": 36
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 37,
+      "name": "Принести книги в беседку",
+      "group": 2,
+      "mode": "auto",
+      "when": {
+        "sms": 4,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 11,
+      "person": 3,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "Отнеси книги Мие в беседку у реки. Она ждёт тебя там.",
+      "dialog": {
+        "version": 1,
+        "start": 118,
+        "nodes": [
+          {
+            "id": 118,
+            "speaker": 0,
+            "phrase": {
+              "en": "Here are the books.",
+              "ru": "Вот книги.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 119,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 119,
+            "speaker": 3,
+            "phrase": {
+              "en": "Thank you! I love seeing how the town used to look. Let’s open this one.",
+              "ru": "Спасибо! Люблю смотреть, как раньше выглядел город. Давай откроем эту книгу.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 49,
                 "phrase": {
-                  "en": "Sure. What’s the notice about?",
-                  "ru": "Конечно. О чём объявление?",
+                  "en": "Did you grow up here?",
+                  "ru": "Ты выросла здесь?",
                   "hint": "",
                   "say": ""
                 },
-                "to": 94,
+                "to": 120,
                 "when": {
                   "all": []
                 },
@@ -3419,758 +2782,268 @@
             ]
           },
           {
-            "id": 94,
-            "speaker": 6,
+            "id": 120,
+            "speaker": 3,
             "phrase": {
-              "en": "More parking. See the red line? It goes across the path.",
-              "ru": "Больше парковочных мест. Видишь красную линию? Она пересекает тропу.",
-              "hint": "goes across — пересекает",
+              "en": "Yes. I moved away after school.",
+              "ru": "Да. После школы я уехала.",
+              "hint": "",
               "say": ""
             },
-            "to": 95,
+            "to": 0,
             "commands": [],
             "answers": [
+              {
+                "id": 50,
+                "phrase": {
+                  "en": "Why did you come back?",
+                  "ru": "Почему ты вернулась?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 121,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 121,
+            "speaker": 3,
+            "phrase": {
+              "en": "My boyfriend and I broke up. I wanted to come home.",
+              "ru": "Мы с парнем расстались. Мне захотелось домой.",
+              "hint": "broke up — расстались",
+              "say": ""
+            },
+            "to": 122,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 122,
+            "speaker": 0,
+            "phrase": {
+              "en": "Look! There’s an old photo of this gazebo in the book.",
+              "ru": "Смотри! В книге есть старый снимок этой беседки.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 123,
+            "commands": [],
+            "answers": [],
+            "photo": "old-gazebo"
+          },
+          {
+            "id": 123,
+            "speaker": 3,
+            "phrase": {
+              "en": "You’re right! Where did they take it from?",
+              "ru": "Точно! Откуда его сделали?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 51,
+                "phrase": {
+                  "en": "From across the river, near the bridge.",
+                  "ru": "С другого берега, у моста.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 125,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 52,
+                "phrase": {
+                  "en": "From inside the gazebo.",
+                  "ru": "Изнутри беседки.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 124,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photo": "old-gazebo"
+          },
+          {
+            "id": 124,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the railing. In this photo, we can see it from the outside. Try again.",
+              "ru": "Посмотри на перила. На снимке они видны снаружи. Попробуй ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 123,
+            "commands": [],
+            "answers": [],
+            "photo": "old-gazebo"
+          },
+          {
+            "id": 125,
+            "speaker": 3,
+            "phrase": {
+              "en": "I think so too. Oh, the wind just turned the page! You’re laughing. Can I take your picture?",
+              "ru": "Я тоже так думаю. Ой, ветер перевернул страницу! Ты смеёшься. Можно тебя сфотографировать?",
+              "hint": "take your picture — сфотографировать тебя",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 53,
+                "phrase": {
+                  "en": "Sure, go ahead.",
+                  "ru": "Конечно, фотографируй.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 126,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 126,
+            "speaker": 3,
+            "phrase": {
+              "en": "Got it! I have a surprise for you. Come by the photo studio later.",
+              "ru": "Готово! У меня для тебя сюрприз. Загляни позже в фотомастерскую.",
+              "hint": "come by — заглянуть",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
               {
                 "id": 42,
+                "type": "finish",
+                "target": 37
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 38,
+      "name": "Зайти за сюрпризом в фотомастерскую",
+      "group": 2,
+      "mode": "auto",
+      "when": {
+        "quest": 37,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "scene": 6,
+      "person": 3,
+      "participants": [],
+      "priority": 0,
+      "hidden": false,
+      "journal": "Загляни к Мие в фотомастерскую. У неё для тебя сюрприз.",
+      "dialog": {
+        "version": 1,
+        "start": 127,
+        "nodes": [
+          {
+            "id": 127,
+            "speaker": 3,
+            "phrase": {
+              "en": "Here you go! I printed the photo from the gazebo. Look, you’re holding the book, and you can see the river behind you.",
+              "ru": "Вот! Я напечатала снимок из беседки. Смотри, ты держишь книгу, а за тобой видна река.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 128,
+            "commands": [],
+            "answers": [],
+            "photo": "alex-gazebo"
+          },
+          {
+            "id": 128,
+            "speaker": 3,
+            "phrase": {
+              "en": "Turn it over. I wrote something for you.",
+              "ru": "Переверни. Я кое-что тебе написала.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 129,
+            "commands": [],
+            "answers": [],
+            "photo": "alex-gazebo"
+          },
+          {
+            "id": 129,
+            "speaker": 0,
+            "phrase": {
+              "en": "Your first photo in town.",
+              "ru": "Твоя первая фотография в городе.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 54,
                 "phrase": {
-                  "en": "The path behind the bench?",
-                  "ru": "Тропа за скамейкой?",
+                  "en": "Thanks, Mia. I’ll keep it.",
+                  "ru": "Спасибо, Мия. Я сохраню её.",
                   "hint": "",
                   "say": ""
                 },
-                "to": 95,
+                "to": 130,
                 "when": {
                   "all": []
                 },
                 "fallback": false,
                 "commands": []
               }
-            ]
+            ],
+            "photo": "alex-gazebo"
           },
           {
-            "id": 95,
-            "speaker": 6,
+            "id": 130,
+            "speaker": 3,
             "phrase": {
-              "en": "That’s the one. Come on, I’ll show you. Look at the bench, the path behind the gazebo, and the steps by the river.",
-              "ru": "Да, та самая. Пойдём, я покажу. Посмотри на скамейку, тропу за беседкой и ступени у реки.",
+              "en": "It’s yours. I’m glad we met, Alex.",
+              "ru": "Она твоя. Я рада, что мы познакомились, Алекс.",
               "hint": "",
               "say": ""
             },
             "to": 0,
             "commands": [
-              {
-                "id": 27,
-                "type": "finish",
-                "target": 21
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 22,
-      "name": "Скамейка и разметка",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "quest": 21,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 12,
-      "person": 0,
-      "area": {
-        "x": 0,
-        "y": 51.7,
-        "w": 31.28,
-        "h": 41.22
-      },
-      "dialog": {
-        "version": 1,
-        "start": 96,
-        "nodes": [
-          {
-            "id": 96,
-            "speaker": 0,
-            "phrase": {
-              "en": "The red line goes past the bench. The new parking spaces would reach the path.",
-              "ru": "Красная линия проходит мимо скамейки. Новые парковочные места дойдут до тропы.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 28,
-                "type": "finish",
-                "target": 22
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 23,
-      "name": "Тропа за беседкой",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "quest": 21,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 12,
-      "person": 0,
-      "area": {
-        "x": 20.16,
-        "y": 34.56,
-        "w": 17.49,
-        "h": 23.23
-      },
-      "dialog": {
-        "version": 1,
-        "start": 97,
-        "nodes": [
-          {
-            "id": 97,
-            "speaker": 0,
-            "phrase": {
-              "en": "There’s a path behind the gazebo. It goes down to the river.",
-              "ru": "За беседкой есть тропа. Она спускается к реке.",
-              "hint": "behind — за, позади",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 29,
-                "type": "finish",
-                "target": 23
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 24,
-      "name": "Ступени у воды",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "quest": 21,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 12,
-      "person": 0,
-      "area": {
-        "x": 63.17,
-        "y": 51.84,
-        "w": 32.82,
-        "h": 21.67
-      },
-      "dialog": {
-        "version": 1,
-        "start": 98,
-        "nodes": [
-          {
-            "id": 98,
-            "speaker": 0,
-            "phrase": {
-              "en": "The ground is falling away by the steps. We can’t use this way.",
-              "ru": "Земля у ступеней осыпается. Здесь мы пройти не сможем.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 30,
-                "type": "finish",
-                "target": 24
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 25,
-      "name": "Поговорить о разгрузке",
-      "group": 4,
-      "mode": "click",
-      "when": {
-        "all": [
-          {
-            "quest": 22,
-            "stage": "done"
-          },
-          {
-            "quest": 23,
-            "stage": "done"
-          },
-          {
-            "quest": 24,
-            "stage": "done"
-          }
-        ]
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 10,
-      "person": 7,
-      "dialog": {
-        "version": 1,
-        "start": 99,
-        "nodes": [
-          {
-            "id": 99,
-            "speaker": 7,
-            "phrase": {
-              "en": "The delivery van stops at the back door. I open the shop at eight. The driver comes at seven.",
-              "ru": "Фургон останавливается у задней двери. Я открываю магазин в восемь. Водитель приезжает в семь.",
-              "hint": "at seven — в семь часов",
-              "say": ""
-            },
-            "to": 100,
-            "commands": [],
-            "answers": [
               {
                 "id": 43,
-                "phrase": {
-                  "en": "Can we keep this space and save the path?",
-                  "ru": "Мы можем сохранить это место и спасти тропу?",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 100,
-                "when": {
-                  "all": []
-                },
-                "fallback": false,
-                "commands": []
-              }
-            ]
-          },
-          {
-            "id": 100,
-            "speaker": 7,
-            "phrase": {
-              "en": "Yes, if we keep the back door clear. Go outside and look at both doors.",
-              "ru": "Да, если мы оставим свободным место у задней двери. Выйди и посмотри на оба входа.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 31,
                 "type": "finish",
-                "target": 25
+                "target": 38
               }
             ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 26,
-      "name": "Главный вход со ступенями",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "quest": 25,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 13,
-      "person": 0,
-      "area": {
-        "x": 55,
-        "y": 30,
-        "w": 36,
-        "h": 53
-      },
-      "dialog": {
-        "version": 1,
-        "start": 101,
-        "nodes": [
-          {
-            "id": 101,
-            "speaker": 0,
-            "phrase": {
-              "en": "The front door has steps. This is a bad place to unload boxes.",
-              "ru": "У главного входа есть ступени. Здесь неудобно разгружать коробки.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 32,
-                "type": "finish",
-                "target": 26
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 27,
-      "name": "Служебная дверь и площадка",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "quest": 25,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 13,
-      "person": 0,
-      "area": {
-        "x": 8,
-        "y": 30,
-        "w": 40,
-        "h": 54
-      },
-      "dialog": {
-        "version": 1,
-        "start": 102,
-        "nodes": [
-          {
-            "id": 102,
-            "speaker": 0,
-            "phrase": {
-              "en": "The ground is flat by the back door. The van can stop here to unload boxes.",
-              "ru": "У задней двери ровная площадка. Здесь фургон может остановиться и разгрузить коробки.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 33,
-                "type": "finish",
-                "target": 27
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 28,
-      "name": "Обсудить схему с Софи",
-      "group": 4,
-      "mode": "click",
-      "when": {
-        "all": [
-          {
-            "quest": 26,
-            "stage": "done"
-          },
-          {
-            "quest": 27,
-            "stage": "done"
-          }
-        ]
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 14,
-      "person": 6,
-      "dialog": {
-        "version": 1,
-        "start": 103,
-        "nodes": [
-          {
-            "id": 103,
-            "speaker": 6,
-            "phrase": {
-              "en": "Show me on the map. Mark a safe path to the river and a place for the delivery van.",
-              "ru": "Покажи мне на схеме. Отметь безопасную тропу к реке и место для фургона.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 34,
-                "type": "finish",
-                "target": 28
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 29,
-      "name": "Взять карточку тропы",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "quest": 28,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 15,
-      "person": 0,
-      "area": {
-        "x": 21.91,
-        "y": 87.11,
-        "w": 26.54,
-        "h": 8.64
-      },
-      "dialog": {
-        "version": 1,
-        "start": 104,
-        "nodes": [
-          {
-            "id": 104,
-            "speaker": 0,
-            "phrase": {
-              "en": "Where is the safe path to the river?",
-              "ru": "Где безопасная тропа к реке?",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 35,
-                "type": "finish",
-                "target": 29
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 30,
-      "name": "Тропа за беседкой",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "quest": 29,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 15,
-      "person": 6,
-      "area": {
-        "x": 52.88,
-        "y": 30.45,
-        "w": 13.68,
-        "h": 7.37
-      },
-      "dialog": {
-        "version": 1,
-        "start": 105,
-        "nodes": [
-          {
-            "id": 105,
-            "speaker": 6,
-            "phrase": {
-              "en": "Yes, the path behind the gazebo is safe. Now mark a place for the van.",
-              "ru": "Да, тропа за беседкой безопасна. Теперь отметь место для фургона.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 36,
-                "type": "finish",
-                "target": 30
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 31,
-      "name": "Маршрут вдоль берега",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "all": [
-          {
-            "quest": 29,
-            "stage": "done"
-          },
-          {
-            "any": [
-              {
-                "quest": 30,
-                "stage": "new"
-              },
-              {
-                "quest": 30,
-                "stage": "active"
-              }
-            ]
-          }
-        ]
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 15,
-      "person": 6,
-      "area": {
-        "x": 72.33,
-        "y": 41.36,
-        "w": 13.07,
-        "h": 13.31
-      },
-      "dialog": {
-        "version": 1,
-        "start": 106,
-        "nodes": [
-          {
-            "id": 106,
-            "speaker": 6,
-            "phrase": {
-              "en": "Look at the steps. The ground is falling away there. Try another way.",
-              "ru": "Вспомни про ступени. Земля там осыпается. Попробуй другой путь.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 32,
-      "name": "Взять карточку фургона",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "quest": 30,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 15,
-      "person": 0,
-      "area": {
-        "x": 51.54,
-        "y": 87.11,
-        "w": 26.54,
-        "h": 8.64
-      },
-      "dialog": {
-        "version": 1,
-        "start": 107,
-        "nodes": [
-          {
-            "id": 107,
-            "speaker": 0,
-            "phrase": {
-              "en": "Where can the van stop to unload boxes?",
-              "ru": "Где фургон может остановиться, чтобы разгрузить коробки?",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 37,
-                "type": "finish",
-                "target": 32
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 33,
-      "name": "Площадка у задней двери",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "quest": 32,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 15,
-      "person": 6,
-      "area": {
-        "x": 36.52,
-        "y": 60.62,
-        "w": 8.33,
-        "h": 6.8
-      },
-      "dialog": {
-        "version": 1,
-        "start": 108,
-        "nodes": [
-          {
-            "id": 108,
-            "speaker": 6,
-            "phrase": {
-              "en": "That’s right. We can keep the back door clear and save the path. Let’s meet at the gazebo.",
-              "ru": "Верно. Мы можем оставить свободным место у задней двери и сохранить тропу. Встретимся у беседки.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 38,
-                "type": "finish",
-                "target": 33
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 34,
-      "name": "Ступени главного входа",
-      "group": 4,
-      "mode": "spot",
-      "when": {
-        "all": [
-          {
-            "quest": 32,
-            "stage": "done"
-          },
-          {
-            "any": [
-              {
-                "quest": 33,
-                "stage": "new"
-              },
-              {
-                "quest": 33,
-                "stage": "active"
-              }
-            ]
-          }
-        ]
-      },
-      "pause": {
-        "any": []
-      },
-      "priority": 0,
-      "hidden": true,
-      "journal": "",
-      "participants": [],
-      "scene": 15,
-      "person": 6,
-      "area": {
-        "x": 25.62,
-        "y": 67.56,
-        "w": 6.48,
-        "h": 5.1
-      },
-      "dialog": {
-        "version": 1,
-        "start": 109,
-        "nodes": [
-          {
-            "id": 109,
-            "speaker": 6,
-            "phrase": {
-              "en": "There are steps at the front door. Find the flat space by the other door.",
-              "ru": "У главного входа есть ступени. Найди ровную площадку у другой двери.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [],
             "answers": []
           }
         ]
@@ -4179,97 +3052,40 @@
   ],
   "sms": [
     {
-      "id": 1,
-      "name": "Мия присылает код",
+      "id": 4,
+      "name": "Мия зовёт в беседку",
       "group": 2,
       "person": 3,
+      "deliveryScene": 1,
       "when": {
-        "all": [
-          {
-            "quest": 5,
-            "stage": "done"
-          },
-          {
-            "quest": 4,
-            "stage": "done"
-          }
-        ]
+        "quest": 36,
+        "stage": "done"
       },
       "dialog": {
         "version": 1,
-        "start": 15,
+        "start": 117,
         "nodes": [
           {
-            "id": 15,
+            "id": 117,
             "speaker": 3,
             "phrase": {
-              "en": "Hi, it’s Mia. My pick-up code is {code:2}. Please bring the parcel to the photo studio. I’ll meet you there.",
-              "ru": "Привет, это Мия. Код моей посылки {code:2}. Принеси её в фотомастерскую, пожалуйста. Встретимся там.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 16,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 16,
-            "speaker": 0,
-            "phrase": {
-              "en": "OK. See you there!",
-              "ru": "Хорошо. До встречи!",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 2,
-      "name": "Мия возвращается к просьбе",
-      "group": 2,
-      "person": 3,
-      "when": {
-        "all": [
-          {
-            "quest": 6,
-            "stage": "done"
-          },
-          {
-            "quest": 4,
-            "stage": "done"
-          }
-        ]
-      },
-      "dialog": {
-        "version": 1,
-        "start": 17,
-        "nodes": [
-          {
-            "id": 17,
-            "speaker": 3,
-            "phrase": {
-              "en": "Hi, it’s Mia. Can you pick up my parcel after all? Can you help?",
-              "ru": "Привет, это Мия. Сможешь всё-таки забрать мою посылку? Поможешь?",
-              "hint": "",
+              "en": "Hi, Alex! Can you bring the books to the gazebo by the river? I’ll wait for you there.",
+              "ru": "Привет, Алекс! Принесёшь книги в беседку у реки? Я буду ждать тебя там.",
+              "hint": "by the river — у реки",
               "say": ""
             },
             "to": 0,
             "commands": [],
             "answers": [
               {
-                "id": 5,
+                "id": 48,
                 "phrase": {
-                  "en": "Yes, I’ll go to the post office.",
-                  "ru": "Да, я зайду на почту.",
+                  "en": "Sure. See you at the gazebo!",
+                  "ru": "Конечно. Увидимся в беседке!",
                   "hint": "",
                   "say": ""
                 },
-                "to": 18,
+                "to": 0,
                 "when": {
                   "all": []
                 },
@@ -4277,108 +3093,6 @@
                 "commands": []
               }
             ]
-          },
-          {
-            "id": 18,
-            "speaker": 3,
-            "phrase": {
-              "en": "Thank you!",
-              "ru": "Спасибо!",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [
-              {
-                "id": 10,
-                "type": "accept",
-                "target": 7
-              }
-            ],
-            "answers": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 3,
-      "name": "Удалось забрать?",
-      "group": 2,
-      "person": 3,
-      "when": {
-        "all": [
-          {
-            "quest": 6,
-            "stage": "done"
-          },
-          {
-            "sms": 2,
-            "stage": "done"
-          },
-          {
-            "quest": 8,
-            "stage": "done"
-          }
-        ]
-      },
-      "dialog": {
-        "version": 1,
-        "start": 19,
-        "nodes": [
-          {
-            "id": 19,
-            "speaker": 3,
-            "phrase": {
-              "en": "Hi! Did you get the parcel?",
-              "ru": "Привет! Удалось забрать посылку?",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [],
-            "answers": [
-              {
-                "id": 6,
-                "phrase": {
-                  "en": "They need a code.",
-                  "ru": "На почте просят код.",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 20,
-                "when": {
-                  "all": []
-                },
-                "fallback": false,
-                "commands": []
-              }
-            ]
-          },
-          {
-            "id": 20,
-            "speaker": 3,
-            "phrase": {
-              "en": "Oh, yes! It’s {code:2}. Please bring the parcel to the photo studio.",
-              "ru": "Ой, точно! Код {code:2}. Принеси посылку в фотомастерскую, пожалуйста.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 21,
-            "commands": [],
-            "answers": []
-          },
-          {
-            "id": 21,
-            "speaker": 0,
-            "phrase": {
-              "en": "OK. See you there!",
-              "ru": "Хорошо. До встречи!",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "commands": [],
-            "answers": []
           }
         ]
       }
@@ -4414,21 +3128,36 @@
       "id": 1,
       "name": "Код баристы",
       "value": "618"
-    },
-    {
-      "id": 2,
-      "name": "Код Мии",
-      "value": "427"
     }
   ],
   "ending": {
     "when": {
-      "quest": 9,
+      "quest": 38,
       "stage": "done"
     },
-    "text": "Мия покажет Алексу фотографии, когда проявит плёнку."
+    "text": "Мия подарила Алексу его первую фотографию в городе."
   },
   "sceneRedirects": {
-    "3": 2
-  }
+    "3": 2,
+    "12": 11,
+    "13": 10,
+    "15": 14
+  },
+  "retiredQuests": [
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34
+  ]
 }

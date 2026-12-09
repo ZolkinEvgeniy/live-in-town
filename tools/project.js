@@ -40,6 +40,7 @@ const layers = JSON.parse(fs.readFileSync(path.join(artDir,'layers.json'),'utf8'
 const images = [
   layers.map.background,
   ...['alex','barista','clerk','mia','ruth','nina','sophie','lena'].map(name=>'portraits/'+name+'.png'),
+  ...Object.values(layers.photos).map(photo=>photo.file),
   ...Object.values(layers.scenes).flatMap(scene=>[scene.background,...Object.values(scene.layers).map(item=>item.file)])
 ];
 const iconDir = path.join(root,'apps/game/icons');

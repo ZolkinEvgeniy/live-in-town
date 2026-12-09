@@ -13,6 +13,7 @@ const TownModel = (() => {
       'gazebo-table','gazebo-parking-plan','gazebo-proposal','river-parking-plan','river-proposal',
       'river-path-card','river-van-card','river-path-mark','river-van-mark'],
     device:['none','mail-unread','sms-unread'],
+    photo:['none','old-gazebo','alex-gazebo'],
     map:['town-map']
   };
   const empty = () => ({all:[]});
@@ -61,7 +62,7 @@ const TownModel = (() => {
   function structure(d) {
     if (!d) return '';
     const commands = list => list.map(c=>[c.id,c.type,c.target]);
-    return JSON.stringify([d.start,d.nodes.map(n=>[n.id,n.speaker,n.to,commands(n.commands),
+    return JSON.stringify([d.start,d.alternateStart,d.nodes.map(n=>[n.id,n.speaker,n.to,commands(n.commands),
       n.answers.map(a=>[a.id,a.to,a.fallback,commands(a.commands)])])]);
   }
   function prepare(p,old) {
@@ -146,14 +147,16 @@ const TownModel = (() => {
           condition(item.when,path+' / предмет');
           if(item.visual)rect(item.visual,path+' / размещение предмета');
           number(item.layer,path);
-          if(item.during!==undefined){
+          for(const field of ['during','hideDuring'])if(item[field]!==undefined){
             const localNodes=p.quests.filter(q=>q.scene===r.id).flatMap(q=>q.dialog?.nodes||[]);
-            if(!Array.isArray(item.during) || !item.during.length || item.during.some(id=>!byId(localNodes,id)))fail(path,'Выберите реплики заданий этой сцены для показа предмета.');
+            const nodes=item[field];
+            if(!Array.isArray(nodes) || !nodes.length || nodes.some(id=>!byId(localNodes,id)))fail(path,'Выберите реплики заданий этой сцены для настройки видимости предмета.');
           }
         }
       }
       if(type==='people'){
         choice(r.avatar,art.portrait,path);line(r.idle,path);if(!r.placements.length)fail(path,'Добавьте базовое размещение.');
+        for(const a of r.placements)if(a.stayUntilExit!==undefined && typeof a.stayUntilExit!=='boolean')fail(path,'Проверьте настройку размещения до выхода из сцены.');
         for(const a of r.placements){ref('scenes',a.scene,path+' / размещение');choice(a.image,art.person,path);rect(a.area,path);if(a.visual)rect(a.visual,path+' / изображение');condition(a.when,path+' / размещение');number(a.layer,path);number(a.priority,path);if(!(a.scale>0 && Number.isFinite(a.scale)))fail(path,'Масштаб должен быть положительным.');}
       }
       if(type==='mail'){
@@ -175,9 +178,14 @@ const TownModel = (() => {
         if(!d || !d.nodes?.length || !Number.isSafeInteger(d.version))fail(path,'Создайте диалог.');
         const own=new Set(d.nodes.map(n=>n.id));
         if(!own.has(d.start))fail(path,'Начальная реплика отсутствует.');
+        if(d.alternateStart){
+          condition(d.alternateStart.when,path);
+          if(!own.has(d.alternateStart.node))fail(path,'Проверьте начальную реплику по условию.');
+        }
         for(const n of d.nodes){
           if(n.recipe)line(n.recipe,path);
           const np=path+' / реплика #'+n.id;
+          if(n.photo!==undefined)choice(n.photo,art.photo,np);
           ref('people',n.speaker,np+' / говорящий',true);
           if(n.speaker && n.speaker!==r.person && !(r.participants||[]).includes(n.speaker))fail(np,'Говорящий должен участвовать в диалоге.');
           for(const b of [n,...n.answers]){
@@ -204,6 +212,7 @@ const TownModel = (() => {
     const copy=structuredClone(row);copy.id=take(p,type);copy.name+=' (копия)';
     if(copy.dialog){
       const links=new Map(copy.dialog.nodes.map(n=>[n.id,take(p,'nodes')]));
+      if(copy.dialog.alternateStart)copy.dialog.alternateStart.node=links.get(copy.dialog.alternateStart.node);
       copy.dialog.start=links.get(copy.dialog.start);copy.dialog.version=1;
       for(const n of copy.dialog.nodes){
         n.id=links.get(n.id);
