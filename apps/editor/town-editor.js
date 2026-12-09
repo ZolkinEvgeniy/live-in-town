@@ -2,7 +2,7 @@
   'use strict';
   const M=TownModel,$=id=>document.getElementById(id),get=M.byId;
   const labels={project:'Обзор проекта',scenes:'Сцены',addresses:'Адреса на карте',devices:'Устройства дома',people:'Персонажи',groups:'Сюжетные группы',quests:'Задания',sms:'СМС',mail:'FreeMail',flags:'Глобальные метки',codes:'Коды посылок'};
-  const modes={auto:'Автостарт задания',click:'Нажатие на персонажа',accept:'По принятию',fact:'Скрытый факт по команде',scene:'Автоматический разговор'};
+  const modes={auto:'Автостарт задания',click:'Нажатие на персонажа',accept:'По принятию',fact:'Скрытый факт по команде',scene:'Автоматический разговор',spot:'Нажатие на область сцены'};
   const commands={finish:'Завершить задание',accept:'Принять поручение',flag:'Установить метку',deliver:'Доставить письмо'};
   const stages={new:'Не начато',active:'В процессе',paused:'На паузе',done:'Закончено',accepted:'Принято',delivered:'Доставлено',read:'Прочитано'};
   const arts={
@@ -185,6 +185,7 @@
     if(type==='project'||type==='addresses')return 0;
     if(type==='devices')return 1;
     if(type==='scenes')return selected;
+    if(type==='quests' && r.mode==='spot')return r.scene;
     if(type==='people')return placementScene || r.placements[0]?.scene;
     return null;
   }
@@ -195,6 +196,7 @@
     if(scene){
       for(const a of scene.props)layers.push({...a,label:arts[a.image]});
       for(const d of scene.doors)layers.push({...d,label:d.name,layer:1});
+      for(const q of p.quests.filter(q=>q.mode==='spot' && q.scene===id))layers.push({area:q.area,label:q.name});
       if(id===1)for(const d of p.devices)layers.push({...d,label:d.name});
       for(const person of p.people)for(const a of person.placements.filter(a=>a.scene===id))layers.push({...a,label:person.name});
     }
@@ -248,6 +250,10 @@
       art(root,'Рисунок сцены',r,'art','scene');input(root,'Есть выход на карту',r,'exit','checkbox');
       list(root,'Внутренние переходы',r.doors,()=>({id:M.take(p,'doors'),name:'Перейти',area:M.area(),to:first('scenes')}),(b,d)=>{
         input(b,'Название действия',d,'name');ref(b,'Куда ведёт',d,'to',p.scenes);area(b,d.area);
+        if(d.when)condition(b,'Когда доступен переход',d.when);
+        b.append(btn(d.when?'Убрать условие перехода':'Добавить условие перехода',()=>modify(()=>{
+          if(d.when)delete d.when;else d.when=M.empty();
+        })));
       },d=>d.name);
       const ex=r.exercise;
       if(ex){
@@ -308,10 +314,18 @@
     if(r.when && !(type==='mail'&&r.mode==='command'))condition(root,'Условие открытия',r.when);
     if(type==='quests'){
       if(r.dialogWhen)condition(root,'Когда доступен разговор',r.dialogWhen);
-      choice(root,'Способ старта',r,'mode',Object.keys(modes),modes,()=>{if(!r.dialog&&r.mode!=='fact')r.dialog=newDialog(r.person);});
+      choice(root,'Способ старта',r,'mode',Object.keys(modes),modes,()=>{
+        if(r.mode==='spot')r.area??=M.area();
+        else if(!r.person)r.person=first('people');
+        if(r.mode!=='fact' && !r.scene)r.scene=first('scenes');
+        if(!r.dialog&&r.mode!=='fact')r.dialog=newDialog(r.person);
+      });
       input(root,'Скрытое задание',r,'hidden','checkbox');input(root,'Запись журнала',r,'journal','textarea');
       if(r.mode!=='fact'){
-        const grid=container(root);ref(grid,'Сцена',r,'scene',p.scenes);ref(grid,'Инициатор',r,'person',p.people);input(grid,'Приоритет',r,'priority','number');
+        const grid=container(root);ref(grid,'Сцена',r,'scene',p.scenes);
+        ref(grid,'Инициатор',r,'person',p.people,r.mode==='spot'?p.hero:undefined);
+        input(grid,'Приоритет',r,'priority','number');
+        if(r.mode==='spot')area(root,r.area);
         const parts=group(root,'Дополнительные участники');
         for(const w of p.people){const l=e('label'),c=e('input');c.type='checkbox';c.checked=r.participants.includes(w.id);c.onchange=()=>modify(()=>{r.participants=c.checked?[...r.participants,w.id]:r.participants.filter(id=>id!==w.id);});l.append(c,w.name+' ');parts.append(l);}
         condition(root,'Условие паузы',r.pause);dialog(root,r);

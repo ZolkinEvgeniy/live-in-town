@@ -34,7 +34,7 @@ function walk(route) {
     talk(2,7);assert.deepEqual(game.answers(game.current('quests',7)).map(a=>a.fallback),[true]);
     finish('quests',7);assert.equal(game.stage(7),'active');assert.equal(game.stage(8),'done');assert.equal(game.stage(9),'new');
   }
-  assert.equal(game.s.scene,1);assert.equal(Object.keys(game.s.addresses).length,5);
+  assert.equal(game.s.scene,1);assert.deepEqual(Object.keys(game.s.addresses).map(Number),[1,2,3,4,5,7]);
   game.readMail(1);assert.equal(game.s.journal.length,0);
   go(0,6);assert.equal(game.topics(3).length,0);go(0,1);
   game.readMail(1,true);game.readMail(1,true);assert.equal(game.s.journal.length,1);
@@ -164,3 +164,69 @@ function checkLibrary(defer, invitation){
 }
 checkLibrary(false,0);checkLibrary(true,1);
 console.log('Проверены обе концовки «Яблоки для Нины», ошибки рецепта и одноразовая встреча «Корица».');
+
+function checkRiverTrail(){
+  let game=create(project);
+  const go=(...scenes)=>scenes.forEach(id=>assert.ok(game.move(id),'Переход в '+id));
+  const reload=()=>{game=create(project,copy(game.s));};
+  function finish(id){
+    assert.ok(game.begin('quests',id),'Открытие задания '+id);
+    for(let steps=0,node; (node=game.current('quests',id)); steps++){
+      assert.ok(steps<8);
+      assert.ok(game.advance('quests',id,game.answers(node)[0]?.id||0));
+    }
+  }
+  function propIsVisible(scene,image){
+    return row('scenes',scene).props.some(prop=>prop.image===image && game.test(prop.when));
+  }
+  go(0,11);
+  assert.equal(game.move(12),false);
+  assert.equal(game.move(14),false);
+  assert.equal(game.topics(6)[0]?.id,21);
+  finish(21);
+  assert.equal(game.stage(20),'active');
+  assert.equal(game.allowed('quests',20),false);
+  assert.ok(propIsVisible(11,'gazebo-parking-plan'));
+
+  go(12);
+  finish(24);finish(22);
+  assert.equal(game.s.addresses[6],undefined);
+  reload();
+  assert.equal(game.begin('quests',22),false);
+  finish(23);
+  go(0,10);
+  assert.equal(game.topics(7)[0]?.id,25);
+  assert.equal(game.move(13),false);
+  finish(25);go(13);finish(27);
+  assert.equal(game.move(14),false);
+  finish(26);go(14);
+  assert.equal(game.move(15),false);
+  finish(28);go(15);
+  assert.equal(game.begin('quests',30),false);
+  finish(29);finish(31);finish(31);
+  assert.equal(game.begin('quests',32),false);
+  assert.ok(propIsVisible(15,'river-path-card'));
+
+  assert.ok(game.begin('quests',30));
+  reload();
+  assert.ok(game.current('quests',30));
+  finish(30);
+  assert.ok(propIsVisible(15,'river-path-mark'));
+  assert.equal(propIsVisible(15,'river-path-card'),false);
+  go(14,15);
+  finish(32);finish(34);
+  assert.equal(game.stage(33),'new');
+  assert.equal(propIsVisible(15,'river-proposal'),false);
+  finish(33);
+  assert.ok(propIsVisible(15,'river-proposal'));
+  assert.equal(propIsVisible(15,'river-van-card'),false);
+  go(14,11);
+  assert.ok(propIsVisible(11,'gazebo-proposal'));
+  assert.equal(propIsVisible(11,'gazebo-parking-plan'),false);
+  finish(20);reload();
+  assert.equal(game.stage(20),'done');
+  assert.equal(game.topics(6).length,0);
+  assert.deepEqual(game.s.journal.map(j=>j.id),[20]);
+}
+checkRiverTrail();
+console.log('Проверена «Тропа к реке»: осмотр, разгрузка, ошибки на плане, восстановление и финал.');

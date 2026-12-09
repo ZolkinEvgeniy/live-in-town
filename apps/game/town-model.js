@@ -118,7 +118,7 @@ const TownModel = (() => {
       if(!r.name?.trim())fail(path,'Заполните название.');
       if(['addresses','quests','sms','mail'].includes(type))condition(r.when,path+' / условие');
       if(type==='codes' && (typeof r.value!=='string' || !/^\d+$/.test(r.value)))fail(path,'Код должен содержать цифры.');
-      if(r.area)rect(r.area,path+' / область');
+      if(r.area || type==='quests' && r.mode==='spot')rect(r.area,path+' / область');
       if(['quests','sms','mail'].includes(type))ref('groups',r.group,path+' / сюжет');
       if(type==='addresses'){ref('scenes',r.entry,path+' / вход'); rect(r.area,path);}
       if(type==='devices'){rect(r.area,path);number(r.layer,path);choice(r.image,art.device,path+' / значок');if(r.visual)rect(r.visual,path+' / размещение значка');}
@@ -136,7 +136,11 @@ const TownModel = (() => {
           if(!Array.isArray(ex.options)||ex.options.length<2||ex.options.filter(o=>o.correct===true).length!==1)fail(path,'Нужны два или более вариантов и один правильный ответ.');
           for(const o of ex.options){choice(o.color,['red','green','blue'],path);line(o.phrase,path);if(o.reaction)line(o.reaction,path);for(const recipe of o.recipes||[]){line(recipe.title,path);line(recipe.text,path);}}
         }
-        for(const d of r.doors){ref('scenes',d.to,path+' / переход '+d.name);rect(d.area,path);if(!d.name?.trim())fail(path,'Назовите переход.');}
+        for(const d of r.doors){
+          ref('scenes',d.to,path+' / переход '+d.name);rect(d.area,path);
+          if(!d.name?.trim())fail(path,'Назовите переход.');
+          if(d.when)condition(d.when,path+' / условие перехода');
+        }
         for(const item of r.props){
           choice(item.image,art.prop,path);
           condition(item.when,path+' / предмет');
@@ -157,8 +161,8 @@ const TownModel = (() => {
       }
       if(type==='quests'){
         if(r.dialogWhen)condition(r.dialogWhen,path);
-        choice(r.mode,['auto','click','accept','fact','scene'],path);condition(r.pause,path+' / пауза');number(r.priority,path);
-        ref('scenes',r.scene,path+' / сцена',r.mode==='fact');ref('people',r.person,path+' / инициатор',r.mode==='fact');
+        choice(r.mode,['auto','click','accept','fact','scene','spot'],path);condition(r.pause,path+' / пауза');number(r.priority,path);
+        ref('scenes',r.scene,path+' / сцена',r.mode==='fact');ref('people',r.person,path+' / инициатор',r.mode==='fact'||r.mode==='spot');
         for(const person of r.participants)ref('people',person,path+' / участник');
         if(typeof r.journal!=='string')fail(path,'Проверьте журнал.');
         checkText(r.journal,path+' / журнал');

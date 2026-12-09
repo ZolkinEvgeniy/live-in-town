@@ -75,8 +75,12 @@
       const ex=scene().exercise;
       if(ex && (!ex.when || game.test(ex.when)) && game.stage(ex.quest)!=='done')add('exercise',ex.name,{x:25,y:35,w:50,h:32},()=>show('exercise'));
       for(const d of scene().doors){
+        if(d.when && !game.test(d.when))continue;
         const doorIcons={'library-counter':'arrow-left','library-reading-room':'armchair','library-shelves':'books'};
         add('door',d.name,d.area,()=>move(d.to),{icon:doorIcons[find(project.scenes,d.to)?.art]});
+      }
+      for(const q of project.quests){
+        if(q.mode==='spot' && game.allowed('quests',q.id))add('spot',q.name,q.area,()=>begin('quests',q.id),{layer:3});
       }
       if(game.s.scene===1)for(const d of project.devices){
         const unread=Object.values(game.s[d.kind]).some(s=>!s.read);

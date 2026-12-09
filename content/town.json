@@ -4,19 +4,19 @@
   "hero": "Алекс",
   "mapArt": "town-map",
   "next": {
-    "groups": 4,
+    "groups": 5,
     "flags": 4,
-    "scenes": 11,
-    "doors": 9,
-    "addresses": 7,
+    "scenes": 16,
+    "doors": 18,
+    "addresses": 8,
     "devices": 3,
-    "people": 6,
-    "quests": 20,
+    "people": 8,
+    "quests": 35,
     "sms": 4,
     "mail": 2,
-    "commands": 27,
-    "nodes": 93,
-    "answers": 41,
+    "commands": 40,
+    "nodes": 112,
+    "answers": 44,
     "codes": 3
   },
   "groups": [
@@ -31,6 +31,10 @@
     {
       "id": 3,
       "name": "Яблоки для Нины"
+    },
+    {
+      "id": 4,
+      "name": "Тропа к реке"
     }
   ],
   "flags": [
@@ -129,8 +133,42 @@
         "h": 15
       },
       "when": {
-        "quest": 13,
-        "stage": "done"
+        "any": [
+          {
+            "quest": 13,
+            "stage": "done"
+          },
+          {
+            "all": [
+              {
+                "quest": 22,
+                "stage": "done"
+              },
+              {
+                "quest": 23,
+                "stage": "done"
+              },
+              {
+                "quest": 24,
+                "stage": "done"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "name": "Беседка у реки",
+      "entry": 11,
+      "area": {
+        "x": 57,
+        "y": 81,
+        "w": 27,
+        "h": 15
+      },
+      "when": {
+        "all": []
       }
     }
   ],
@@ -542,9 +580,311 @@
       "id": 10,
       "name": "Продуктовый магазин",
       "art": "grocery",
-      "doors": [],
+      "doors": [
+        {
+          "id": 11,
+          "name": "К служебному входу",
+          "to": 13,
+          "area": {
+            "x": 75,
+            "y": 77,
+            "w": 23,
+            "h": 21
+          },
+          "when": {
+            "quest": 25,
+            "stage": "done"
+          }
+        }
+      ],
       "props": [],
       "exit": true
+    },
+    {
+      "id": 11,
+      "name": "Беседка у реки",
+      "art": "gazebo",
+      "exit": true,
+      "doors": [
+        {
+          "id": 9,
+          "name": "Пройти по тропе",
+          "to": 12,
+          "area": {
+            "x": 73,
+            "y": 66,
+            "w": 24,
+            "h": 21
+          },
+          "when": {
+            "quest": 21,
+            "stage": "done"
+          }
+        },
+        {
+          "id": 14,
+          "name": "В веломастерскую",
+          "to": 14,
+          "area": {
+            "x": 2,
+            "y": 77,
+            "w": 30,
+            "h": 20
+          },
+          "when": {
+            "all": [
+              {
+                "quest": 26,
+                "stage": "done"
+              },
+              {
+                "quest": 27,
+                "stage": "done"
+              }
+            ]
+          }
+        }
+      ],
+      "props": [
+        {
+          "image": "gazebo-table",
+          "layer": 3,
+          "when": {
+            "all": []
+          }
+        },
+        {
+          "image": "gazebo-parking-plan",
+          "layer": 4,
+          "when": {
+            "any": [
+              {
+                "quest": 33,
+                "stage": "new"
+              },
+              {
+                "quest": 33,
+                "stage": "active"
+              }
+            ]
+          }
+        },
+        {
+          "image": "gazebo-proposal",
+          "layer": 4,
+          "when": {
+            "quest": 33,
+            "stage": "done"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Тропа за беседкой",
+      "art": "river-trail",
+      "exit": true,
+      "doors": [
+        {
+          "id": 10,
+          "name": "Вернуться к беседке",
+          "to": 11,
+          "area": {
+            "x": 31,
+            "y": 86,
+            "w": 30,
+            "h": 13
+          }
+        }
+      ],
+      "props": []
+    },
+    {
+      "id": 13,
+      "name": "Служебный вход магазина",
+      "art": "grocery-loading",
+      "exit": true,
+      "doors": [
+        {
+          "id": 12,
+          "name": "Войти в магазин",
+          "to": 10,
+          "area": {
+            "x": 60,
+            "y": 86,
+            "w": 34,
+            "h": 12
+          }
+        },
+        {
+          "id": 13,
+          "name": "В веломастерскую",
+          "to": 14,
+          "area": {
+            "x": 2,
+            "y": 85,
+            "w": 38,
+            "h": 13
+          },
+          "when": {
+            "all": [
+              {
+                "quest": 26,
+                "stage": "done"
+              },
+              {
+                "quest": 27,
+                "stage": "done"
+              }
+            ]
+          }
+        }
+      ],
+      "props": []
+    },
+    {
+      "id": 14,
+      "name": "Веломастерская",
+      "art": "workshop",
+      "exit": true,
+      "doors": [
+        {
+          "id": 15,
+          "name": "Рассмотреть план на верстаке",
+          "to": 15,
+          "area": {
+            "x": 36,
+            "y": 70,
+            "w": 46,
+            "h": 19
+          },
+          "when": {
+            "quest": 28,
+            "stage": "done"
+          }
+        },
+        {
+          "id": 17,
+          "name": "К беседке",
+          "to": 11,
+          "area": {
+            "x": 2,
+            "y": 77,
+            "w": 29,
+            "h": 20
+          }
+        }
+      ],
+      "props": [
+        {
+          "image": "workshop-foreground",
+          "layer": 1,
+          "when": {
+            "all": []
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "План на верстаке",
+      "art": "workshop-plan",
+      "exit": false,
+      "doors": [
+        {
+          "id": 16,
+          "name": "Отойти от верстака",
+          "to": 14,
+          "area": {
+            "x": 1,
+            "y": 89,
+            "w": 20,
+            "h": 10
+          }
+        }
+      ],
+      "props": [
+        {
+          "image": "river-parking-plan",
+          "layer": 2,
+          "when": {
+            "any": [
+              {
+                "quest": 33,
+                "stage": "new"
+              },
+              {
+                "quest": 33,
+                "stage": "active"
+              }
+            ]
+          }
+        },
+        {
+          "image": "river-path-card",
+          "layer": 3,
+          "when": {
+            "any": [
+              {
+                "quest": 30,
+                "stage": "new"
+              },
+              {
+                "quest": 30,
+                "stage": "active"
+              }
+            ]
+          }
+        },
+        {
+          "image": "river-van-card",
+          "layer": 3,
+          "when": {
+            "any": [
+              {
+                "quest": 33,
+                "stage": "new"
+              },
+              {
+                "quest": 33,
+                "stage": "active"
+              }
+            ]
+          }
+        },
+        {
+          "image": "river-path-mark",
+          "layer": 3,
+          "when": {
+            "all": [
+              {
+                "quest": 30,
+                "stage": "done"
+              },
+              {
+                "any": [
+                  {
+                    "quest": 33,
+                    "stage": "new"
+                  },
+                  {
+                    "quest": 33,
+                    "stage": "active"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "image": "river-proposal",
+          "layer": 2,
+          "when": {
+            "quest": 33,
+            "stage": "done"
+          }
+        }
+      ]
     }
   ],
   "devices": [
@@ -776,6 +1116,86 @@
           "when": {
             "quest": 13,
             "stage": "done"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Софи",
+      "avatar": "sophie",
+      "idle": {
+        "en": "Hi, Alex!",
+        "ru": "Привет, Алекс!",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
+        {
+          "scene": 11,
+          "image": "sophie-gazebo",
+          "area": {
+            "x": 46,
+            "y": 18,
+            "w": 29,
+            "h": 56
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 0,
+          "when": {
+            "scene": 11
+          }
+        },
+        {
+          "scene": 14,
+          "image": "sophie-workshop",
+          "area": {
+            "x": 51,
+            "y": 12,
+            "w": 38,
+            "h": 57
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 0,
+          "when": {
+            "scene": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Лена",
+      "avatar": "lena",
+      "idle": {
+        "en": "Good morning! Can I help you?",
+        "ru": "Доброе утро! Чем могу помочь?",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
+        {
+          "scene": 10,
+          "image": "lena-grocery",
+          "area": {
+            "x": 59,
+            "y": 40,
+            "w": 22,
+            "h": 59
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 0,
+          "when": {
+            "scene": 10
+          },
+          "visual": {
+            "x": 27,
+            "y": 15,
+            "w": 73,
+            "h": 85
           }
         }
       ]
@@ -2883,6 +3303,875 @@
             "to": 88,
             "answers": [],
             "commands": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "name": "Тропа к реке",
+      "group": 4,
+      "mode": "auto",
+      "when": {
+        "quest": 21,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": false,
+      "journal": "Осмотрите три места на тропе за беседкой и поговорите с Леной в магазине. Отметьте тропу и место разгрузки на плане в мастерской, затем вернитесь к Софи у беседки.",
+      "participants": [],
+      "scene": 11,
+      "person": 6,
+      "dialogWhen": {
+        "quest": 33,
+        "stage": "done"
+      },
+      "dialog": {
+        "version": 1,
+        "start": 110,
+        "nodes": [
+          {
+            "id": 110,
+            "speaker": 6,
+            "phrase": {
+              "en": "Look at our new plan. The path stays open and the van can still stop by the shop.",
+              "ru": "Посмотри на наш новый план. Тропа остаётся открытой, и фургон по-прежнему может остановиться у магазина.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 111,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 111,
+            "speaker": 6,
+            "phrase": {
+              "en": "I’ll take it to the town meeting. Thanks for your help, Alex!",
+              "ru": "Я отнесу его на встречу жителей. Спасибо за помощь, Алекс!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 39,
+                "type": "finish",
+                "target": 20
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 21,
+      "name": "Объявление у беседки",
+      "group": 4,
+      "mode": "click",
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 11,
+      "person": 6,
+      "dialog": {
+        "version": 1,
+        "start": 93,
+        "nodes": [
+          {
+            "id": 93,
+            "speaker": 6,
+            "phrase": {
+              "en": "Can you hold this corner?",
+              "ru": "Можешь придержать этот угол?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 94,
+            "commands": [],
+            "answers": [
+              {
+                "id": 41,
+                "phrase": {
+                  "en": "Sure. What’s the notice about?",
+                  "ru": "Конечно. О чём объявление?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 94,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 94,
+            "speaker": 6,
+            "phrase": {
+              "en": "More parking. See the red line? It goes across the path.",
+              "ru": "Больше парковочных мест. Видишь красную линию? Она пересекает тропу.",
+              "hint": "goes across — пересекает",
+              "say": ""
+            },
+            "to": 95,
+            "commands": [],
+            "answers": [
+              {
+                "id": 42,
+                "phrase": {
+                  "en": "The path behind the bench?",
+                  "ru": "Тропа за скамейкой?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 95,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 95,
+            "speaker": 6,
+            "phrase": {
+              "en": "That’s the one. Come on, I’ll show you. Look at the bench, the path behind the gazebo, and the steps by the river.",
+              "ru": "Да, та самая. Пойдём, я покажу. Посмотри на скамейку, тропу за беседкой и ступени у реки.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 27,
+                "type": "finish",
+                "target": 21
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "name": "Скамейка и разметка",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "quest": 21,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 12,
+      "person": 0,
+      "area": {
+        "x": 0,
+        "y": 51.7,
+        "w": 31.28,
+        "h": 41.22
+      },
+      "dialog": {
+        "version": 1,
+        "start": 96,
+        "nodes": [
+          {
+            "id": 96,
+            "speaker": 0,
+            "phrase": {
+              "en": "The red line goes past the bench. The new parking spaces would reach the path.",
+              "ru": "Красная линия проходит мимо скамейки. Новые парковочные места дойдут до тропы.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 28,
+                "type": "finish",
+                "target": 22
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "name": "Тропа за беседкой",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "quest": 21,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 12,
+      "person": 0,
+      "area": {
+        "x": 20.16,
+        "y": 34.56,
+        "w": 17.49,
+        "h": 23.23
+      },
+      "dialog": {
+        "version": 1,
+        "start": 97,
+        "nodes": [
+          {
+            "id": 97,
+            "speaker": 0,
+            "phrase": {
+              "en": "There’s a path behind the gazebo. It goes down to the river.",
+              "ru": "За беседкой есть тропа. Она спускается к реке.",
+              "hint": "behind — за, позади",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 29,
+                "type": "finish",
+                "target": 23
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 24,
+      "name": "Ступени у воды",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "quest": 21,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 12,
+      "person": 0,
+      "area": {
+        "x": 63.17,
+        "y": 51.84,
+        "w": 32.82,
+        "h": 21.67
+      },
+      "dialog": {
+        "version": 1,
+        "start": 98,
+        "nodes": [
+          {
+            "id": 98,
+            "speaker": 0,
+            "phrase": {
+              "en": "The ground is falling away by the steps. We can’t use this way.",
+              "ru": "Земля у ступеней осыпается. Здесь мы пройти не сможем.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 30,
+                "type": "finish",
+                "target": 24
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 25,
+      "name": "Поговорить о разгрузке",
+      "group": 4,
+      "mode": "click",
+      "when": {
+        "all": [
+          {
+            "quest": 22,
+            "stage": "done"
+          },
+          {
+            "quest": 23,
+            "stage": "done"
+          },
+          {
+            "quest": 24,
+            "stage": "done"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 10,
+      "person": 7,
+      "dialog": {
+        "version": 1,
+        "start": 99,
+        "nodes": [
+          {
+            "id": 99,
+            "speaker": 7,
+            "phrase": {
+              "en": "The delivery van stops at the back door. I open the shop at eight. The driver comes at seven.",
+              "ru": "Фургон останавливается у задней двери. Я открываю магазин в восемь. Водитель приезжает в семь.",
+              "hint": "at seven — в семь часов",
+              "say": ""
+            },
+            "to": 100,
+            "commands": [],
+            "answers": [
+              {
+                "id": 43,
+                "phrase": {
+                  "en": "Can we keep this space and save the path?",
+                  "ru": "Мы можем сохранить это место и спасти тропу?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 100,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 100,
+            "speaker": 7,
+            "phrase": {
+              "en": "Yes, if we keep the back door clear. Go outside and look at both doors.",
+              "ru": "Да, если мы оставим свободным место у задней двери. Выйди и посмотри на оба входа.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 31,
+                "type": "finish",
+                "target": 25
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 26,
+      "name": "Главный вход со ступенями",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "quest": 25,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 13,
+      "person": 0,
+      "area": {
+        "x": 55,
+        "y": 30,
+        "w": 36,
+        "h": 53
+      },
+      "dialog": {
+        "version": 1,
+        "start": 101,
+        "nodes": [
+          {
+            "id": 101,
+            "speaker": 0,
+            "phrase": {
+              "en": "The front door has steps. This is a bad place to unload boxes.",
+              "ru": "У главного входа есть ступени. Здесь неудобно разгружать коробки.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 32,
+                "type": "finish",
+                "target": 26
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 27,
+      "name": "Служебная дверь и площадка",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "quest": 25,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 13,
+      "person": 0,
+      "area": {
+        "x": 8,
+        "y": 30,
+        "w": 40,
+        "h": 54
+      },
+      "dialog": {
+        "version": 1,
+        "start": 102,
+        "nodes": [
+          {
+            "id": 102,
+            "speaker": 0,
+            "phrase": {
+              "en": "The ground is flat by the back door. The van can stop here to unload boxes.",
+              "ru": "У задней двери ровная площадка. Здесь фургон может остановиться и разгрузить коробки.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 33,
+                "type": "finish",
+                "target": 27
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 28,
+      "name": "Обсудить схему с Софи",
+      "group": 4,
+      "mode": "click",
+      "when": {
+        "all": [
+          {
+            "quest": 26,
+            "stage": "done"
+          },
+          {
+            "quest": 27,
+            "stage": "done"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 14,
+      "person": 6,
+      "dialog": {
+        "version": 1,
+        "start": 103,
+        "nodes": [
+          {
+            "id": 103,
+            "speaker": 6,
+            "phrase": {
+              "en": "Show me on the map. Mark a safe path to the river and a place for the delivery van.",
+              "ru": "Покажи мне на схеме. Отметь безопасную тропу к реке и место для фургона.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 34,
+                "type": "finish",
+                "target": 28
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 29,
+      "name": "Взять карточку тропы",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "quest": 28,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 15,
+      "person": 0,
+      "area": {
+        "x": 21.91,
+        "y": 87.11,
+        "w": 26.54,
+        "h": 8.64
+      },
+      "dialog": {
+        "version": 1,
+        "start": 104,
+        "nodes": [
+          {
+            "id": 104,
+            "speaker": 0,
+            "phrase": {
+              "en": "Where is the safe path to the river?",
+              "ru": "Где безопасная тропа к реке?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 35,
+                "type": "finish",
+                "target": 29
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 30,
+      "name": "Тропа за беседкой",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "quest": 29,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 15,
+      "person": 6,
+      "area": {
+        "x": 52.88,
+        "y": 30.45,
+        "w": 13.68,
+        "h": 7.37
+      },
+      "dialog": {
+        "version": 1,
+        "start": 105,
+        "nodes": [
+          {
+            "id": 105,
+            "speaker": 6,
+            "phrase": {
+              "en": "Yes, the path behind the gazebo is safe. Now mark a place for the van.",
+              "ru": "Да, тропа за беседкой безопасна. Теперь отметь место для фургона.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 36,
+                "type": "finish",
+                "target": 30
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 31,
+      "name": "Маршрут вдоль берега",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "all": [
+          {
+            "quest": 29,
+            "stage": "done"
+          },
+          {
+            "any": [
+              {
+                "quest": 30,
+                "stage": "new"
+              },
+              {
+                "quest": 30,
+                "stage": "active"
+              }
+            ]
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 15,
+      "person": 6,
+      "area": {
+        "x": 72.33,
+        "y": 41.36,
+        "w": 13.07,
+        "h": 13.31
+      },
+      "dialog": {
+        "version": 1,
+        "start": 106,
+        "nodes": [
+          {
+            "id": 106,
+            "speaker": 6,
+            "phrase": {
+              "en": "Look at the steps. The ground is falling away there. Try another way.",
+              "ru": "Вспомни про ступени. Земля там осыпается. Попробуй другой путь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 32,
+      "name": "Взять карточку фургона",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "quest": 30,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 15,
+      "person": 0,
+      "area": {
+        "x": 51.54,
+        "y": 87.11,
+        "w": 26.54,
+        "h": 8.64
+      },
+      "dialog": {
+        "version": 1,
+        "start": 107,
+        "nodes": [
+          {
+            "id": 107,
+            "speaker": 0,
+            "phrase": {
+              "en": "Where can the van stop to unload boxes?",
+              "ru": "Где фургон может остановиться, чтобы разгрузить коробки?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 37,
+                "type": "finish",
+                "target": 32
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 33,
+      "name": "Площадка у задней двери",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "quest": 32,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 15,
+      "person": 6,
+      "area": {
+        "x": 36.52,
+        "y": 60.62,
+        "w": 8.33,
+        "h": 6.8
+      },
+      "dialog": {
+        "version": 1,
+        "start": 108,
+        "nodes": [
+          {
+            "id": 108,
+            "speaker": 6,
+            "phrase": {
+              "en": "That’s right. We can keep the back door clear and save the path. Let’s meet at the gazebo.",
+              "ru": "Верно. Мы можем оставить свободным место у задней двери и сохранить тропу. Встретимся у беседки.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 38,
+                "type": "finish",
+                "target": 33
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 34,
+      "name": "Ступени главного входа",
+      "group": 4,
+      "mode": "spot",
+      "when": {
+        "all": [
+          {
+            "quest": 32,
+            "stage": "done"
+          },
+          {
+            "any": [
+              {
+                "quest": 33,
+                "stage": "new"
+              },
+              {
+                "quest": 33,
+                "stage": "active"
+              }
+            ]
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 0,
+      "hidden": true,
+      "journal": "",
+      "participants": [],
+      "scene": 15,
+      "person": 6,
+      "area": {
+        "x": 25.62,
+        "y": 67.56,
+        "w": 6.48,
+        "h": 5.1
+      },
+      "dialog": {
+        "version": 1,
+        "start": 109,
+        "nodes": [
+          {
+            "id": 109,
+            "speaker": 6,
+            "phrase": {
+              "en": "There are steps at the front door. Find the flat space by the other door.",
+              "ru": "У главного входа есть ступени. Найди ровную площадку у другой двери.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
           }
         ]
       }

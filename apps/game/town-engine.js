@@ -14,7 +14,8 @@ const TownEngine = (() => {
     }
     const placement=person=>person.placements.filter(a=>test(a.when)).sort((a,b)=>b.priority-a.priority)[0];
     const present=id=>{const p=get(project.people,id);return p && placement(p)?.scene===s.scene;};
-    const here=q=>(!q.dialogWhen || test(q.dialogWhen)) && q.scene===s.scene && present(q.person) && q.participants.every(present);
+    const here=q=>(!q.dialogWhen || test(q.dialogWhen)) && q.scene===s.scene &&
+      (q.mode==='spot' || present(q.person)) && q.participants.every(present);
     function open(q) {
       if(stage(q.id)==='done'||q.mode==='fact')return false;
       const accepted=s.quests[q.id]?.accepted;
@@ -73,7 +74,7 @@ const TownEngine = (() => {
       s.log.push({id:c.id,type:c.type,target:c.target,source});
     }
     function topics(person) {
-      return project.quests.filter(q=>q.person===person && q.dialog && here(q) && eligible(q))
+      return project.quests.filter(q=>q.mode!=='spot' && q.person===person && q.dialog && here(q) && eligible(q))
         .sort((a,b)=>Number(!!s.positions['quests/'+b.id])-Number(!!s.positions['quests/'+a.id]) || b.priority-a.priority || s.queue[a.id]-s.queue[b.id] || a.id-b.id);
     }
     function allowed(type,id) {
@@ -148,7 +149,7 @@ const TownEngine = (() => {
     function move(to){
       const scene=get(project.scenes,s.scene);
       const valid = s.scene===0 ? project.addresses.some(a=>a.entry===to && s.addresses[a.id]) :
-        to===0 ? scene?.exit : scene?.doors.some(d=>d.to===to);
+        to===0 ? scene?.exit : scene?.doors.some(d=>d.to===to && (!d.when || test(d.when)));
       if(!valid)return false;
       resetAttempts();s.scene=to;settle();return true;
     }
