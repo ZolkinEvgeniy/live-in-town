@@ -10,7 +10,7 @@ const TownModel = (() => {
     portrait:['barista','mia','clerk','player','ruth','nina','sophie','lena'],
     person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop','sophie-gazebo','lena-grocery'],
     prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera','workshop-foreground',
-      'gazebo-table','gazebo-parking-plan','gazebo-proposal','river-parking-plan','river-proposal',
+      'gazebo-parking-plan','gazebo-proposal','river-parking-plan','river-proposal',
       'river-path-card','river-van-card','river-path-mark','river-van-mark'],
     device:['none','mail-unread','sms-unread'],
     photo:['none','old-gazebo','alex-gazebo'],
@@ -164,6 +164,8 @@ const TownModel = (() => {
       if(type==='addresses'){ref('scenes',r.entry,path+' / вход'); rect(r.area,path);}
       if(type==='devices'){rect(r.area,path);number(r.layer,path);choice(r.image,art.device,path+' / значок');if(r.visual)rect(r.visual,path+' / размещение значка');}
       if(type==='scenes'){
+        if(r.art==='gazebo-sophie')r.art='gazebo';
+        if(r.props.some(item=>item.image==='gazebo-table'))r.props=r.props.filter(item=>item.image!=='gazebo-table');
         choice(r.art,art.scene,path);
         if(r.exercise){
           const ex=r.exercise;
@@ -183,6 +185,8 @@ const TownModel = (() => {
           if(d.when)condition(d.when,path+' / условие перехода');
         }
         for(const item of r.props){
+          if(item.image==='seated-parking-plan')item.image='gazebo-parking-plan';
+          if(item.image==='seated-proposal')item.image='gazebo-proposal';
           choice(item.image,art.prop,path);
           condition(item.when,path+' / предмет');
           if(item.visual)rect(item.visual,path+' / размещение предмета');
@@ -197,6 +201,15 @@ const TownModel = (() => {
       if(type==='people'){
         choice(r.avatar,art.portrait,path);line(r.idle,path);if(!r.placements.length)fail(path,'Добавьте базовое размещение.');
         for(const a of r.placements)if(a.stayUntilExit!==undefined && typeof a.stayUntilExit!=='boolean')fail(path,'Проверьте настройку размещения до выхода из сцены.');
+        for(const place of r.placements){
+          if(place.image==='sophie-seated')place.image='sophie-gazebo';
+          const box=place.area;
+          if(place.image==='mia-gazebo' && !place.visual && box?.w===23){
+            const original = box.x===22 && box.y===25 && box.h===69;
+            const sharedGazebo = box.x===30 && box.y===34 && box.h===66;
+            if(original || sharedGazebo)place.area={x:29,y:36,w:24,h:64};
+          }
+        }
         for(const a of r.placements){ref('scenes',a.scene,path+' / размещение');choice(a.image,art.person,path);rect(a.area,path);if(a.visual)rect(a.visual,path+' / изображение');condition(a.when,path+' / размещение');number(a.layer,path);number(a.priority,path);if(!(a.scale>0 && Number.isFinite(a.scale)))fail(path,'Масштаб должен быть положительным.');}
       }
       if(type==='mail'){

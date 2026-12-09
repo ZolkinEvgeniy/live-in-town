@@ -5,7 +5,7 @@ const TownArt = (() => {
   const images = {
     'mia-counter':['cafe-counter','mia'], 'mia-table':['cafe-window','mia'], 'mia-studio':['photolab','mia'],
     'mia-gazebo':['gazebo','mia'], 'gazebo-books':['gazebo','books'], 'gazebo-camera':['gazebo','camera'],
-    'sophie-gazebo':['gazebo','sophie'], 'gazebo-table':['gazebo','table'],
+    'sophie-gazebo':['gazebo','sophie'],
     'gazebo-parking-plan':['gazebo','parking-plan'], 'gazebo-proposal':['gazebo','proposal'],
     'sophie-workshop':['workshop','sophie'], 'workshop-foreground':['workshop','foreground'],
     'river-parking-plan':['workshop-plan','plan'], 'river-proposal':['workshop-plan','proposal'],

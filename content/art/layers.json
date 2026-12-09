@@ -167,11 +167,10 @@
       "width": 972,
       "height": 706,
       "layers": {
-        "mia": {"file": "gazebo/mia.png", "x": 0, "y": 0, "width": 972, "height": 706},
+        "mia": {"file": "gazebo/mia.png", "x": 279, "y": 252, "width": 240, "height": 454},
         "books": {"file": "gazebo/books.png", "x": 0, "y": 0, "width": 972, "height": 706},
         "camera": {"file": "gazebo/camera.png", "x": 0, "y": 0, "width": 972, "height": 706},
         "sophie": {"file": "gazebo/sophie.png", "x": 0, "y": 0, "width": 972, "height": 706},
-        "table": {"file": "gazebo/table.png", "x": 0, "y": 0, "width": 972, "height": 706},
         "parking-plan": {"file": "gazebo/parking-plan.png", "x": 0, "y": 0, "width": 972, "height": 706},
         "proposal": {"file": "gazebo/proposal.png", "x": 0, "y": 0, "width": 972, "height": 706}
       }
