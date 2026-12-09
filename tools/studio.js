@@ -45,7 +45,7 @@ const server = http.createServer(async (req,res) => {
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 2e6) return send(413,plain,'Слишком большой сценарий');
+        if (size > 32 * 1024 * 1024) return send(413,plain,'Слишком большой сценарий');
         parts.push(chunk);
       }
       const input = JSON.parse(Buffer.concat(parts).toString());

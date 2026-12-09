@@ -225,6 +225,17 @@
     $('photo-viewer').showModal();
   }
   $('photo-return').onclick=()=>$('photo-viewer').close();
+  function appendPhotos(host,line){
+    for(const id of TownModel.photos(line)){
+      const entry=TownModel.album(project).find(photo=>photo.id===id);
+      if(!entry)continue;
+      const image=TownArt.photo(entry);
+      if(!image)continue;
+      const thumbnail=button('Рассмотреть снимок',()=>viewPhoto(image,TownArt.inscription(entry).trim()),'photo-thumbnail');
+      thumbnail.prepend(image);
+      host.append(thumbnail);
+    }
+  }
   function conversation(panel){
     const {type,id}=screen,owner=find(project[type],id),node=game.current(type,id);
     panel.setAttribute('aria-label',type==='sms'?'Переписка':'Разговор');
@@ -232,14 +243,7 @@
     row.append(TownArt.avatar(who?.avatar||'player'),el('span','speaker',who?.name||project.hero));
     const speechCard=el('div','speech-card');
     speechCard.append(row,lineCard(node.phrase,null,row));panel.append(speechCard);
-    if(node.photo && node.photo!=='none'){
-      const image=TownArt.photo?.(node.photo);
-      if(image){
-        const thumbnail=button('Рассмотреть снимок',()=>viewPhoto(image,townLayers.photos[node.photo].inscription),'photo-thumbnail');
-        thumbnail.prepend(image);
-        speechCard.append(thumbnail);
-      }
-    }
+    appendPhotos(speechCard,node);
     if(node.recipe){
       const details=el('details');details.open=true;
       details.append(el('summary','','Рецепт'),lineCard(node.recipe));panel.append(details);
@@ -260,7 +264,11 @@
       });
       ru.setAttribute('aria-label','Показать перевод ответов');ru.setAttribute('aria-expanded','false');
       speaker.append(ru);
-      for(const a of answers)responses.append(lineCard(a.phrase,()=>next(a.id),null,answerHelp));
+      for(const a of answers){
+        const card=lineCard(a.phrase,()=>next(a.id),null,answerHelp);
+        appendPhotos(card,a);
+        responses.append(card);
+      }
       panel.append(responses);
     }
     const nav=el('div','actions');

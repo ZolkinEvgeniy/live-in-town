@@ -16,6 +16,12 @@ const TownModel = (() => {
     photo:['none','old-gazebo','alex-gazebo'],
     map:['town-map']
   };
+  const defaultAlbum = [
+    {id:'old-gazebo',name:'Старый снимок беседки'},
+    {id:'alex-gazebo',name:'Фотография Алекса'}
+  ];
+  const album = project => project.album ?? defaultAlbum;
+  const photos = line => line.photos ?? (line.photo && line.photo!=='none'?[line.photo]:[]);
   const empty = () => ({all:[]});
   const phrase = () => ({en:'Hello!',ru:'Привет!',hint:'',say:''});
   const area = () => ({x:35,y:35,w:20,h:30});
@@ -80,6 +86,15 @@ const TownModel = (() => {
   }
   function validate(p,old) {
     const fail = (where,msg) => { throw Error(where+' · '+msg); };
+    const albumRows=album(p);
+    if(!Array.isArray(albumRows))fail('Фотоальбом','Ожидается список фотографий.');
+    const photoIds=new Set();
+    for(const entry of albumRows){
+      if(!entry || typeof entry.id!=='string' || !entry.id || photoIds.has(entry.id) || !entry.name?.trim())fail('Фотоальбом','Проверьте название и идентификатор снимка.');
+      if(!defaultAlbum.some(item=>item.id===entry.id) && (typeof entry.data!=='string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(entry.data)))fail('Фотоальбом','Отсутствует изображение JPEG.');
+      if(entry.inscription!==undefined && typeof entry.inscription!=='string')fail('Фотоальбом','Надпись на обороте должна быть текстом.');
+      photoIds.add(entry.id);
+    }
     if(p.version!==1 || !p.name?.trim() || !p.hero?.trim() || !art.map.includes(p.mapArt)) fail('Проект','Проверьте название, героя, карту и версию.');
     const ids={}, previous={};
     for(const type of counted){ids[type]=new Set();previous[type]=new Set();}
@@ -185,10 +200,11 @@ const TownModel = (() => {
         for(const n of d.nodes){
           if(n.recipe)line(n.recipe,path);
           const np=path+' / реплика #'+n.id;
-          if(n.photo!==undefined)choice(n.photo,art.photo,np);
           ref('people',n.speaker,np+' / говорящий',true);
           if(n.speaker && n.speaker!==r.person && !(r.participants||[]).includes(n.speaker))fail(np,'Говорящий должен участвовать в диалоге.');
           for(const b of [n,...n.answers]){
+            const ids=photos(b);
+            if(!Array.isArray(ids) || ids.some(id=>!photoIds.has(id)) || new Set(ids).size!==ids.length)fail(np,'Проверьте ссылки на фотоальбом.');
             const bp=b===n?np:np+' / ответ #'+b.id;
             line(b.phrase,bp);
             if(b.to!==0 && !own.has(b.to))fail(bp,'Переход должен вести в реплику этого диалога.');
@@ -229,6 +245,6 @@ const TownModel = (() => {
       Object.values(v).forEach(remap);};
     remap(copy);p[type].push(copy);return copy;
   }
-  return {types,art,empty,phrase,area,take,byId,targetType,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
+  return {types,art,album,photos,empty,phrase,area,take,byId,targetType,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
 })();
 if(typeof module!=='undefined') module.exports=TownModel;

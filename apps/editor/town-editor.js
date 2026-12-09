@@ -144,11 +144,10 @@
     list(box,'Реплики',d.nodes,()=>node(r.person),(b,n)=>{
       ref(b,'Кто говорит',n,'speaker',p.people.filter(w=>w.id===r.person || r.participants?.includes(w.id)),p.hero);
       if(n.recipe)phrase(b,'Карточка рецепта',n.recipe);
-      options(b,'Фотография',n.photo||'none',M.art.photo.map(key=>[key,key==='none'?'Без фотографии':arts[key]]),key=>modify(()=>{
-        if(key==='none')delete n.photo;else n.photo=key;
-      }));
+      photoPicker(b,n);
       phrase(b,'Реплика',n.phrase);ref(b,'Далее без выбора',n,'to',d.nodes,'Конец разговора');effects(b,n);
       list(b,'Ответы игрока',n.answers,()=>({id:M.take(p,'answers'),phrase:M.phrase(),to:0,when:M.empty(),fallback:false,commands:[]}),(ab,a)=>{
+        photoPicker(ab,a);
         phrase(ab,'Ответ',a.phrase);ref(ab,'Следующая реплика',a,'to',d.nodes,'Конец разговора');input(ab,'Запасной ответ',a,'fallback','checkbox');
         condition(ab,'Условие видимости',a.when);effects(ab,a);
       },a=>'#'+a.id+' · '+a.phrase.en,true);
@@ -180,6 +179,7 @@
   function nav(){
     const root=$('library'),q=$('search').value.trim().toLowerCase(),expanded=[...root.querySelectorAll('details[open]')].map(d=>d.dataset.type);
     root.replaceChildren(btn(labels.project,()=>select('project',0),'navrow '+(type==='project'?'active':'')));
+    root.append(btn('Фотоальбом',()=>select('album',0),'navrow '+(type==='album'?'active':'')));
     for(const [t,label] of Object.entries(labels)){
       if(t==='project')continue;
       const rows=p[t].filter(r=>(r.name+' #'+r.id).toLowerCase().includes(q));if(q&&!rows.length)continue;
@@ -223,7 +223,85 @@
   function exitMode(root,obj){
     options(root,'При выходе',obj.onExit||'resume',[['resume','Продолжить с места остановки'],['restart','Начать сначала']],value=>modify(()=>{obj.onExit=value;}));
   }
+  function photoPicker(parent,line){
+    const box=group(parent,'Фотографии ('+M.photos(line).length+')');
+    for(const entry of M.album(p)){
+      const check=e('input');check.type='checkbox';check.checked=M.photos(line).includes(entry.id);
+      check.onchange=()=>modify(()=>{
+        const chosen=new Set(M.photos(line));
+        if(check.checked)chosen.add(entry.id);else chosen.delete(entry.id);
+        line.photos=[...chosen];delete line.photo;
+      });
+      field(box,entry.name,check);
+    }
+    if(!M.album(p).length)box.append(e('p','muted','Добавьте фотографии в фотоальбом.'));
+  }
+  async function importPhoto(file){
+    const url=URL.createObjectURL(file);
+    try{
+      const image=new Image();image.src=url;await image.decode();
+      const ratio=Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));
+      canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      const id=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
+      return {id,name:file.name,data:canvas.toDataURL('image/jpeg',0.85)};
+    }finally{URL.revokeObjectURL(url);}
+  }
+  function removePhoto(entry){
+    const references=[];
+    for(const owner of [...p.quests,...p.sms]){
+      for(const node of owner.dialog?.nodes||[]){
+        for(const line of [node,...node.answers]){
+          if(M.photos(line).includes(entry.id))references.push({owner,line});
+        }
+      }
+    }
+    if(references.length){
+      const names=[...new Set(references.map(ref=>ref.owner.name))].join(', ');
+      if(!confirm('Этот снимок используется в диалогах ('+names+'). Удалить «'+entry.name+'» из альбома и всех связанных реплик и ответов?'))return;
+    }
+    modify(()=>{
+      for(const {line} of references){
+        line.photos=M.photos(line).filter(id=>id!==entry.id);delete line.photo;
+      }
+      p.album=M.album(p).filter(photo=>photo.id!==entry.id);
+    });
+  }
+  function albumForm(root){
+    root.append(e('h2','','Фотоальбом'));
+    const upload=e('input');upload.type='file';upload.multiple=true;
+    upload.accept='image/jpeg,image/png,image/webp';
+    field(root,'Добавить фотографии',upload);
+    upload.onchange=async()=>{
+      const additions=[];
+      upload.disabled=true;
+      try{
+        for(const file of Array.from(upload.files))additions.push(await importPhoto(file));
+        if(additions.length)modify(()=>{p.album=[...M.album(p),...additions];});
+      }catch{status('Не удалось прочитать изображение. Выберите файл JPEG, PNG или WebP.',true);}
+      finally{upload.disabled=false;upload.value='';}
+    };
+    const gallery=container(root,'album-gallery');
+    for(const entry of M.album(p)){
+      const card=container(gallery,'album-card'),image=TownArt.photo(entry);
+      if(image)card.append(image);
+      card.append(e('span','',entry.name));
+      const back=e('textarea');back.rows=2;back.value=TownArt.inscription(entry);
+      back.placeholder='Пустое поле отключает переворот';
+      field(card,'Надпись на обороте',back);
+      back.oninput=()=>{
+        p.album=M.album(p).map(photo=>photo.id===entry.id?{...photo,inscription:back.value}:photo);
+        changed();
+      };
+      card.append(btn('Удалить',()=>removePhoto(entry),'danger'));
+    }
+  }
   function form(root){
+    if(type==='album'){albumForm(root);return;}
     const r=thing();root.append(e('small','over',type==='project'?'ПРОЕКТ':labels[type]+' / #'+r.id));
     const heading=e('h2','',r.name);heading.id='card-title';root.append(heading);
     if(type==='people' && r.placements.length>1){

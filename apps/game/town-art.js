@@ -69,12 +69,15 @@ const TownArt = (() => {
     img.src=src('portraits/'+(portraits[key]||portraits.player)+'.png');
     return img;
   }
-  function photo(key) {
-    const file=townLayers.photos?.[key];
-    if(!file?.file)return null;
+  function inscription(entry) {
+    return entry.inscription ?? townLayers.photos?.[entry.id]?.inscription ?? '';
+  }
+  function photo(entry) {
+    const file=townLayers.photos?.[entry.id];
+    if(!file?.file && !entry.data)return null;
     const img=document.createElement('img');
-    img.className='dialog-photo';img.alt=file.alt;img.src=src(file.file);
+    img.className='dialog-photo';img.alt=file?.alt||entry.name;img.src=file?.file?src(file.file):entry.data;
     return img;
   }
-  return {render,place,location,avatar,photo};
+  return {render,place,location,avatar,photo,inscription};
 })();
