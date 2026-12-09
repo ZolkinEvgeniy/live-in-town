@@ -7,7 +7,7 @@
   const preview=new URLSearchParams(location.search).get('preview');
   const storage=preview?sessionStorage:localStorage, key=preview?'town.test.'+preview:'town.player.v1';
   const read=k=>{try{return JSON.parse(storage.getItem(k));}catch{return null;}};
-  const editedProject=townStandalone && TownModel.readBrowserProject(localStorage);
+  const editedProject=townStandalone && TownModel.readBrowserProject(localStorage,townProject,ninaCheckoutUpdate);
   const project=TownModel.playable((preview && read('town.draft.'+preview)) || editedProject || townProject);
   let snapshot=read(key),game=TownEngine.create(project,snapshot?.world);
   let screen=snapshot?.screen || {kind:'world'}, prefs=snapshot?.prefs || {sound:true};

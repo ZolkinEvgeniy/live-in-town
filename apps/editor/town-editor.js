@@ -8,7 +8,7 @@
   const arts={
     home:'Дом',counter:'Стойка',table:'Столик у окна',pickup:'Почта',studio:'Фотомастерская',
     'library-counter':'Библиотека · стойка','library-reading-room':'Библиотека · читальный зал','library-shelves':'Библиотека · стеллажи',
-    ruth:'Рут',nina:'Нина',grocery:'Продуктовый магазин','nina-grocery':'Нина · магазин',
+    ruth:'Рут',nina:'Нина',grocery:'Продуктовый магазин','grocery-checkout':'Касса Лены','nina-grocery':'Нина · магазин',
     barista:'Бариста',mia:'Мия',clerk:'Сотрудник',player:'Алекс',
     none:'Фон сцены', 'town-map':'Осенняя карта',
     'mia-counter':'Мия · стойка', 'mia-table':'Мия · столик', 'mia-studio':'Мия · фотомастерская',
@@ -490,7 +490,7 @@
     }catch(err){status(err.message,true);}
   };
   async function openProject(){
-    if(townStandalone)p=M.readBrowserProject(localStorage) || structuredClone(townProject);
+    if(townStandalone)p=M.readBrowserProject(localStorage,townProject,ninaCheckoutUpdate) || structuredClone(townProject);
     else{
       const response=await fetch('../api/town');
       if(!response.ok)throw Error(await response.text());

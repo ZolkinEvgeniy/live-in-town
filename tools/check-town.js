@@ -157,7 +157,7 @@ assert.equal(queueGame.stage(topic.id),'active');assert.equal(queueGame.s.queue[
 assert.equal(queueGame.topics(2)[0].id,topic.id,'Незавершённый разговор должен иметь преимущество перед новым');
 console.log('Проверены копирование, ссылки, версии диалогов, восстановление и отложенные команды.');
 
-function checkLibrary(defer, invitation){
+function checkLibrary(defer, product){
   let game=create(project);
   const go=(...ids)=>ids.forEach(id=>assert.ok(game.move(id)));
   function talk(person,id){
@@ -193,13 +193,31 @@ function checkLibrary(defer, invitation){
   }
   go(7,8);game=create(project,game.s);talk(5,13);
   assert.equal(game.current('quests',13).id,question.id);
-  finish(13,n=>n.answers.length===2?invitation:0);
-  assert.equal(game.stage(13),'done');go(7,0,10);
-  talk(5,19);finish(19);assert.equal(game.topics(5).length,0);
+  finish(13);
+  assert.equal(game.stage(13),'active');assert.equal(game.stage(39),'done');
+  talk(5,41);finish(41);
+  assert.equal(game.allowed('quests',43),false);
+  go(7,0,10);talk(8,42);
+  const purchase=()=>game.current('quests',42);
+  assert.ok(game.advance('quests',42,purchase().answers[0].id));
+  const position=purchase().id;
+  go(0,10);game=create(project,game.s);talk(8,42);
+  assert.equal(purchase().id,position);
+  assert.ok(game.advance('quests',42,purchase().answers[0].id));
+  assert.equal(purchase().answers.length,4);
+  assert.ok(game.advance('quests',42,purchase().answers[product].id));
+  if(product)assert.ok(game.advance('quests',42,purchase().answers[0].id));
+  assert.equal(game.stage(40),'new');
+  finish(42);assert.equal(game.stage(40),'done');
+  go(0,10);assert.equal(game.topics(8).length,0);
+  assert.equal(game.stage(13),'active');
+  go(0,7,8);talk(5,43);finish(43);
+  assert.equal(game.stage(13),'done');
+  assert.equal(game.topics(5).length,0);
   assert.deepEqual(game.s.journal.map(j=>j.id),[13]);
 }
-checkLibrary(false,0);checkLibrary(true,1);
-console.log('Проверены обе концовки «Яблоки для Нины», ошибки рецепта и одноразовая встреча «Корица».');
+for(let product=0;product<4;product++)checkLibrary(product%2===1,product);
+console.log('Проверены рецепт Нины, четыре варианта покупки у Лены, продолжение после выхода и передача корицы в библиотеке.');
 
 const navigation=create(project);
 navigation.s.quests[13]={stage:'done'};

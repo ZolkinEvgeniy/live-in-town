@@ -48,6 +48,7 @@ const icons = Object.fromEntries(fs.readdirSync(iconDir).filter(file=>file.endsW
   path.basename(file,'.svg'), fs.readFileSync(path.join(iconDir,file),'utf8')
 ]));
 const assetsBundle = () => 'const townLayers = '+JSON.stringify(layers)+';\nconst townIcons = '+JSON.stringify(icons)+';\n';
-const townBundle = (standalone=false) => 'const townStandalone = '+standalone+';\nconst townProject = '+JSON.stringify(readTown())+';\n';
+const ninaUpdate = require('../content/updates/nina-checkout.json');
+const townBundle = (standalone=false) => 'const townStandalone = '+standalone+';\nconst townProject = '+JSON.stringify(readTown())+';\nconst ninaCheckoutUpdate = '+JSON.stringify(ninaUpdate)+';\n';
 module.exports = {root,read,revision,validate,bundle,town,townFile,readTown,townBundle,artDir,images,assetsBundle};
 

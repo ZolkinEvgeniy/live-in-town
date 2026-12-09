@@ -10,13 +10,13 @@
     "doors": 18,
     "addresses": 9,
     "devices": 3,
-    "people": 8,
-    "quests": 39,
+    "people": 9,
+    "quests": 44,
     "sms": 5,
     "mail": 2,
-    "commands": 44,
-    "nodes": 132,
-    "answers": 55,
+    "commands": 49,
+    "nodes": 147,
+    "answers": 65,
     "codes": 3
   },
   "groups": [
@@ -129,8 +129,16 @@
         "h": 16
       },
       "when": {
-        "quest": 13,
-        "stage": "done"
+        "any": [
+          {
+            "quest": 39,
+            "stage": "done"
+          },
+          {
+            "quest": 13,
+            "stage": "done"
+          }
+        ]
       }
     },
     {
@@ -560,8 +568,8 @@
     },
     {
       "id": 10,
-      "name": "Продуктовый магазин",
-      "art": "grocery",
+      "name": "Продуктовый магазин · касса Лены",
+      "art": "grocery-checkout",
       "doors": [],
       "props": [],
       "exit": true
@@ -851,22 +859,34 @@
           "when": {
             "all": []
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Лена",
+      "avatar": "lena",
+      "idle": {
+        "en": "Hi! Can I help you?",
+        "ru": "Здравствуйте! Чем могу помочь?",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
         {
           "scene": 10,
-          "image": "nina-grocery",
+          "image": "none",
           "area": {
-            "x": 29,
-            "y": 14,
-            "w": 45,
-            "h": 86
+            "x": 34,
+            "y": 8,
+            "w": 38,
+            "h": 73
           },
           "scale": 1,
           "layer": 2,
-          "priority": 4,
+          "priority": 0,
           "when": {
-            "quest": 13,
-            "stage": "done"
+            "all": []
           }
         }
       ]
@@ -1283,8 +1303,8 @@
             "id": 50,
             "speaker": 5,
             "phrase": {
-              "en": "I come here when I want some quiet. How do you like the library?",
-              "ru": "Я прихожу сюда, когда хочется тишины. Как тебе библиотека?",
+              "en": "I work on my project here. I like how quiet it is. How do you like the library?",
+              "ru": "Я здесь работаю над проектом. Мне нравится, что тут тихо. Как тебе библиотека?",
               "hint": "",
               "say": ""
             },
@@ -1381,8 +1401,8 @@
             "id": 54,
             "speaker": 5,
             "phrase": {
-              "en": "I work in the school office.",
-              "ru": "Я работаю в школьной канцелярии.",
+              "en": "I study history. I’m here for a university project.",
+              "ru": "Я учусь на историческом факультете. Приехала сюда на практику.",
               "hint": "",
               "say": ""
             },
@@ -1391,8 +1411,8 @@
               {
                 "id": 24,
                 "phrase": {
-                  "en": "What do you do there?",
-                  "ru": "Что ты там делаешь?",
+                  "en": "What’s your project about?",
+                  "ru": "О чём твой проект?",
                   "hint": "",
                   "say": ""
                 },
@@ -1406,8 +1426,8 @@
               {
                 "id": 25,
                 "phrase": {
-                  "en": "Do you like working there?",
-                  "ru": "Тебе нравится там работать?",
+                  "en": "Do you like it?",
+                  "ru": "Тебе нравится этим заниматься?",
                   "hint": "",
                   "say": ""
                 },
@@ -1421,8 +1441,8 @@
               {
                 "id": 26,
                 "phrase": {
-                  "en": "Do you work with the teachers?",
-                  "ru": "Ты работаешь с учителями?",
+                  "en": "What do you do at the library?",
+                  "ru": "Чем ты занимаешься в библиотеке?",
                   "hint": "",
                   "say": ""
                 },
@@ -1440,8 +1460,8 @@
             "id": 55,
             "speaker": 5,
             "phrase": {
-              "en": "I answer calls and help parents. It gets busy when school starts.",
-              "ru": "Отвечаю на звонки и помогаю родителям. Когда начинаются уроки, дел много.",
+              "en": "It’s about this town. I want to know where people went after work years ago.",
+              "ru": "Об этом городе. Я хочу узнать, куда люди ходили после работы много лет назад.",
               "hint": "",
               "say": ""
             },
@@ -1453,8 +1473,8 @@
             "id": 56,
             "speaker": 5,
             "phrase": {
-              "en": "Yes, I do. I like talking to people. But the school can get noisy.",
-              "ru": "Да, нравится. Мне нравится общаться с людьми. Но в школе бывает шумно.",
+              "en": "Yes. I like talking to people. They tell me great stories.",
+              "ru": "Да. Мне нравится разговаривать с людьми. Они рассказывают замечательные истории.",
               "hint": "",
               "say": ""
             },
@@ -1466,8 +1486,8 @@
             "id": 57,
             "speaker": 5,
             "phrase": {
-              "en": "Yes, I do. When they need something, they come to the office.",
-              "ru": "Да. Когда им что-то нужно, они приходят в канцелярию.",
+              "en": "I look at old photos and read about the town.",
+              "ru": "Я смотрю старые фотографии и читаю о городе.",
               "hint": "",
               "say": ""
             },
@@ -1657,90 +1677,37 @@
       "participants": [],
       "priority": 10,
       "hidden": false,
-      "journal": "Найти для Нины рецепт яблочного десерта, который можно приготовить на плите, и показать ей рецепт в читальном зале",
+      "journal": "Помочь Нине с яблочным десертом. Сначала найти рецепт для плиты и показать его Нине в читальном зале.",
       "dialog": {
-        "version": 2,
+        "version": 3,
         "onExit": "resume",
         "start": 86,
         "nodes": [
           {
-            "id": 74,
-            "speaker": 5,
-            "phrase": {
-              "en": "See you there!",
-              "ru": "До встречи!",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "answers": [],
-            "commands": [
-              {
-                "id": 24,
-                "type": "finish",
-                "target": 13
-              }
-            ]
-          },
-          {
-            "id": 75,
-            "speaker": 5,
-            "phrase": {
-              "en": "Okay. Thanks again!",
-              "ru": "Хорошо. Ещё раз спасибо!",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "answers": [],
-            "commands": [
-              {
-                "id": 25,
-                "type": "finish",
-                "target": 13
-              }
-            ]
-          },
-          {
             "id": 76,
             "speaker": 5,
             "phrase": {
-              "en": "I have apples, but I don’t have any cinnamon. I’m going to the grocery store. Want to come?",
-              "ru": "Яблоки у меня есть, а корицы нет. Я пойду в продуктовый. Хочешь со мной?",
+              "en": "Oh, cinnamon. I don’t have any at home. Could you get some from the grocery store and bring it back here?",
+              "ru": "Ой, корица. У меня дома её нет. Можешь взять немного в продуктовом и принести сюда?",
               "hint": "",
               "say": ""
             },
             "to": 0,
             "answers": [
               {
-                "id": 30,
+                "id": 55,
                 "phrase": {
-                  "en": "Sure. I’ll meet you there.",
-                  "ru": "Конечно. Встретимся там.",
+                  "en": "Sure. What kind do you need?",
+                  "ru": "Конечно. Какая тебе нужна?",
                   "hint": "",
                   "say": ""
                 },
-                "to": 74,
-                "commands": [],
+                "to": 132,
                 "when": {
                   "all": []
                 },
-                "fallback": false
-              },
-              {
-                "id": 31,
-                "phrase": {
-                  "en": "Maybe later.",
-                  "ru": "Может, позже.",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 75,
-                "commands": [],
-                "when": {
-                  "all": []
-                },
-                "fallback": false
+                "fallback": false,
+                "commands": []
               }
             ],
             "commands": []
@@ -1749,8 +1716,8 @@
             "id": 77,
             "speaker": 5,
             "phrase": {
-              "en": "I’m glad you came back. It’s nice to talk to someone who isn’t asking where the school office is.",
-              "ru": "Хорошо, что ты вернулся. Приятно поговорить с кем-то, кто не спрашивает, где школьная канцелярия.",
+              "en": "I’m glad you came back. I spent all morning looking at old photos. It’s nice to talk about pie for a change.",
+              "ru": "Хорошо, что ты вернулся. Я всё утро смотрела старые фотографии. Приятно для разнообразия поговорить о пироге.",
               "hint": "",
               "say": ""
             },
@@ -1972,12 +1939,52 @@
             "to": 82,
             "answers": [],
             "commands": []
+          },
+          {
+            "id": 132,
+            "speaker": 5,
+            "phrase": {
+              "en": "Ground cinnamon, please. A small packet is enough. Here’s some money. I’ll be here.",
+              "ru": "Молотая корица. Хватит маленького пакетика. Вот деньги. Я буду здесь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 133,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 133,
+            "speaker": 0,
+            "phrase": {
+              "en": "I’ll be back.",
+              "ru": "Я вернусь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 44,
+                "type": "finish",
+                "target": 39
+              }
+            ],
+            "answers": []
           }
         ]
       },
       "dialogWhen": {
-        "quest": 14,
-        "stage": "done"
+        "all": [
+          {
+            "quest": 14,
+            "stage": "done"
+          },
+          {
+            "quest": 39,
+            "stage": "new"
+          }
+        ]
       }
     },
     {
@@ -2287,162 +2294,6 @@
               "say": ""
             },
             "to": 0,
-            "answers": [],
-            "commands": []
-          }
-        ]
-      }
-    },
-    {
-      "id": 19,
-      "name": "Корица",
-      "group": 3,
-      "mode": "click",
-      "scene": 10,
-      "person": 5,
-      "when": {
-        "quest": 13,
-        "stage": "done"
-      },
-      "pause": {
-        "any": []
-      },
-      "participants": [],
-      "priority": 2,
-      "hidden": false,
-      "journal": "",
-      "dialog": {
-        "version": 1,
-        "onExit": "resume",
-        "start": 89,
-        "nodes": [
-          {
-            "id": 87,
-            "speaker": 5,
-            "phrase": {
-              "en": "See you, Alex.",
-              "ru": "До встречи, Алекс.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "answers": [],
-            "commands": [
-              {
-                "id": 26,
-                "type": "finish",
-                "target": 19
-              }
-            ]
-          },
-          {
-            "id": 88,
-            "speaker": 0,
-            "phrase": {
-              "en": "See you around, Nina.",
-              "ru": "До встречи, Нина.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 87,
-            "answers": [],
-            "commands": []
-          },
-          {
-            "id": 89,
-            "speaker": 5,
-            "phrase": {
-              "en": "Hi, Alex! I found the cinnamon. There’s enough here for a lot of apple desserts.",
-              "ru": "Привет, Алекс! Я нашла корицу. Тут хватит на много яблочных десертов.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 0,
-            "answers": [
-              {
-                "id": 38,
-                "phrase": {
-                  "en": "Are you making it for your neighbor, too?",
-                  "ru": "Соседку тоже угостишь?",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 90,
-                "commands": [],
-                "when": {
-                  "all": []
-                },
-                "fallback": false
-              },
-              {
-                "id": 39,
-                "phrase": {
-                  "en": "Tell me how it turns out.",
-                  "ru": "Расскажи потом, как получится.",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 91,
-                "commands": [],
-                "when": {
-                  "all": []
-                },
-                "fallback": false
-              },
-              {
-                "id": 40,
-                "phrase": {
-                  "en": "I’m glad I met you, Nina.",
-                  "ru": "Рад, что познакомился с тобой, Нина.",
-                  "hint": "",
-                  "say": ""
-                },
-                "to": 92,
-                "commands": [],
-                "when": {
-                  "all": []
-                },
-                "fallback": false
-              }
-            ],
-            "commands": []
-          },
-          {
-            "id": 90,
-            "speaker": 5,
-            "phrase": {
-              "en": "Yes. She gave me the apples, so she gets the first bowl.",
-              "ru": "Да. Она дала мне яблоки, так что первая порция ей.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 88,
-            "answers": [],
-            "commands": []
-          },
-          {
-            "id": 91,
-            "speaker": 5,
-            "phrase": {
-              "en": "I will. If it’s good, I’ll write the recipe on a card for you.",
-              "ru": "Расскажу. Если получится вкусно, запишу тебе рецепт на карточке.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 88,
-            "answers": [],
-            "commands": []
-          },
-          {
-            "id": 92,
-            "speaker": 5,
-            "phrase": {
-              "en": "Me too. I’m glad you picked that seat in the library.",
-              "ru": "Я тоже. Хорошо, что ты выбрал то место в библиотеке.",
-              "hint": "",
-              "say": ""
-            },
-            "to": 88,
             "answers": [],
             "commands": []
           }
@@ -3042,6 +2893,474 @@
                 "id": 43,
                 "type": "finish",
                 "target": 38
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 39,
+      "name": "Нина попросила корицу",
+      "group": 3,
+      "mode": "fact",
+      "scene": 0,
+      "person": 0,
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 5,
+      "participants": [],
+      "journal": "",
+      "hidden": true
+    },
+    {
+      "id": 40,
+      "name": "Корица у Алекса",
+      "group": 3,
+      "mode": "fact",
+      "scene": 0,
+      "person": 0,
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 5,
+      "participants": [],
+      "journal": "",
+      "hidden": true
+    },
+    {
+      "id": 41,
+      "name": "Уточнить, какую корицу купить",
+      "group": 3,
+      "mode": "click",
+      "scene": 8,
+      "person": 5,
+      "when": {
+        "all": [
+          {
+            "quest": 39,
+            "stage": "done"
+          },
+          {
+            "quest": 40,
+            "stage": "new"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 5,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 134,
+        "nodes": [
+          {
+            "id": 134,
+            "speaker": 0,
+            "phrase": {
+              "en": "What kind of cinnamon do you need?",
+              "ru": "Какая корица тебе нужна?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 135,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 135,
+            "speaker": 5,
+            "phrase": {
+              "en": "Ground cinnamon, please. A small packet is enough.",
+              "ru": "Молотая корица. Хватит маленького пакетика.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 42,
+      "name": "Купить корицу у Лены",
+      "group": 3,
+      "mode": "click",
+      "scene": 10,
+      "person": 8,
+      "when": {
+        "all": [
+          {
+            "quest": 39,
+            "stage": "done"
+          },
+          {
+            "quest": 40,
+            "stage": "new"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 5,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "onExit": "resume",
+        "start": 136,
+        "nodes": [
+          {
+            "id": 136,
+            "speaker": 8,
+            "phrase": {
+              "en": "Hi! Can I help you?",
+              "ru": "Здравствуйте! Чем могу помочь?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 56,
+                "phrase": {
+                  "en": "Hi. Do you have any cinnamon?",
+                  "ru": "Здравствуйте. У вас есть корица?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 137,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 137,
+            "speaker": 8,
+            "phrase": {
+              "en": "Yes. Ground cinnamon or cinnamon sticks?",
+              "ru": "Да. Молотая или в палочках?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 57,
+                "phrase": {
+                  "en": "Ground cinnamon, please. A small packet.",
+                  "ru": "Молотую, пожалуйста. Маленький пакетик.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 138,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 138,
+            "speaker": 8,
+            "phrase": {
+              "en": "We have small packets. Anything else?",
+              "ru": "Есть маленькие пакетики. Что-нибудь ещё?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 58,
+                "phrase": {
+                  "en": "No, just the cinnamon, please.",
+                  "ru": "Нет, только корицу, пожалуйста.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 139,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 60,
+                "phrase": {
+                  "en": "Are those green apples sweet?",
+                  "ru": "Те зелёные яблоки сладкие?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 140,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 62,
+                "phrase": {
+                  "en": "Do you sell honey?",
+                  "ru": "У вас есть мёд?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 141,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 64,
+                "phrase": {
+                  "en": "What tea goes well with apple desserts?",
+                  "ru": "Какой чай хорошо подходит к яблочным десертам?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 142,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 140,
+            "speaker": 8,
+            "phrase": {
+              "en": "They’re a little sour. These red ones are sweeter.",
+              "ru": "Они чуть кисловатые. Вот эти красные слаще.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 59,
+                "phrase": {
+                  "en": "I’ll just take the cinnamon, thanks.",
+                  "ru": "Я возьму только корицу, спасибо.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 139,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 141,
+            "speaker": 8,
+            "phrase": {
+              "en": "Yes, it’s on the shelf next to the jam.",
+              "ru": "Да, он на полке рядом с вареньем.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 61,
+                "phrase": {
+                  "en": "I’ll just take the cinnamon, thanks.",
+                  "ru": "Я возьму только корицу, спасибо.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 139,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 142,
+            "speaker": 8,
+            "phrase": {
+              "en": "I like black tea with warm apples. A little lemon is nice, too.",
+              "ru": "Я люблю чёрный чай с тёплыми яблоками. Можно и немного лимона.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 63,
+                "phrase": {
+                  "en": "I’ll just take the cinnamon, thanks.",
+                  "ru": "Я возьму только корицу, спасибо.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 139,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 139,
+            "speaker": 8,
+            "phrase": {
+              "en": "Here you go. Have a nice day!",
+              "ru": "Вот, пожалуйста. Хорошего дня!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 45,
+                "type": "finish",
+                "target": 40
+              },
+              {
+                "id": 46,
+                "type": "finish",
+                "target": 42
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 43,
+      "name": "Передать корицу Нине",
+      "group": 3,
+      "mode": "click",
+      "scene": 8,
+      "person": 5,
+      "when": {
+        "all": [
+          {
+            "quest": 40,
+            "stage": "done"
+          },
+          {
+            "quest": 13,
+            "stage": "active"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 5,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 143,
+        "nodes": [
+          {
+            "id": 143,
+            "speaker": 0,
+            "phrase": {
+              "en": "I’m back. Here’s the cinnamon.",
+              "ru": "Я вернулся. Вот корица.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 144,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 144,
+            "speaker": 5,
+            "phrase": {
+              "en": "Thank you! Now I have everything. I’ll make some for my neighbor, too.",
+              "ru": "Спасибо! Теперь у меня всё есть. Приготовлю немного и для соседки.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 145,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 145,
+            "speaker": 0,
+            "phrase": {
+              "en": "Tell me how it turns out.",
+              "ru": "Расскажи потом, как получится.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 146,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 146,
+            "speaker": 5,
+            "phrase": {
+              "en": "I will. See you, Alex!",
+              "ru": "Расскажу. До встречи, Алекс!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 47,
+                "type": "finish",
+                "target": 13
+              },
+              {
+                "id": 48,
+                "type": "finish",
+                "target": 43
               }
             ],
             "answers": []

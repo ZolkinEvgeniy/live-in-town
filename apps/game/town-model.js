@@ -6,7 +6,7 @@ const TownModel = (() => {
   const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
   const art = {
     scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo','workshop',
-      'river-trail','grocery-loading','workshop-plan'],
+      'river-trail','grocery-loading','workshop-plan','grocery-checkout'],
     portrait:['barista','mia','clerk','player','ruth','nina','sophie','lena'],
     person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop','sophie-gazebo','lena-grocery'],
     prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera','workshop-foreground',
@@ -25,12 +25,37 @@ const TownModel = (() => {
   const empty = () => ({all:[]});
   const phrase = () => ({en:'Hello!',ru:'Привет!',hint:'',say:''});
   const area = () => ({x:35,y:35,w:20,h:30});
-  const browserProjectKey = 'town.project.v2';
-  function readBrowserProject(storage) {
-    try {
-      const raw=storage.getItem(browserProjectKey);
-      return raw ? validate(JSON.parse(raw)) : null;
-    } catch {
+  const browserProjectKey = 'town.project.v3';
+  function readBrowserProject(storage,bundled,changes){
+    try{
+      const latest=storage.getItem(browserProjectKey);
+      if(latest)return validate(JSON.parse(latest));
+      const raw=storage.getItem('town.project.v2');
+      if(!raw)return null;
+      const saved=validate(JSON.parse(raw));
+      // Only update drafts containing the retired meeting with Nina in the shop.
+      const oldMeeting=byId(saved.quests,19);
+      if(oldMeeting?.person!==5 || oldMeeting.scene!==10 || byId(bundled.scenes,10)?.art!=='grocery-checkout')return saved;
+      const child=(parent,key)=>typeof key==='number'?parent?.find(item=>item.id===key):parent?.[key];
+      for(const {path,before} of changes){
+        const key=path.at(-1),parents=path.slice(0,-1);
+        const parent=parents.reduce(child,saved);
+        if(!parent)continue;
+        const previous=child(parent,key);
+        if(JSON.stringify(previous)!==JSON.stringify(before))continue;
+        const value=path.reduce(child,bundled);
+        if(Array.isArray(parent)){
+          if(value!==undefined)parent.push(structuredClone(value));
+          else if(previous)parent.splice(parent.indexOf(previous),1);
+        }else if(value===undefined)delete parent[key];
+        else parent[key]=structuredClone(value);
+      }
+      const nina=byId(saved.people,5);
+      nina.placements=nina.placements.filter(place=>place.scene!==10);
+      for(const [type,next] of Object.entries(bundled.next))saved.next[type]=Math.max(saved.next[type]||1,next);
+      return validate(saved);
+    }catch{
+      // An incompatible draft stays in storage. Open the packaged scenario.
       return null;
     }
   }

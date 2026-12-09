@@ -191,6 +191,7 @@
         "sophie": {"file": "workshop/sophie.png", "x": 0, "y": 0, "width": 972, "height": 706}
       }
     },
+    "grocery-checkout": {"background":"grocery-checkout/background.png","width":1080,"height":810,"layers":{}},
     "grocery": {
       "background": "grocery/background.png",
       "width": 972,
