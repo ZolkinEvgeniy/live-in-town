@@ -13,7 +13,7 @@
   let screen=snapshot?.screen || {kind:'world'}, prefs=snapshot?.prefs || {sound:true};
   const exerciseAt=id=>find(project.scenes,id)?.exercise;
   function restored(view){
-    if(view.kind==='exercise' && exerciseAt(game.s.scene)?.onExit!=='resume')return {kind:'world'};
+    if(view.kind==='exercise' && !game.s.exercises?.[game.s.scene]?.bookmarked && exerciseAt(game.s.scene)?.onExit!=='resume')return {kind:'world'};
     if(view.kind==='dialog' && !game.current(view.type,view.id))return {kind:'world'};
     return view;
   }
@@ -339,8 +339,68 @@
       row.append(el('small','',status),el('p','',j.text));body.append(row);
     }
   };
+  function bookmark(view){
+    const attempt=view?.kind==='dialog'?game.s.positions[view.type+'/'+view.id]:
+      view?.kind==='exercise'?game.s.exercises?.[game.s.scene]:null;
+    if(attempt)attempt.bookmarked=true;
+  }
+  $('stories').onclick=()=>{
+    const body=modal('Сюжеты'),entries=game.storyEntries();
+    for(const group of project.groups){
+      const options=entries.filter(entry=>entry.group===group.id);
+      const section=el('section','menu');
+      section.append(el('h3','',group.name));
+      if(!options.length)section.append(el('p','muted','Сейчас нет доступных действий.'));
+      for(const entry of options){
+        const location=find(project.scenes,entry.scene)?.name;
+        const place=entry.type==='sms'?'Телефон':location;
+        const b=button('',()=>{
+          bookmark(screen);bookmark(underPhone);
+          if(!game.enterStory(entry.type,entry.id))return;
+          underPhone=null;$('modal').close();
+          if(entry.type==='exercise')show('exercise');
+          else if(entry.type==='mail')show('letter',{id:entry.id});
+          else show('dialog',{type:entry.type,id:entry.id});
+        });
+        b.append(el('span','',entry.label),el('small','meta',[entry.resume?'Продолжить':'',place].filter(Boolean).join(' · ')));
+        section.append(b);
+      }
+      body.append(section);
+    }
+  };
+  function sceneLauncher(){
+    const body=modal('Запустить со сцены');
+    function selector(label,options){
+      const field=el('label','',label+' '),select=el('select');
+      for(const [value,name] of options){
+        const option=el('option','',name);option.value=value;select.append(option);
+      }
+      field.append(select);body.append(field);return select;
+    }
+    const destination=selector('Сцена',project.scenes.map(scene=>[scene.id,scene.name]));
+    destination.value=game.s.scene || project.scenes[0].id;
+    const histories=project.testHistories || [];
+    const history=selector('Предыстория',[['current','Текущий прогресс'],['new','Начало игры'],
+      ...histories.map(h=>[h.id,h.name])]);
+    body.append(button('Запустить в тестовом сохранении',()=>{
+      const preset=histories.find(h=>h.id===history.value);
+      const test=TownEngine.createSceneTest(project,Number(destination.value),history.value==='current'?game.s:undefined,preset);
+      if(preview){
+        game=test;underPhone=null;$('modal').close();show('world');return;
+      }
+      const token='scene-launch';
+      try{
+        sessionStorage.setItem('town.test.'+token,JSON.stringify({world:test.s,prefs,screen:{kind:'world'}}));
+      }catch{body.append(el('p','','Тестовое хранилище браузера недоступно.'));return;}
+      const url=new URL(location.href);url.searchParams.set('preview',token);location.assign(url);
+    },'primary'));
+  }
   $('settings').onclick=()=>{
     const body=modal('Настройки');
+    body.append(button('Запустить со сцены',sceneLauncher));
+    if(preview==='scene-launch')body.append(button('Вернуться в игру',()=>{
+      const url=new URL(location.href);url.searchParams.delete('preview');location.assign(url);
+    }));
     for(const [k,label] of [['sound','Английская озвучка']]){
       const l=el('label'),c=el('input');c.type='checkbox';c.checked=prefs[k];c.onchange=()=>{prefs[k]=c.checked;silence();render();};
       l.append(c,' '+label);body.append(l);
@@ -353,6 +413,7 @@
     (c.quest?find(project.quests,c.quest)?.name:c.sms?find(project.sms,c.sms)?.name:c.flag?find(project.flags,c.flag)?.name:find(project.scenes,c.scene)?.name)+' '+(c.stage||'');
   function inspect(){
     const root=$('inspector');root.hidden=false;root.replaceChildren(el('h3','','Условия предпросмотра'));
+    root.append(button('Запустить со сцены',sceneLauncher));
     const select=el('select');select.setAttribute('aria-label','Тестовое условие');
     const changes=[];
     for(const [type,rows] of [['quests',project.quests],['sms',project.sms],['flags',project.flags]])for(const r of rows){

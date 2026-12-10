@@ -278,3 +278,29 @@ for(const a of [54,56,58])for(const b of [54,56,58].filter(id=>id!==a)){
   for(const choice of [0,1])checkSophie([a,b,c],choice);
 }
 console.log('Проверены шесть порядков обхода, обе ветки разговоров, журнал, фотографии и финал Софи.');
+
+{
+  let game=create(project);
+  assert.equal(game.enterStory('quests',52),false);
+  assert.ok(game.enterStory('quests',12));
+  assert.ok(game.advance('quests',12,game.answers(game.current('quests',12))[0]?.id));
+  const position=copy(game.s.positions['quests/12']);
+  assert.ok(game.enterStory('mail',1));
+  assert.ok(game.readMail(1,true));
+  assert.ok(game.enterStory('quests',1));
+  game=create(project,game.s);
+  assert.ok(game.enterStory('quests',12));
+  assert.deepEqual(game.s.positions['quests/12'],position);
+  assert.ok(game.s.mail[1].accepted);
+
+  const {createSceneTest}=require('../apps/game/town-engine');
+  const original=copy(game.s);
+  const sandbox=createSceneTest(project,5,game.s);
+  assert.ok(sandbox.advance('quests',1,sandbox.answers(sandbox.current('quests',1))[0]?.id));
+  assert.deepEqual(game.s,original);
+  for(const [id,scene,quest] of [['parcel-returned',4,35],['recipe-requested',8,16],['mia-photo',11,52]]){
+    const test=createSceneTest(project,scene,null,project.testHistories.find(h=>h.id===id));
+    assert.ok(test.begin('quests',quest),id);
+  }
+  console.log('Проверены выбор сюжета, возврат к реплике после загрузки и изолированные тестовые предыстории.');
+}
