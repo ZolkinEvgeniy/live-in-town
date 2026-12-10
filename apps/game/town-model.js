@@ -6,8 +6,8 @@ const TownModel = (() => {
   const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
   const art = {
     scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo','workshop',
-      'grocery-checkout'],
-    portrait:['barista','mia','clerk','player','ruth','nina','lena'],
+      'grocery-checkout','police-station'],
+    portrait:['barista','mia','clerk','player','ruth','nina','lena','sophie','officer'],
     person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop','sophie-gazebo'],
     prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera','workshop-foreground',
       'gazebo-parking-plan'],
@@ -17,7 +17,11 @@ const TownModel = (() => {
   };
   const defaultAlbum = [
     {id:'old-gazebo',name:'Старый снимок беседки'},
-    {id:'alex-gazebo',name:'Фотография Алекса'}
+    {id:'alex-gazebo',name:'Фотография Алекса'},
+    {id:'sophie-notice',name:'Объявление о парковке'},
+    {id:'sophie-path',name:'Вход на тропу'},
+    {id:'sophie-draft',name:'Первый набросок Софи'},
+    {id:'sophie-final',name:'Исправленное предложение Софи'}
   ];
   const album = project => project.album ?? defaultAlbum;
   const photos = line => line.photos ?? (line.photo && line.photo!=='none'?[line.photo]:[]);

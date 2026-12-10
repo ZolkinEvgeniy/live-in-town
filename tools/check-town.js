@@ -82,9 +82,9 @@ function checkMia(defer){
   assert.equal(game.current('quests',38).photo,'alex-gazebo');
   next(38);next(38);assert.equal(game.current('quests',38).phrase.en,'Your first photo in town.');
   finish(38);reload();
-  assert.ok(game.test(project.ending.when));
+  assert.equal(game.test(project.ending.when),false);
   assert.equal(game.topics(3).length,0);
-  assert.deepEqual(game.s.journal.map(j=>j.id),[1,2,35,36,37,38]);
+  assert.deepEqual(game.s.journal.map(j=>j.id),[1,2,35,36,37,38,52]);
   assert.equal(new Set(game.s.log.map(c=>c.id)).size,game.s.log.length);
 }
 checkMia(false);checkMia(true);
@@ -223,7 +223,7 @@ const navigation=create(project);
 navigation.s.quests[13]={stage:'done'};
 navigation.settle();
 assert.ok(navigation.move(0));
-for(const address of project.addresses){
+for(const address of project.addresses.filter(a=>navigation.s.addresses[a.id])){
   assert.ok(navigation.move(address.entry),address.name);
   if(address.entry===11)assert.equal(navigation.move(14),false);
   assert.ok(navigation.move(0),address.name);
@@ -234,4 +234,47 @@ formerTrail.journal.push({id:20,text:'Тропа к реке'});
 const returned=create(project,formerTrail);
 assert.equal(returned.s.scene,11);
 assert.equal(returned.s.journal.some(entry=>entry.id===20),false);
-console.log('Проверены восемь адресов карты, выходы и восстановление из удалённой сцены.');
+console.log('Проверены доступные адреса карты, выходы и восстановление из удалённой сцены.');
+
+
+function checkSophie(order,choice){
+  let game=create(project);
+  const visit=id=>{assert.ok(game.move(0));assert.ok(game.move(id));};
+  const talk=(who,id,answer=0)=>{
+    assert.equal(game.topics(who)[0]?.id,id);
+    assert.ok(game.begin('quests',id));
+    const photos=[];
+    for(let node,count=0;(node=game.current('quests',id));count++){
+      assert.ok(count<20);
+      photos.push(...model.photos(node));
+      assert.ok(game.advance('quests',id,game.answers(node)[answer]?.id||0));
+    }
+    return photos;
+  };
+  visit(11);assert.equal(game.placement(row('people',10)),undefined);
+  game.s.quests[38]={stage:'done'};game.settle();
+  assert.deepEqual([...new Set(talk(10,52,1))],['sophie-notice','sophie-path','sophie-draft']);
+  assert.equal(game.s.addresses[9],undefined);
+  visit(11);talk(10,52);
+  for(const [index,id] of order.entries()){
+    assert.equal(game.allowed('quests',53),false);
+    const reminder=game.topics(10)[0];
+    for(const resident of [54,56,58]){
+      const name=row('people',row('quests',resident).person).name.toLowerCase();
+      assert.equal(reminder.name.toLowerCase().includes(name),order.slice(index).includes(resident));
+    }
+    const q=row('quests',id);visit(q.scene);
+    assert.deepEqual(talk(q.person,id,choice),['sophie-draft']);
+    assert.equal(game.s.journal.filter(j=>j.id===id+1).length,1);
+    game=create(project,copy(game.s));
+    assert.equal(game.begin('quests',id),false);
+    visit(11);
+  }
+  assert.deepEqual(talk(10,53),['sophie-final']);
+  assert.ok(game.test(project.ending.when));
+}
+for(const a of [54,56,58])for(const b of [54,56,58].filter(id=>id!==a)){
+  const c=[54,56,58].find(id=>id!==a && id!==b);
+  for(const choice of [0,1])checkSophie([a,b,c],choice);
+}
+console.log('Проверены шесть порядков обхода, обе ветки разговоров, журнал, фотографии и финал Софи.');

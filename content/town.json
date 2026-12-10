@@ -4,19 +4,19 @@
   "hero": "Алекс",
   "mapArt": "town-map",
   "next": {
-    "groups": 6,
-    "flags": 4,
-    "scenes": 21,
+    "groups": 7,
+    "flags": 5,
+    "scenes": 22,
     "doors": 24,
-    "addresses": 9,
+    "addresses": 10,
     "devices": 3,
-    "people": 10,
-    "quests": 52,
+    "people": 12,
+    "quests": 67,
     "sms": 5,
     "mail": 2,
-    "commands": 55,
-    "nodes": 159,
-    "answers": 65,
+    "commands": 68,
+    "nodes": 205,
+    "answers": 73,
     "codes": 3
   },
   "groups": [
@@ -31,6 +31,10 @@
     {
       "id": 3,
       "name": "Яблоки для Нины"
+    },
+    {
+      "id": 6,
+      "name": "Тропа к реке"
     }
   ],
   "flags": [
@@ -45,6 +49,10 @@
     {
       "id": 3,
       "name": "Отложил просьбу Нины"
+    },
+    {
+      "id": 4,
+      "name": "Софи уже показала набросок"
     }
   ],
   "addresses": [
@@ -137,6 +145,10 @@
           {
             "quest": 13,
             "stage": "done"
+          },
+          {
+            "quest": 53,
+            "stage": "accepted"
           }
         ]
       }
@@ -167,6 +179,21 @@
         "y": 68,
         "w": 30,
         "h": 13
+      }
+    },
+    {
+      "id": 9,
+      "name": "Полицейский участок",
+      "entry": 21,
+      "area": {
+        "x": 59,
+        "y": 15,
+        "w": 34,
+        "h": 15
+      },
+      "when": {
+        "quest": 53,
+        "stage": "accepted"
       }
     }
   ],
@@ -608,6 +635,30 @@
             125,
             126
           ]
+        },
+        {
+          "image": "gazebo-parking-plan",
+          "layer": 1,
+          "when": {
+            "all": [
+              {
+                "quest": 38,
+                "stage": "done"
+              },
+              {
+                "any": [
+                  {
+                    "quest": 53,
+                    "stage": "new"
+                  },
+                  {
+                    "quest": 53,
+                    "stage": "active"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -626,6 +677,14 @@
           }
         }
       ]
+    },
+    {
+      "id": 21,
+      "name": "Полицейский участок",
+      "art": "police-station",
+      "doors": [],
+      "exit": true,
+      "props": []
     }
   ],
   "devices": [
@@ -885,6 +944,81 @@
           "scale": 1,
           "layer": 2,
           "priority": 0,
+          "when": {
+            "all": []
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Софи",
+      "avatar": "sophie",
+      "idle": {
+        "en": "Hi, Alex!",
+        "ru": "Привет, Алекс!",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
+        {
+          "scene": 11,
+          "image": "sophie-gazebo",
+          "area": {
+            "x": 31,
+            "y": 20,
+            "w": 34,
+            "h": 79
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 1,
+          "when": {
+            "all": [
+              {
+                "quest": 38,
+                "stage": "done"
+              },
+              {
+                "any": [
+                  {
+                    "quest": 53,
+                    "stage": "new"
+                  },
+                  {
+                    "quest": 53,
+                    "stage": "active"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Полицейский",
+      "avatar": "officer",
+      "idle": {
+        "en": "Hello. How can I help?",
+        "ru": "Здравствуйте. Чем могу помочь?",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
+        {
+          "scene": 21,
+          "image": "none",
+          "area": {
+            "x": 45,
+            "y": 22,
+            "w": 24,
+            "h": 42
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 1,
           "when": {
             "all": []
           }
@@ -3367,6 +3501,1379 @@
           }
         ]
       }
+    },
+    {
+      "id": 52,
+      "name": "Предложение Софи",
+      "group": 6,
+      "mode": "auto",
+      "scene": 11,
+      "person": 10,
+      "when": {
+        "quest": 38,
+        "stage": "done"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "Заглянуть в беседку у реки после встречи с Мией.",
+      "hidden": false,
+      "dialog": {
+        "version": 1,
+        "start": 159,
+        "nodes": [
+          {
+            "id": 159,
+            "speaker": 10,
+            "phrase": {
+              "en": "Could you hold this corner for me?",
+              "ru": "Придержишь угол листа?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 160,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 160,
+            "speaker": 0,
+            "phrase": {
+              "en": "Sure. What’s this?",
+              "ru": "Конечно. Что это?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 161,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 161,
+            "speaker": 10,
+            "phrase": {
+              "en": "Thanks. I’m Sophie. See this red line? That’s the new car park.",
+              "ru": "Спасибо. Я Софи. Видишь красную линию? Здесь будет новая парковка.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 162,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "sophie-notice"
+            ]
+          },
+          {
+            "id": 162,
+            "speaker": 0,
+            "phrase": {
+              "en": "But there’s a path there.",
+              "ru": "Но там же тропа.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 163,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 163,
+            "speaker": 10,
+            "phrase": {
+              "en": "Yes. I took the next photo from this bench.",
+              "ru": "Да. Вот этот снимок я сделала со скамейки.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 164,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 164,
+            "speaker": 10,
+            "phrase": {
+              "en": "That gap between the trees? That’s how you get to the river.",
+              "ru": "Видишь просвет между деревьями? Там можно пройти к реке.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 165,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "sophie-path"
+            ]
+          },
+          {
+            "id": 165,
+            "speaker": 0,
+            "phrase": {
+              "en": "I walked past it yesterday.",
+              "ru": "Я вчера проходил мимо.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 166,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 166,
+            "speaker": 10,
+            "phrase": {
+              "en": "I used to ride through there with my dad. He still calls it our road.",
+              "ru": "Мы с папой ездили там на велосипедах. Он до сих пор зовёт её нашей дорогой.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 167,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 167,
+            "speaker": 10,
+            "phrase": {
+              "en": "I want to keep the path open and move these two spaces over here.",
+              "ru": "Я хочу оставить проход к реке и перенести вот эти два места сюда.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 168,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "sophie-draft"
+            ]
+          },
+          {
+            "id": 168,
+            "speaker": 0,
+            "phrase": {
+              "en": "What does Lena think?",
+              "ru": "А что думает Лена?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 169,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 169,
+            "speaker": 10,
+            "phrase": {
+              "en": "I haven’t asked her yet. I thought she’d be happy.",
+              "ru": "Я ещё не спрашивала. Думала, она обрадуется.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 170,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 170,
+            "speaker": 0,
+            "phrase": {
+              "en": "Let’s ask.",
+              "ru": "Давай спросим.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 171,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 171,
+            "speaker": 10,
+            "phrase": {
+              "en": "Lena at the shop, the officer at the station, and the barista at the café all use this road.",
+              "ru": "Этой дорогой пользуются Лена из магазина, полицейский из участка и бариста из кафе.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 172,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 172,
+            "speaker": 10,
+            "phrase": {
+              "en": "Can you show them this picture? Ask what works for them. And write down what they want to change.",
+              "ru": "Покажешь им этот рисунок? Спроси, что им подходит, и запиши, что они хотят изменить.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 65,
+                "phrase": {
+                  "en": "Sure. I’ll ask all three.",
+                  "ru": "Конечно. Я спрошу всех троих.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 0,
+                "commands": [
+                  {
+                    "id": 55,
+                    "type": "finish",
+                    "target": 52
+                  },
+                  {
+                    "id": 56,
+                    "type": "accept",
+                    "target": 53
+                  }
+                ],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 66,
+                "phrase": {
+                  "en": "Later. I’ll come back.",
+                  "ru": "Позже. Я вернусь.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 0,
+                "commands": [
+                  {
+                    "id": 57,
+                    "type": "flag",
+                    "target": 4
+                  }
+                ],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "photos": [
+              "sophie-draft"
+            ]
+          }
+        ],
+        "onExit": "resume",
+        "alternateStart": {
+          "when": {
+            "flag": 4
+          },
+          "node": 171
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "Тропа к реке",
+      "group": 6,
+      "mode": "accept",
+      "scene": 11,
+      "person": 10,
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "Показать набросок Лене у кассы магазина, полицейскому в участке и баристе в кафе. Вернуться к Софи в беседку.",
+      "hidden": false,
+      "dialogWhen": {
+        "all": [
+          {
+            "quest": 54,
+            "stage": "done"
+          },
+          {
+            "quest": 56,
+            "stage": "done"
+          },
+          {
+            "quest": 58,
+            "stage": "done"
+          }
+        ]
+      },
+      "dialog": {
+        "version": 1,
+        "start": 189,
+        "nodes": [
+          {
+            "id": 189,
+            "speaker": 10,
+            "phrase": {
+              "en": "Did they like it?",
+              "ru": "Им понравилось?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 190,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 190,
+            "speaker": 0,
+            "phrase": {
+              "en": "They want to keep the path. But Lena needs the back door, and the corner has to stay clear.",
+              "ru": "Они хотят сохранить тропу. Но Лене нужна задняя дверь, а поворот должен остаться свободным.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 191,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 191,
+            "speaker": 10,
+            "phrase": {
+              "en": "All right. One new space instead of two. What about the sign?",
+              "ru": "Хорошо. Одно новое место вместо двух. А что со щитом?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 192,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 192,
+            "speaker": 0,
+            "phrase": {
+              "en": "Beside the bench. Think of a pushchair.",
+              "ru": "Поставь у скамейки. Вспомни про коляску.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 193,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 193,
+            "speaker": 10,
+            "phrase": {
+              "en": "Oh. I put a sign about the path right in the way.",
+              "ru": "Вот ведь. Я поставила щит о тропе прямо на пути.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 194,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 194,
+            "speaker": 0,
+            "phrase": {
+              "en": "Where do you want it now?",
+              "ru": "Куда теперь его поставишь?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 195,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 195,
+            "speaker": 10,
+            "phrase": {
+              "en": "Here, by my lunch spot. Look. Can you get through now?",
+              "ru": "Вот сюда, где я обедаю. Смотри. Теперь можно пройти?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 196,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 196,
+            "speaker": 0,
+            "phrase": {
+              "en": "Yes. Shall I take it round again?",
+              "ru": "Да. Ещё раз всем показать?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 197,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 197,
+            "speaker": 10,
+            "phrase": {
+              "en": "I’ll do that. Lena can show me where the van stops. Thanks, Alex.",
+              "ru": "Я сама. Лена покажет мне, где останавливается фургон. Спасибо, Алекс.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 67,
+                "type": "finish",
+                "target": 53
+              }
+            ],
+            "answers": [],
+            "photos": [
+              "sophie-final"
+            ]
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 54,
+      "name": "Разгрузка у магазина",
+      "group": 6,
+      "mode": "click",
+      "scene": 10,
+      "person": 8,
+      "when": {
+        "quest": 53,
+        "stage": "accepted"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 173,
+        "nodes": [
+          {
+            "id": 173,
+            "speaker": 0,
+            "phrase": {
+              "en": "Sophie wants to put a parking space here. Would that work for you?",
+              "ru": "Софи хочет устроить здесь парковочное место. Тебе это подходит?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 174,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "sophie-draft"
+            ]
+          },
+          {
+            "id": 174,
+            "speaker": 8,
+            "phrase": {
+              "en": "See this door? My milk comes through there. The driver needs room for the van.",
+              "ru": "Видишь эту дверь? Через неё мне привозят молоко. Водителю нужно место для фургона.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 67,
+                "phrase": {
+                  "en": "Could he use the front door?",
+                  "ru": "А он может воспользоваться главным входом?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 176,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 68,
+                "phrase": {
+                  "en": "So we keep the space by the back door for deliveries?",
+                  "ru": "Значит, оставим место у задней двери для разгрузки?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 178,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ]
+          },
+          {
+            "id": 176,
+            "speaker": 8,
+            "phrase": {
+              "en": "There are three steps. Try that with a cart full of milk!",
+              "ru": "Там три ступеньки. Попробуй подняться с тележкой молока!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 177,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 177,
+            "speaker": 0,
+            "phrase": {
+              "en": "So we keep the space by the back door for deliveries?",
+              "ru": "Значит, оставим место у задней двери для разгрузки?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 178,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 178,
+            "speaker": 8,
+            "phrase": {
+              "en": "Yes. Do that and I’m happy with it.",
+              "ru": "Да. Тогда я согласна.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 58,
+                "type": "accept",
+                "target": 55
+              },
+              {
+                "id": 59,
+                "type": "finish",
+                "target": 55
+              },
+              {
+                "id": 60,
+                "type": "finish",
+                "target": 54
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 55,
+      "name": "Разгрузка у магазина · запись",
+      "group": 6,
+      "mode": "fact",
+      "scene": 0,
+      "person": 0,
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "Лена просит оставить место у задней двери для фургона с молоком.",
+      "hidden": false
+    },
+    {
+      "id": 56,
+      "name": "Обзор у поворота",
+      "group": 6,
+      "mode": "click",
+      "scene": 21,
+      "person": 11,
+      "when": {
+        "quest": 53,
+        "stage": "accepted"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 179,
+        "nodes": [
+          {
+            "id": 179,
+            "speaker": 11,
+            "phrase": {
+              "en": "If a tall van parks here, I can’t see who’s coming round the corner.",
+              "ru": "Если здесь припаркуется высокий фургон, я не увижу, кто едет из-за поворота.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 69,
+                "phrase": {
+                  "en": "Where could the space go?",
+                  "ru": "А куда можно перенести место?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 181,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 70,
+                "phrase": {
+                  "en": "Shall we move the space onto the straight road and leave the corner clear?",
+                  "ru": "Перенесём место на прямой участок, чтобы поворот остался свободным?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 183,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "photos": [
+              "sophie-draft"
+            ]
+          },
+          {
+            "id": 181,
+            "speaker": 11,
+            "phrase": {
+              "en": "A little further down the straight part of the road. Look, here.",
+              "ru": "Чуть дальше, на прямой участок дороги. Смотри, вот сюда.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 182,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 182,
+            "speaker": 0,
+            "phrase": {
+              "en": "And the corner stays clear?",
+              "ru": "А поворот останется свободным?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 183,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 183,
+            "speaker": 11,
+            "phrase": {
+              "en": "Yes. That works for me.",
+              "ru": "Да. Так мне подходит.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 61,
+                "type": "accept",
+                "target": 57
+              },
+              {
+                "id": 62,
+                "type": "finish",
+                "target": 57
+              },
+              {
+                "id": 63,
+                "type": "finish",
+                "target": 56
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 57,
+      "name": "Обзор у поворота · запись",
+      "group": 6,
+      "mode": "fact",
+      "scene": 0,
+      "person": 0,
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "Полицейский просит перенести место с поворота на прямой участок дороги.",
+      "hidden": false
+    },
+    {
+      "id": 58,
+      "name": "Свободный проход",
+      "group": 6,
+      "mode": "click",
+      "scene": 2,
+      "person": 1,
+      "when": {
+        "quest": 53,
+        "stage": "accepted"
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 184,
+        "nodes": [
+          {
+            "id": 184,
+            "speaker": 1,
+            "phrase": {
+              "en": "I go there with my niece. She likes to watch the ducks.",
+              "ru": "Мы ходим туда с племянницей. Она любит смотреть на уток.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 71,
+                "phrase": {
+                  "en": "What do you think of the sign at the entrance?",
+                  "ru": "Что думаешь о щите у входа?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 186,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              },
+              {
+                "id": 72,
+                "phrase": {
+                  "en": "Sophie wants a sign at the entrance. Would it help to put it beside the bench?",
+                  "ru": "Софи хочет поставить щит у входа. Будет удобнее, если поставить его у скамейки?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 188,
+                "commands": [],
+                "when": {
+                  "all": []
+                },
+                "fallback": false
+              }
+            ],
+            "photos": [
+              "sophie-draft"
+            ]
+          },
+          {
+            "id": 186,
+            "speaker": 1,
+            "phrase": {
+              "en": "It’s right in the middle. How do I get the pushchair past it?",
+              "ru": "Он прямо посередине. Как мне провезти мимо коляску?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 187,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 187,
+            "speaker": 0,
+            "phrase": {
+              "en": "Would it help if the sign was beside the bench?",
+              "ru": "А если поставить щит у скамейки?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 188,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 188,
+            "speaker": 1,
+            "phrase": {
+              "en": "Yes. Then we can get through. And she can still point at the ducks.",
+              "ru": "Да. Тогда мы проедем. И она по-прежнему сможет показывать на уток.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 64,
+                "type": "accept",
+                "target": 59
+              },
+              {
+                "id": 65,
+                "type": "finish",
+                "target": 59
+              },
+              {
+                "id": 66,
+                "type": "finish",
+                "target": 58
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 59,
+      "name": "Свободный проход · запись",
+      "group": 6,
+      "mode": "fact",
+      "scene": 0,
+      "person": 0,
+      "when": {
+        "all": []
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "Бариста просит перенести щит к скамейке, чтобы в проходе помещалась детская коляска.",
+      "hidden": false
+    },
+    {
+      "id": 60,
+      "name": "Осталось поговорить · Лена",
+      "group": 6,
+      "mode": "click",
+      "scene": 11,
+      "person": 10,
+      "when": {
+        "all": [
+          {
+            "quest": 53,
+            "stage": "accepted"
+          },
+          {
+            "any": [
+              {
+                "quest": 54,
+                "stage": "new"
+              },
+              {
+                "quest": 54,
+                "stage": "active"
+              }
+            ]
+          },
+          {
+            "quest": 56,
+            "stage": "done"
+          },
+          {
+            "quest": 58,
+            "stage": "done"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 198,
+        "nodes": [
+          {
+            "id": 198,
+            "speaker": 10,
+            "phrase": {
+              "en": "Could you still speak to Lena at the shop?",
+              "ru": "Поговоришь ещё с Леной в магазине?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 61,
+      "name": "Осталось поговорить · полицейский",
+      "group": 6,
+      "mode": "click",
+      "scene": 11,
+      "person": 10,
+      "when": {
+        "all": [
+          {
+            "quest": 53,
+            "stage": "accepted"
+          },
+          {
+            "quest": 54,
+            "stage": "done"
+          },
+          {
+            "any": [
+              {
+                "quest": 56,
+                "stage": "new"
+              },
+              {
+                "quest": 56,
+                "stage": "active"
+              }
+            ]
+          },
+          {
+            "quest": 58,
+            "stage": "done"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 199,
+        "nodes": [
+          {
+            "id": 199,
+            "speaker": 10,
+            "phrase": {
+              "en": "Could you still speak to the officer at the station?",
+              "ru": "Поговоришь ещё с полицейским в участке?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 62,
+      "name": "Осталось поговорить · бариста",
+      "group": 6,
+      "mode": "click",
+      "scene": 11,
+      "person": 10,
+      "when": {
+        "all": [
+          {
+            "quest": 53,
+            "stage": "accepted"
+          },
+          {
+            "quest": 54,
+            "stage": "done"
+          },
+          {
+            "quest": 56,
+            "stage": "done"
+          },
+          {
+            "any": [
+              {
+                "quest": 58,
+                "stage": "new"
+              },
+              {
+                "quest": 58,
+                "stage": "active"
+              }
+            ]
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 200,
+        "nodes": [
+          {
+            "id": 200,
+            "speaker": 10,
+            "phrase": {
+              "en": "Could you still speak to the barista at the café?",
+              "ru": "Поговоришь ещё с баристой в кафе?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 63,
+      "name": "Осталось поговорить · Лена, полицейский",
+      "group": 6,
+      "mode": "click",
+      "scene": 11,
+      "person": 10,
+      "when": {
+        "all": [
+          {
+            "quest": 53,
+            "stage": "accepted"
+          },
+          {
+            "any": [
+              {
+                "quest": 54,
+                "stage": "new"
+              },
+              {
+                "quest": 54,
+                "stage": "active"
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "quest": 56,
+                "stage": "new"
+              },
+              {
+                "quest": 56,
+                "stage": "active"
+              }
+            ]
+          },
+          {
+            "quest": 58,
+            "stage": "done"
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 201,
+        "nodes": [
+          {
+            "id": 201,
+            "speaker": 10,
+            "phrase": {
+              "en": "Could you still speak to Lena at the shop and the officer at the station?",
+              "ru": "Поговоришь ещё с Леной в магазине и полицейским в участке?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 64,
+      "name": "Осталось поговорить · Лена, бариста",
+      "group": 6,
+      "mode": "click",
+      "scene": 11,
+      "person": 10,
+      "when": {
+        "all": [
+          {
+            "quest": 53,
+            "stage": "accepted"
+          },
+          {
+            "any": [
+              {
+                "quest": 54,
+                "stage": "new"
+              },
+              {
+                "quest": 54,
+                "stage": "active"
+              }
+            ]
+          },
+          {
+            "quest": 56,
+            "stage": "done"
+          },
+          {
+            "any": [
+              {
+                "quest": 58,
+                "stage": "new"
+              },
+              {
+                "quest": 58,
+                "stage": "active"
+              }
+            ]
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 202,
+        "nodes": [
+          {
+            "id": 202,
+            "speaker": 10,
+            "phrase": {
+              "en": "Could you still speak to Lena at the shop and the barista at the café?",
+              "ru": "Поговоришь ещё с Леной в магазине и баристой в кафе?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 65,
+      "name": "Осталось поговорить · полицейский, бариста",
+      "group": 6,
+      "mode": "click",
+      "scene": 11,
+      "person": 10,
+      "when": {
+        "all": [
+          {
+            "quest": 53,
+            "stage": "accepted"
+          },
+          {
+            "quest": 54,
+            "stage": "done"
+          },
+          {
+            "any": [
+              {
+                "quest": 56,
+                "stage": "new"
+              },
+              {
+                "quest": 56,
+                "stage": "active"
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "quest": 58,
+                "stage": "new"
+              },
+              {
+                "quest": 58,
+                "stage": "active"
+              }
+            ]
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 203,
+        "nodes": [
+          {
+            "id": 203,
+            "speaker": 10,
+            "phrase": {
+              "en": "Could you still speak to the officer at the station and the barista at the café?",
+              "ru": "Поговоришь ещё с полицейским в участке и баристой в кафе?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 66,
+      "name": "Осталось поговорить · Лена, полицейский, бариста",
+      "group": 6,
+      "mode": "click",
+      "scene": 11,
+      "person": 10,
+      "when": {
+        "all": [
+          {
+            "quest": 53,
+            "stage": "accepted"
+          },
+          {
+            "any": [
+              {
+                "quest": 54,
+                "stage": "new"
+              },
+              {
+                "quest": 54,
+                "stage": "active"
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "quest": 56,
+                "stage": "new"
+              },
+              {
+                "quest": 56,
+                "stage": "active"
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "quest": 58,
+                "stage": "new"
+              },
+              {
+                "quest": 58,
+                "stage": "active"
+              }
+            ]
+          }
+        ]
+      },
+      "pause": {
+        "any": []
+      },
+      "priority": 6,
+      "participants": [],
+      "journal": "",
+      "hidden": true,
+      "dialog": {
+        "version": 1,
+        "start": 204,
+        "nodes": [
+          {
+            "id": 204,
+            "speaker": 10,
+            "phrase": {
+              "en": "Could you still speak to Lena at the shop, the officer at the station and the barista at the café?",
+              "ru": "Поговоришь ещё с Леной в магазине, полицейским в участке и баристой в кафе?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
     }
   ],
   "sms": [
@@ -3451,10 +4958,10 @@
   ],
   "ending": {
     "when": {
-      "quest": 38,
+      "quest": 53,
       "stage": "done"
     },
-    "text": "Мия подарила Алексу его первую фотографию в городе."
+    "text": "Софи учла просьбы трёх жителей и взяла исправленный план на обсуждение."
   },
   "sceneRedirects": {
     "3": 2,

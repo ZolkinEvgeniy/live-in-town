@@ -183,6 +183,7 @@
         "sophie": {"file": "workshop/sophie.png", "x": 0, "y": 0, "width": 972, "height": 706}
       }
     },
+    "police-station": {"background":"police-station/background.png","width":972,"height":706,"layers":{}},
     "grocery-checkout": {"background":"grocery-checkout/background.png","width":1080,"height":810,"layers":{}},
     "grocery": {
       "background": "grocery/background.png",
@@ -200,6 +201,10 @@
     }
   },
   "photos": {
+    "sophie-notice": {"file":"sophie/notice.jpg","alt":"Объявление о парковке"},
+    "sophie-path": {"file":"sophie/path.jpg","alt":"Вход на тропу"},
+    "sophie-draft": {"file":"sophie/draft.jpg","alt":"Первый набросок Софи"},
+    "sophie-final": {"file":"sophie/final.jpg","alt":"Исправленное предложение Софи"},
     "old-gazebo": {"file": "gazebo/old-photo.jpg", "alt": "Деревянная беседка за водой. На переднем плане каменные перила моста."},
     "alex-gazebo": {"file": "photolab/alex-print.jpg", "inscription": "Your first photo in town.", "alt": "Алекс смеётся, держа открытую книгу. За перилами беседки видна река."}
   },
