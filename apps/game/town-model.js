@@ -6,12 +6,11 @@ const TownModel = (() => {
   const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
   const art = {
     scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo','workshop',
-      'river-trail','grocery-loading','workshop-plan','grocery-checkout'],
-    portrait:['barista','mia','clerk','player','ruth','nina','sophie','lena'],
-    person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop','sophie-gazebo','lena-grocery'],
+      'grocery-checkout'],
+    portrait:['barista','mia','clerk','player','ruth','nina','lena'],
+    person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop','sophie-gazebo'],
     prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera','workshop-foreground',
-      'gazebo-parking-plan','gazebo-proposal','river-parking-plan','river-proposal',
-      'river-path-card','river-van-card','river-path-mark','river-van-mark'],
+      'gazebo-parking-plan'],
     device:['none','mail-unread','sms-unread'],
     photo:['none','old-gazebo','alex-gazebo'],
     map:['town-map']
@@ -186,7 +185,6 @@ const TownModel = (() => {
         }
         for(const item of r.props){
           if(item.image==='seated-parking-plan')item.image='gazebo-parking-plan';
-          if(item.image==='seated-proposal')item.image='gazebo-proposal';
           choice(item.image,art.prop,path);
           condition(item.when,path+' / предмет');
           if(item.visual)rect(item.visual,path+' / размещение предмета');

@@ -13,30 +13,8 @@
 | Библиотека · читальный зал | [background.png](library-reading-room/background.png) | [Нина с книгой](library-reading-room/nina.png) и [портрет Нины](portraits/nina.png). |
 | Библиотека · стеллажи | [background.png](library-shelves/background.png) | — |
 | Веломастерская | [background.png](workshop/background.png) | [Стойка](workshop/foreground.png) как предмет сцены на слое 1. [Софи](workshop/sophie.png) как изображение персонажа на слое 2. |
-| Беседка · «Тропа к реке» | [Беседка за столом](gazebo/background.png) | [Сидящая Софи](gazebo/sophie.png), [план на столе](gazebo/parking-plan.png) и [исправленный план](gazebo/proposal.png). |
+| Беседка · Софи | [Беседка за столом](gazebo/background.png) | [Сидящая Софи](gazebo/sophie.png) и [план на столе](gazebo/parking-plan.png). |
 | Беседка · встреча с Мией | [background.png](gazebo/background.png) | [Мия](gazebo/mia.png) на скамейке, [книги](gazebo/books.png) и [камера](gazebo/camera.png) появляются по репликам. [Архивный снимок](gazebo/old-photo.jpg) показывается в диалоге. |
-| Тропа у беседки | [background.png](river-trail/background.png) | Скамейка, разметка, тропа за беседкой и ступени к воде входят в фон. |
-| Магазин | [background.png](grocery/background.png) | [Лена с коробкой](grocery/lena.png) для разговора о разгрузке. |
-| Магазин · входы | [background.png](grocery-loading/background.png) | Слева служебная дверь и ровная площадка для фургона, справа главный вход со ступенями. |
-| Веломастерская · план на верстаке | [background.png](workshop-plan/background.png) | [План парковки](workshop-plan/plan.png), карточки [тропы](workshop-plan/path-card.png) и [фургона](workshop-plan/van-card.png), отдельные метки [тропы](workshop-plan/path-mark.png) и [места разгрузки](workshop-plan/van-mark.png). [Исправленный план](workshop-plan/proposal.png) заменяет исходный после решения. |
-
-## Тропа к реке
-
-[Софи](portraits/sophie.png) и [Лена](portraits/lena.png) используют квадратные портреты 256 × 256 px. Их слои в сценах, планы, карточки и метки имеют прозрачность и размер полного кадра 972 × 706 px.
-
-В редакторе выбери фон «Беседка у реки», персонажа «Софи · сидит на скамейке» и предмет «Распечатка парковки · беседка». Для всех сюжетов используй этот общий фон со скамейкой, столом и вазой. Персонажей и предметы размещай отдельными слоями. В финале замени предмет на «Исправленный план · беседка». При открытии мини-игры поверх вида верстака показаны исходный план и обе карточки. Когда карточка стоит верно, её можно заменить меткой. После завершения виден исправленный план.
-
-| Область | Прямоугольник в кадре, `x, y, ширина, высота` |
-|---|---|
-| Тропа · скамейка и красная разметка | `0, 365, 304, 291` |
-| Тропа · начало дорожки за беседкой | `196, 244, 170, 164` |
-| Тропа · ступени и осыпающийся берег | `614, 366, 319, 153` |
-| План · карточка тропы | `213, 615, 258, 61` |
-| План · карточка фургона | `501, 615, 258, 61` |
-| План · тропа за беседкой | `514, 215, 133, 52` |
-| План · маршрут вдоль осыпающегося берега | `703, 292, 127, 94` |
-| План · место фургона у задней двери | `355, 428, 81, 48` |
-| План · ступени переднего входа | `249, 477, 63, 36` |
 
 ## Координаты
 
@@ -56,7 +34,6 @@
 - **Отпечаток Алекса.** Create only one landscape 3:2 in-world photograph filling the image edge to edge. In the illustrated autumn-town game style of the reference, Alex (match the first reference precisely: young adult, curly brown hair, brown eyes, blue knit top) is sitting on the left bench in the second reference's warm wooden gazebo with an open book in his hands, laughing naturally in a candid half-body portrait. Show the blue river through the wooden railing behind him. Mia is behind the camera and therefore unseen. Warm afternoon light, detailed painterly linework, tight horizontal photograph composition, same visual world. No printed border, text, watermark, collage, UI or additional people.
 - **Старый снимок беседки.** Create only one horizontal 3:2 archival sepia photograph, edge to edge, of the very same wooden gazebo as the second reference, seen from OUTSIDE and across the river, as if shot from the far end of the stone arch bridge. Looking across calm water with the distinctive wooden gazebo, curved timber railing and multi-sided roof front and center. An old slightly faded and gently grainy print found in a local history book, no people, no lettering, no frame, no collage. Same warmly illustrated game universe. Ignore the character in the first reference.
 
-- **Тропа к реке.** Софи с телефоном как прозрачный слой, с сохранением внешности из мастерской. Тропа с обратной стороны знакомой беседки, скамейка с красной разметкой и ступени у осыпающегося берега. Вид деревянного верстака строго сверху со свободным центром для плана. Лена с коробкой как прозрачный слой в цветах магазина. Внешний вид магазина с ровной площадкой у служебной двери и ступенями перед главным входом. Планы, карточки и метки отрисованы отдельно по фиксированным координатам.
 
 - **home-clean**. Remove only the beige envelope symbol from the left desktop monitor. Reconstruct the smooth very dark blue-gray monitor panel. Preserve the computer, all reflections, the phone, the window and every other object. Use case precise-object-edit. Production clean plate for a layered 2D point-and-click game. Treat the exact input image as the edit target and match its near-square 1310x1200 (or original if different) crop and framing, perspective, visual anchors, dimensions/aspect, linework, textures, highlights and palette as closely as possible. Edit strictly within the specified removed object footprint including its cast shadow only. Reconstruct behind occlusions smoothly. Preserve every other object and alignment throughout, keep straight lines aligned with the source. No UI, labels or added decorations. One full image, opaque.
 - **cafe-counter-clean**. Remove only the seated woman Mia in the teal cardigan on the left of center and her cast shadow. The male barista and cup stay. Reconstruct the edge of the left window and terracotta wall, the wooden bar top and front, and the upper part of the existing middle stool under her. All three stools remain in the same positions. Restore the bar front behind her legs. Use case precise-object-edit. Production clean plate for a layered 2D point-and-click game. Treat the exact input image as the edit target and match its near-square 1310x1200 (or original if different) crop and framing, perspective, visual anchors, dimensions/aspect, linework, textures, highlights and palette as closely as possible. Edit strictly within the specified removed object footprint including its cast shadow only. Reconstruct behind occlusions smoothly. Preserve every other object and alignment throughout, keep straight lines aligned with the source. No UI, labels or added decorations. One full image, opaque.

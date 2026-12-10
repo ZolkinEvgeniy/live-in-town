@@ -15,12 +15,8 @@
     'old-gazebo':'Старый снимок беседки', 'alex-gazebo':'Фотография Алекса',
     gazebo:'Беседка у реки', 'mia-gazebo':'Мия · беседка', 'gazebo-books':'Книги · беседка', 'gazebo-camera':'Фотоаппарат · беседка',
     workshop:'Веломастерская', 'sophie-workshop':'Софи · веломастерская', 'workshop-foreground':'Стойка · веломастерская',
-    sophie:'Софи', lena:'Лена', 'sophie-gazebo':'Софи · сидит на скамейке', 'lena-grocery':'Лена · магазин',
-    'river-trail':'Тропа у беседки', 'grocery-loading':'Входы и разгрузка магазина', 'workshop-plan':'Верстак крупным планом',
-    'gazebo-parking-plan':'Распечатка парковки · беседка', 'gazebo-proposal':'Исправленный план · беседка',
-    'river-parking-plan':'Схема парковки · верстак', 'river-proposal':'Исправленная схема · верстак',
-    'river-path-card':'Карточка тропы', 'river-van-card':'Карточка фургона',
-    'river-path-mark':'Метка тропы', 'river-van-mark':'Метка фургона',
+    lena:'Лена', 'sophie-gazebo':'Софи · сидит на скамейке',
+    'gazebo-parking-plan':'План на столе · беседка',
     coffee:'Чашка на стойке', 'post-parcel':'Посылка · почта', 'studio-parcel':'Посылка · фотомастерская',
     'mail-unread':'Конверт компьютера', 'sms-unread':'Конверт телефона'
   };
