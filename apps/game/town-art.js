@@ -12,7 +12,7 @@ const TownArt = (() => {
     'nina-grocery':['grocery','nina'], ruth:['library-counter','ruth'], nina:['library-reading-room','nina'],
     'mail-unread':['home','mail-unread'], 'sms-unread':['home','sms-unread']
   };
-  const portraits = {mia:'mia', barista:'barista', clerk:'clerk', player:'alex', ruth:'ruth', nina:'nina', lena:'lena', sophie:'sophie', officer:'officer'};
+  const portraits = {mia:'mia', barista:'barista', clerk:'clerk', player:'alex', ruth:'ruth', nina:'nina', lena:'lena', sophie:'sophie', officer:'officer', george:'george'};
   const src = file => new URL(file, assetRoot).href;
   function frame(key) {
     return key === 'town-map' ? townLayers.map : townLayers.scenes[scenes[key] || key];

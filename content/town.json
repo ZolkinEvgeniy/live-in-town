@@ -4,19 +4,19 @@
   "hero": "Алекс",
   "mapArt": "town-map",
   "next": {
-    "groups": 7,
+    "groups": 8,
     "flags": 5,
-    "scenes": 22,
-    "doors": 24,
-    "addresses": 10,
+    "scenes": 24,
+    "doors": 26,
+    "addresses": 11,
     "devices": 3,
-    "people": 12,
-    "quests": 67,
-    "sms": 5,
+    "people": 13,
+    "quests": 76,
+    "sms": 7,
     "mail": 2,
-    "commands": 68,
-    "nodes": 205,
-    "answers": 73,
+    "commands": 80,
+    "nodes": 368,
+    "answers": 136,
     "codes": 3
   },
   "testHistories": [
@@ -58,6 +58,10 @@
     {
       "id": 6,
       "name": "Тропа к реке"
+    },
+    {
+      "id": 7,
+      "name": "Где стояла будка?"
     }
   ],
   "flags": [
@@ -217,6 +221,21 @@
       "when": {
         "quest": 53,
         "stage": "accepted"
+      }
+    },
+    {
+      "id": 10,
+      "name": "Вокзал",
+      "entry": 22,
+      "area": {
+        "x": 29,
+        "y": 1,
+        "w": 42,
+        "h": 13
+      },
+      "when": {
+        "quest": 69,
+        "stage": "done"
       }
     }
   ],
@@ -708,6 +727,46 @@
       "doors": [],
       "exit": true,
       "props": []
+    },
+    {
+      "id": 22,
+      "name": "Вокзал · площадь",
+      "art": "station-square",
+      "exit": true,
+      "props": [],
+      "doors": [
+        {
+          "id": 24,
+          "name": "Войти в кассу",
+          "area": {
+            "x": 44,
+            "y": 40,
+            "w": 13,
+            "h": 22
+          },
+          "to": 23
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Вокзал · касса",
+      "art": "station-ticket-office-george",
+      "exit": false,
+      "props": [],
+      "doors": [
+        {
+          "id": 25,
+          "name": "Выйти на площадь",
+          "area": {
+            "x": 73,
+            "y": 58,
+            "w": 18,
+            "h": 24
+          },
+          "to": 22
+        }
+      ]
     }
   ],
   "devices": [
@@ -1042,6 +1101,35 @@
           "scale": 1,
           "layer": 2,
           "priority": 1,
+          "when": {
+            "all": []
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Джордж",
+      "avatar": "george",
+      "idle": {
+        "en": "Good afternoon.",
+        "ru": "Добрый день.",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
+        {
+          "scene": 23,
+          "image": "none",
+          "area": {
+            "x": 21,
+            "y": 34,
+            "w": 17,
+            "h": 32
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 0,
           "when": {
             "all": []
           }
@@ -4897,6 +4985,3395 @@
         ],
         "onExit": "resume"
       }
+    },
+    {
+      "id": 67,
+      "name": "Старая фотография",
+      "group": 7,
+      "scene": 8,
+      "person": 5,
+      "participants": [],
+      "when": {
+        "sms": 5,
+        "stage": "done"
+      },
+      "mode": "auto",
+      "priority": 8,
+      "hidden": false,
+      "pause": {
+        "any": []
+      },
+      "journal": "Нина нашла старую фотографию. Она ждёт в читальном зале.",
+      "dialog": {
+        "version": 1,
+        "start": 213,
+        "nodes": [
+          {
+            "id": 213,
+            "speaker": 5,
+            "phrase": {
+              "en": "There you are! Come and sit down.",
+              "ru": "А вот и ты! Присаживайся.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 214,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 214,
+            "speaker": 0,
+            "phrase": {
+              "en": "Where is this famous phone booth?",
+              "ru": "Где эта знаменитая телефонная будка?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 215,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 215,
+            "speaker": 5,
+            "phrase": {
+              "en": "That's what I want to know. Look at this.",
+              "ru": "Вот это я и хочу узнать. Посмотри.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 216,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 216,
+            "speaker": 0,
+            "phrase": {
+              "en": "Who is the woman?",
+              "ru": "Кто эта девушка?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 217,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 217,
+            "speaker": 5,
+            "phrase": {
+              "en": "I have no idea. I found the photo in an old box.",
+              "ru": "Понятия не имею. Я нашла фото в старой коробке.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 218,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 218,
+            "speaker": 5,
+            "phrase": {
+              "en": "There are hundreds of photos in it.",
+              "ru": "В ней сотни фотографий.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 219,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 219,
+            "speaker": 0,
+            "phrase": {
+              "en": "That's a lot of work.",
+              "ru": "Это много работы.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 220,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 220,
+            "speaker": 5,
+            "phrase": {
+              "en": "What can you see in the picture?",
+              "ru": "Что видно на фото?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 78,
+                "phrase": {
+                  "en": "A man and a bicycle.",
+                  "ru": "Мужчина и велосипед.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 221,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 80,
+                "phrase": {
+                  "en": "A young woman and a phone booth.",
+                  "ru": "Девушка и телефонная будка.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 223,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 79,
+                "phrase": {
+                  "en": "Two women and a car.",
+                  "ru": "Две женщины и машина.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 222,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 221,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 220,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 222,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 220,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 223,
+            "speaker": 5,
+            "phrase": {
+              "en": "What is the woman holding?",
+              "ru": "Что девушка держит?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 81,
+                "phrase": {
+                  "en": "A dog.",
+                  "ru": "Собаку.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 224,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 83,
+                "phrase": {
+                  "en": "A suitcase.",
+                  "ru": "Чемодан.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 226,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 82,
+                "phrase": {
+                  "en": "A shopping bag.",
+                  "ru": "Сумку с покупками.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 225,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 224,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 223,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 225,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 223,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 226,
+            "speaker": 5,
+            "phrase": {
+              "en": "What's behind the booth?",
+              "ru": "Что за будкой?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 84,
+                "phrase": {
+                  "en": "A river.",
+                  "ru": "Река.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 227,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 86,
+                "phrase": {
+                  "en": "A building.",
+                  "ru": "Здание.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 229,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 85,
+                "phrase": {
+                  "en": "A large tree.",
+                  "ru": "Большое дерево.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 228,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 227,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 226,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 228,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 226,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 229,
+            "speaker": 5,
+            "phrase": {
+              "en": "I know. I love it! Look at the back.",
+              "ru": "Знаю. Мне это нравится! Посмотри на оборот.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 230,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-back"
+            ]
+          },
+          {
+            "id": 230,
+            "speaker": 0,
+            "phrase": {
+              "en": "Her first day in town.",
+              "ru": "Её первый день в городе.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 231,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 231,
+            "speaker": 5,
+            "phrase": {
+              "en": "Just like you a little while ago.",
+              "ru": "Совсем как у тебя недавно.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 232,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 232,
+            "speaker": 0,
+            "phrase": {
+              "en": "I didn't have a red phone booth.",
+              "ru": "У меня не было красной телефонной будки.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 233,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 233,
+            "speaker": 5,
+            "phrase": {
+              "en": "You had a smartphone.",
+              "ru": "У тебя был смартфон.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 234,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 234,
+            "speaker": 5,
+            "phrase": {
+              "en": "I want a new photo of the same place.",
+              "ru": "Я хочу новую фотографию того же места.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 235,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 235,
+            "speaker": 0,
+            "phrase": {
+              "en": "For your university project?",
+              "ru": "Для твоей университетской работы?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 236,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 236,
+            "speaker": 5,
+            "phrase": {
+              "en": "Yes. I want to show how the town has changed.",
+              "ru": "Да. Хочу показать, как изменился город.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 237,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 237,
+            "speaker": 5,
+            "phrase": {
+              "en": "Lena grew up here. Maybe she remembers the booth.",
+              "ru": "Лена выросла здесь. Возможно, она помнит будку.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 238,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 238,
+            "speaker": 0,
+            "phrase": {
+              "en": "All right. I'll talk to her.",
+              "ru": "Хорошо. Я поговорю с ней.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 239,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 239,
+            "speaker": 5,
+            "phrase": {
+              "en": "Thanks! I'll send you the photo.",
+              "ru": "Спасибо! Я пришлю тебе фото.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 70,
+                "type": "finish",
+                "target": 67
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 68,
+      "name": "Будка Лены",
+      "group": 7,
+      "scene": 10,
+      "person": 8,
+      "participants": [],
+      "when": {
+        "quest": 67,
+        "stage": "done"
+      },
+      "mode": "auto",
+      "priority": 8,
+      "hidden": false,
+      "pause": {
+        "any": []
+      },
+      "journal": "На снимке сентября 1985 года девушка с чемоданом стоит у красной будки. Узнать у Лены, где она могла стоять.",
+      "dialog": {
+        "version": 1,
+        "start": 240,
+        "nodes": [
+          {
+            "id": 240,
+            "speaker": 8,
+            "phrase": {
+              "en": "Hi, Alex! What do you need today?",
+              "ru": "Привет, Алекс! Что тебе сегодня нужно?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 241,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 241,
+            "speaker": 0,
+            "phrase": {
+              "en": "Some information.",
+              "ru": "Немного информации.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 242,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 242,
+            "speaker": 8,
+            "phrase": {
+              "en": "Sorry, we don't sell information.",
+              "ru": "Извини, мы не продаём информацию.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 243,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 243,
+            "speaker": 0,
+            "phrase": {
+              "en": "How about a little help?",
+              "ru": "А как насчёт небольшой помощи?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 244,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 244,
+            "speaker": 8,
+            "phrase": {
+              "en": "That's free. What is it?",
+              "ru": "Это бесплатно. В чём дело?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 245,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 245,
+            "speaker": 0,
+            "phrase": {
+              "en": "Do you remember an old red phone booth?",
+              "ru": "Ты помнишь старую красную телефонную будку?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 246,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 246,
+            "speaker": 8,
+            "phrase": {
+              "en": "Of course! It was right outside this store.",
+              "ru": "Конечно! Она стояла прямо у магазина.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 87,
+                "phrase": {
+                  "en": "Where exactly was it?",
+                  "ru": "Где именно она стояла?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 247,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 88,
+                "phrase": {
+                  "en": "What's there now?",
+                  "ru": "Что там сейчас?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 248,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 89,
+                "phrase": {
+                  "en": "Did you use the booth?",
+                  "ru": "Ты пользовалась будкой?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 249,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 90,
+                "phrase": {
+                  "en": "Can I see a picture?",
+                  "ru": "Можно посмотреть фотографию?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 250,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 247,
+            "speaker": 8,
+            "phrase": {
+              "en": "Next to a big tree, to the right of the entrance. There was a bench in front of the tree.",
+              "ru": "Рядом с большим деревом, справа от входа. Перед деревом была скамейка.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 246,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 248,
+            "speaker": 8,
+            "phrase": {
+              "en": "Some flower boxes. I put them there myself.",
+              "ru": "Несколько ящиков с цветами. Я сама их поставила.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 246,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 249,
+            "speaker": 8,
+            "phrase": {
+              "en": "Yes! I often called my grandmother. My mother was always on the phone at home.",
+              "ru": "Да! Я часто звонила бабушке. Дома мама постоянно говорила по телефону.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 246,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 250,
+            "speaker": 8,
+            "phrase": {
+              "en": "Wait. I have a picture.",
+              "ru": "Подожди. У меня есть фотография.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 251,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "grocery-phone-booth"
+            ]
+          },
+          {
+            "id": 251,
+            "speaker": 0,
+            "phrase": {
+              "en": "Can I show you another photo?",
+              "ru": "Можно я покажу тебе другую фотографию?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 252,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 252,
+            "speaker": 8,
+            "phrase": {
+              "en": "Where's the tree? And what's that lamp? There was no lamp next to our booth.",
+              "ru": "Где дерево? И что это за фонарь? Рядом с нашей будкой фонаря не было.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 253,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 253,
+            "speaker": 0,
+            "phrase": {
+              "en": "Can you send me your photo?",
+              "ru": "Можешь прислать своё фото?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 254,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 254,
+            "speaker": 8,
+            "phrase": {
+              "en": "Of course. Say hello to Nina!",
+              "ru": "Конечно. Передавай привет Нине!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 71,
+                "type": "finish",
+                "target": 68
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 69,
+      "name": "Две будки",
+      "group": 7,
+      "scene": 8,
+      "person": 5,
+      "participants": [],
+      "when": {
+        "quest": 68,
+        "stage": "done"
+      },
+      "mode": "auto",
+      "priority": 8,
+      "hidden": false,
+      "pause": {
+        "any": []
+      },
+      "journal": "Лена помнит будку у магазина. Рядом были клён и скамейка. На снимке Нины вместо дерева виден фонарь. Показать Нине снимок Лены.",
+      "dialog": {
+        "version": 1,
+        "start": 255,
+        "nodes": [
+          {
+            "id": 255,
+            "speaker": 5,
+            "phrase": {
+              "en": "The booth looks the same.",
+              "ru": "Будка выглядит так же.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 256,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 256,
+            "speaker": 0,
+            "phrase": {
+              "en": "Yes. Look at what's next to it.",
+              "ru": "Да. Посмотри, что рядом с ней.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 257,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 257,
+            "speaker": 5,
+            "phrase": {
+              "en": "Let's compare the pictures.",
+              "ru": "Давай сравним фотографии.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 258,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 258,
+            "speaker": 5,
+            "phrase": {
+              "en": "What's next to the booth in Lena's photo?",
+              "ru": "Что рядом с будкой на снимке Лены?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 93,
+                "phrase": {
+                  "en": "A big tree.",
+                  "ru": "Большое дерево.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 261,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 91,
+                "phrase": {
+                  "en": "A street lamp.",
+                  "ru": "Фонарь.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 259,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 92,
+                "phrase": {
+                  "en": "A clock.",
+                  "ru": "Часы.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 260,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 259,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 258,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 260,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 258,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 261,
+            "speaker": 5,
+            "phrase": {
+              "en": "What's next to the booth in my photo?",
+              "ru": "Что рядом с будкой на моём снимке?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 96,
+                "phrase": {
+                  "en": "A street lamp.",
+                  "ru": "Фонарь.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 264,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 94,
+                "phrase": {
+                  "en": "A tree.",
+                  "ru": "Дерево.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 262,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 95,
+                "phrase": {
+                  "en": "A bicycle.",
+                  "ru": "Велосипед.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 263,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 262,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 261,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 263,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 261,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 264,
+            "speaker": 5,
+            "phrase": {
+              "en": "What can you see in both photos?",
+              "ru": "Что видно на обоих снимках?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 99,
+                "phrase": {
+                  "en": "A bench.",
+                  "ru": "Скамейка.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 267,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 97,
+                "phrase": {
+                  "en": "A suitcase.",
+                  "ru": "Чемодан.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 265,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 98,
+                "phrase": {
+                  "en": "A large tree.",
+                  "ru": "Большое дерево.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 266,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 265,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 264,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 266,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 264,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 267,
+            "speaker": 5,
+            "phrase": {
+              "en": "What do you think?",
+              "ru": "Как ты думаешь?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 102,
+                "phrase": {
+                  "en": "There were two phone booths.",
+                  "ru": "Было две телефонные будки.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 270,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 100,
+                "phrase": {
+                  "en": "They moved the tree.",
+                  "ru": "Они перенесли дерево.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 268,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 101,
+                "phrase": {
+                  "en": "It's a photo of another town.",
+                  "ru": "Это фото другого города.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 269,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 268,
+            "speaker": 5,
+            "phrase": {
+              "en": "They moved a whole tree? Look again.",
+              "ru": "Они перенесли целое дерево? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 267,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 269,
+            "speaker": 5,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 267,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "two-phone-booths"
+            ]
+          },
+          {
+            "id": 270,
+            "speaker": 5,
+            "phrase": {
+              "en": "Two phone booths! Where was the second one?",
+              "ru": "Две телефонные будки! А где была вторая?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 271,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 271,
+            "speaker": 0,
+            "phrase": {
+              "en": "It was her first day here. She had a suitcase. Maybe she came by train.",
+              "ru": "Это был её первый день здесь. У неё был чемодан. Возможно, она приехала поездом.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 272,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 272,
+            "speaker": 5,
+            "phrase": {
+              "en": "The train station! Can you ask someone there?",
+              "ru": "Вокзал! Можешь там кого-нибудь спросить?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 273,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 273,
+            "speaker": 0,
+            "phrase": {
+              "en": "What will you do?",
+              "ru": "А что будешь делать ты?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 274,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 274,
+            "speaker": 5,
+            "phrase": {
+              "en": "Look through the other three boxes.",
+              "ru": "Просмотрю три другие коробки.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 72,
+                "type": "finish",
+                "target": 69
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 70,
+      "name": "Джордж и архивный снимок",
+      "group": 7,
+      "scene": 23,
+      "person": 12,
+      "participants": [],
+      "when": {
+        "quest": 69,
+        "stage": "done"
+      },
+      "mode": "auto",
+      "priority": 8,
+      "hidden": false,
+      "pause": {
+        "any": []
+      },
+      "journal": "Вероятно, в городе были две красные будки. Спросить на вокзале о будке у входа.",
+      "dialog": {
+        "version": 1,
+        "start": 275,
+        "nodes": [
+          {
+            "id": 275,
+            "speaker": 12,
+            "phrase": {
+              "en": "Good afternoon. Where would you like to go?",
+              "ru": "Добрый день. Куда вы хотите поехать?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 276,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 276,
+            "speaker": 0,
+            "phrase": {
+              "en": "I'm not travelling today. I have a question.",
+              "ru": "Сегодня я никуда не еду. У меня вопрос.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 277,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 277,
+            "speaker": 0,
+            "phrase": {
+              "en": "Was there a red phone booth near the station?",
+              "ru": "Возле вокзала была красная телефонная будка?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 278,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 278,
+            "speaker": 12,
+            "phrase": {
+              "en": "Yes. There was always a line. People called their families.",
+              "ru": "Да. Там всегда была очередь. Люди звонили родным.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 279,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 279,
+            "speaker": 0,
+            "phrase": {
+              "en": "Where exactly was it?",
+              "ru": "Где именно она стояла?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 280,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 280,
+            "speaker": 12,
+            "phrase": {
+              "en": "Near the main entrance. There was a bench and a street lamp.",
+              "ru": "У главного входа. Рядом были скамейка и фонарь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 281,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 281,
+            "speaker": 0,
+            "phrase": {
+              "en": "To the left or to the right?",
+              "ru": "Слева или справа?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 282,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 282,
+            "speaker": 12,
+            "phrase": {
+              "en": "Let me think. The right, maybe? It's been a long time.",
+              "ru": "Дайте подумать. Может, справа? Давно это было.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 283,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 283,
+            "speaker": 12,
+            "phrase": {
+              "en": "That's our station. Look at the red bricks and the window. They're still there.",
+              "ru": "Это наш вокзал. Посмотрите на красный кирпич и окно. Они до сих пор там.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 284,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 284,
+            "speaker": 0,
+            "phrase": {
+              "en": "Do you know the woman?",
+              "ru": "Вы знаете эту девушку?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 285,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 285,
+            "speaker": 12,
+            "phrase": {
+              "en": "I don't think so. I started here in 1989.",
+              "ru": "Думаю, нет. Я начал здесь работать в 1989 году.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 286,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 286,
+            "speaker": 0,
+            "phrase": {
+              "en": "This picture is from 1985.",
+              "ru": "Этот снимок сделан в 1985 году.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 287,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 287,
+            "speaker": 12,
+            "phrase": {
+              "en": "We have an old photo of the square. It's on that wall.",
+              "ru": "У нас есть старое фото площади. Вон на той стене.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 288,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 288,
+            "speaker": 0,
+            "phrase": {
+              "en": "I can see one bird. The bus is in the way on the other side.",
+              "ru": "Я вижу одну птицу. С другой стороны мешает автобус.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 289,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-1985"
+            ]
+          },
+          {
+            "id": 289,
+            "speaker": 12,
+            "phrase": {
+              "en": "You can take a picture of the photo. Good luck!",
+              "ru": "Можете переснять фотографию. Удачи!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 73,
+                "type": "finish",
+                "target": 70
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 71,
+      "name": "Мия сравнивает птиц",
+      "group": 7,
+      "scene": 6,
+      "person": 3,
+      "participants": [],
+      "when": {
+        "quest": 70,
+        "stage": "done"
+      },
+      "mode": "auto",
+      "priority": 8,
+      "hidden": false,
+      "pause": {
+        "any": []
+      },
+      "journal": "Джордж узнал стену вокзала. На общем снимке часть площади закрыта автобусом. Показать архивные снимки Мии в фотомастерской.",
+      "dialog": {
+        "version": 1,
+        "start": 290,
+        "nodes": [
+          {
+            "id": 290,
+            "speaker": 3,
+            "phrase": {
+              "en": "Hey, Alex! Here for another portrait?",
+              "ru": "Привет, Алекс! Пришёл за ещё одним портретом?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 291,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 291,
+            "speaker": 0,
+            "phrase": {
+              "en": "I need your help with an old photo.",
+              "ru": "Мне нужна твоя помощь со старой фотографией.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 292,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 292,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look under the light. What can you see?",
+              "ru": "Посмотри под фонарь. Что ты видишь?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 103,
+                "phrase": {
+                  "en": "A flower.",
+                  "ru": "Цветок.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 293,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 105,
+                "phrase": {
+                  "en": "A small metal bird.",
+                  "ru": "Маленькую металлическую птицу.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 295,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 104,
+                "phrase": {
+                  "en": "A star.",
+                  "ru": "Звезду.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 294,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "phone-booth-bird-detail"
+            ]
+          },
+          {
+            "id": 293,
+            "speaker": 3,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 292,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-bird-detail"
+            ]
+          },
+          {
+            "id": 294,
+            "speaker": 3,
+            "phrase": {
+              "en": "Are you sure? Take another look.",
+              "ru": "Ты уверен? Посмотри ещё раз.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 292,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-bird-detail"
+            ]
+          },
+          {
+            "id": 295,
+            "speaker": 3,
+            "phrase": {
+              "en": "Which way is the bird facing?",
+              "ru": "В какую сторону смотрит птица?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 106,
+                "phrase": {
+                  "en": "To the left.",
+                  "ru": "Влево.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 296,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 108,
+                "phrase": {
+                  "en": "To the right.",
+                  "ru": "Вправо.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 298,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 107,
+                "phrase": {
+                  "en": "Straight ahead.",
+                  "ru": "Прямо.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 297,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "phone-booth-bird-detail"
+            ]
+          },
+          {
+            "id": 296,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the bird’s beak.",
+              "ru": "Посмотри на клюв птицы.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 295,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-bird-detail"
+            ]
+          },
+          {
+            "id": 297,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the bird’s beak.",
+              "ru": "Посмотри на клюв птицы.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 295,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-bird-detail"
+            ]
+          },
+          {
+            "id": 298,
+            "speaker": 3,
+            "phrase": {
+              "en": "Now look at the bird in George's photo. Which way is it facing?",
+              "ru": "Теперь посмотри на птицу на фото Джорджа. Куда она смотрит?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 109,
+                "phrase": {
+                  "en": "To the right.",
+                  "ru": "Вправо.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 299,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 111,
+                "phrase": {
+                  "en": "To the left.",
+                  "ru": "Влево.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 301,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 110,
+                "phrase": {
+                  "en": "Straight ahead.",
+                  "ru": "Прямо.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 300,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "station-1985",
+              "phone-booth-bird-detail"
+            ]
+          },
+          {
+            "id": 299,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the bird’s beak.",
+              "ru": "Посмотри на клюв птицы.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 298,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-1985",
+              "phone-booth-bird-detail"
+            ]
+          },
+          {
+            "id": 300,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the bird’s beak.",
+              "ru": "Посмотри на клюв птицы.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 298,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-1985",
+              "phone-booth-bird-detail"
+            ]
+          },
+          {
+            "id": 301,
+            "speaker": 0,
+            "phrase": {
+              "en": "In this photo, I can only see the lamp on the right clearly.",
+              "ru": "На этом снимке я хорошо вижу только правый фонарь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 302,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-1985"
+            ]
+          },
+          {
+            "id": 302,
+            "speaker": 3,
+            "phrase": {
+              "en": "The bus hides the lower part of the left lamp. Let's look at the square today.",
+              "ru": "Автобус закрывает нижнюю часть левого фонаря. Давай посмотрим на площадь сегодня.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 303,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 303,
+            "speaker": 3,
+            "phrase": {
+              "en": "Which lamp has a bird on it?",
+              "ru": "На каком фонаре есть птица?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 114,
+                "phrase": {
+                  "en": "The one on the left.",
+                  "ru": "На левом.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 306,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 112,
+                "phrase": {
+                  "en": "The one on the right.",
+                  "ru": "На правом.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 304,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 113,
+                "phrase": {
+                  "en": "Both of them.",
+                  "ru": "На обоих.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 305,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "station-today",
+              "station-lamps-detail"
+            ]
+          },
+          {
+            "id": 304,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at what hangs under each lamp.",
+              "ru": "Посмотри, что висит под каждым фонарём.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 303,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-today",
+              "station-lamps-detail"
+            ]
+          },
+          {
+            "id": 305,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at what hangs under each lamp.",
+              "ru": "Посмотри, что висит под каждым фонарём.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 303,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-today",
+              "station-lamps-detail"
+            ]
+          },
+          {
+            "id": 306,
+            "speaker": 3,
+            "phrase": {
+              "en": "And which way is that bird facing?",
+              "ru": "А куда смотрит эта птица?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 307,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 307,
+            "speaker": 0,
+            "phrase": {
+              "en": "To the right, like the bird in Nina's photo.",
+              "ru": "Вправо, как птица на фото Нины.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 308,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 308,
+            "speaker": 3,
+            "phrase": {
+              "en": "Good. Look at the window, too. It's the same one.",
+              "ru": "Хорошо. Посмотри ещё и на окно. Оно то же самое.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 309,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 309,
+            "speaker": 0,
+            "phrase": {
+              "en": "So the booth was on the left.",
+              "ru": "Значит, будка стояла слева.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 310,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 310,
+            "speaker": 3,
+            "phrase": {
+              "en": "Go back to the station and take a photo from the same spot.",
+              "ru": "Вернись на вокзал и сделай фото с того же места.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 311,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 311,
+            "speaker": 0,
+            "phrase": {
+              "en": "Any tips?",
+              "ru": "Есть советы?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 312,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 312,
+            "speaker": 3,
+            "phrase": {
+              "en": "Keep your phone straight. And keep your fingers out of the picture.",
+              "ru": "Держи телефон ровно. И следи, чтобы пальцы не попали в кадр.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 313,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 313,
+            "speaker": 0,
+            "phrase": {
+              "en": "That happened once!",
+              "ru": "Это случилось один раз!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 314,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 314,
+            "speaker": 3,
+            "phrase": {
+              "en": "Twice.",
+              "ru": "Дважды.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 74,
+                "type": "finish",
+                "target": 71
+              },
+              {
+                "id": 79,
+                "type": "accept",
+                "target": 72
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 72,
+      "name": "Место найдено",
+      "group": 7,
+      "scene": 22,
+      "person": 3,
+      "participants": [],
+      "when": {
+        "quest": 71,
+        "stage": "done"
+      },
+      "mode": "spot",
+      "priority": 8,
+      "hidden": false,
+      "pause": {
+        "any": []
+      },
+      "journal": "Нужная птица смотрит вправо. Найти её на площади, определить место будки и сделать снимок.",
+      "dialog": {
+        "version": 1,
+        "start": 315,
+        "nodes": [
+          {
+            "id": 315,
+            "speaker": 3,
+            "phrase": {
+              "en": "Where is the lamp with the bird?",
+              "ru": "Где фонарь с птицей?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 117,
+                "phrase": {
+                  "en": "To the left of the entrance.",
+                  "ru": "Слева от входа.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 318,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 115,
+                "phrase": {
+                  "en": "To the right of the entrance.",
+                  "ru": "Справа от входа.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 316,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 116,
+                "phrase": {
+                  "en": "Behind the station.",
+                  "ru": "За вокзалом.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 317,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 316,
+            "speaker": 3,
+            "phrase": {
+              "en": "Remember the little bird.",
+              "ru": "Вспомни маленькую птицу.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 315,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 317,
+            "speaker": 3,
+            "phrase": {
+              "en": "Remember the little bird.",
+              "ru": "Вспомни маленькую птицу.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 315,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 318,
+            "speaker": 3,
+            "phrase": {
+              "en": "Where was the booth in the old photo?",
+              "ru": "Где была будка на старом фото?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 120,
+                "phrase": {
+                  "en": "Between the lamp and the bench.",
+                  "ru": "Между фонарём и скамейкой.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 321,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 118,
+                "phrase": {
+                  "en": "Behind the bench.",
+                  "ru": "За скамейкой.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 319,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 119,
+                "phrase": {
+                  "en": "In front of the entrance.",
+                  "ru": "Перед входом.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 320,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 319,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the bench and the lamp again.",
+              "ru": "Ещё раз посмотри на скамейку и фонарь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 318,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 320,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the bench and the lamp again.",
+              "ru": "Ещё раз посмотри на скамейку и фонарь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 318,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 321,
+            "speaker": 3,
+            "phrase": {
+              "en": "What's between the lamp and the bench now?",
+              "ru": "Что сейчас между фонарём и скамейкой?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 123,
+                "phrase": {
+                  "en": "A flower bed.",
+                  "ru": "Клумба.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 324,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 121,
+                "phrase": {
+                  "en": "A bicycle.",
+                  "ru": "Велосипед.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 322,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 122,
+                "phrase": {
+                  "en": "A small tree.",
+                  "ru": "Небольшое дерево.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 323,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 322,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the bench and the lamp again.",
+              "ru": "Ещё раз посмотри на скамейку и фонарь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 321,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 323,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the bench and the lamp again.",
+              "ru": "Ещё раз посмотри на скамейку и фонарь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 321,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 324,
+            "speaker": 3,
+            "phrase": {
+              "en": "So where was the phone booth?",
+              "ru": "Так где стояла будка?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 127,
+                "phrase": {
+                  "en": "To the left of the entrance, between the lamp and the bench.",
+                  "ru": "Слева от входа, между фонарём и скамейкой.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 328,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 124,
+                "phrase": {
+                  "en": "Behind the station, near a tree.",
+                  "ru": "За вокзалом, у дерева.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 325,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 125,
+                "phrase": {
+                  "en": "To the right, near the bicycles.",
+                  "ru": "Справа, у велосипедов.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 326,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 126,
+                "phrase": {
+                  "en": "Outside the grocery store.",
+                  "ru": "У магазина.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 327,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 325,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the bench and the lamp again.",
+              "ru": "Ещё раз посмотри на скамейку и фонарь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 324,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 326,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look at the bench and the lamp again.",
+              "ru": "Ещё раз посмотри на скамейку и фонарь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 324,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 327,
+            "speaker": 3,
+            "phrase": {
+              "en": "That was the other phone booth.",
+              "ru": "Это была другая телефонная будка.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 324,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-today"
+            ]
+          },
+          {
+            "id": 328,
+            "speaker": 3,
+            "phrase": {
+              "en": "That's it! Now take a photo.",
+              "ru": "Вот оно! Теперь сделай фотографию.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 128,
+                "phrase": {
+                  "en": "Take a photo.",
+                  "ru": "Сделать фото.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 329,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 329,
+            "speaker": 0,
+            "phrase": {
+              "en": "How does it look?",
+              "ru": "Как получилось?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 330,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-place-today"
+            ]
+          },
+          {
+            "id": 330,
+            "speaker": 3,
+            "phrase": {
+              "en": "Very good. And no fingers!",
+              "ru": "Очень хорошо. И никаких пальцев!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 331,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 331,
+            "speaker": 0,
+            "phrase": {
+              "en": "I'm learning.",
+              "ru": "Я учусь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 332,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 332,
+            "speaker": 3,
+            "phrase": {
+              "en": "Nina will love it.",
+              "ru": "Нине понравится.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 75,
+                "type": "finish",
+                "target": 72
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      },
+      "area": {
+        "x": 14,
+        "y": 46,
+        "w": 22,
+        "h": 20
+      }
+    },
+    {
+      "id": 73,
+      "name": "Снимки для Нины",
+      "group": 7,
+      "scene": 8,
+      "person": 5,
+      "participants": [],
+      "when": {
+        "quest": 72,
+        "stage": "done"
+      },
+      "mode": "auto",
+      "priority": 8,
+      "hidden": false,
+      "pause": {
+        "any": []
+      },
+      "journal": "Будка стояла слева от входа, между фонарём и скамейкой. Сейчас там клумба. Показать снимок Нине.",
+      "dialog": {
+        "version": 1,
+        "start": 333,
+        "nodes": [
+          {
+            "id": 333,
+            "speaker": 5,
+            "phrase": {
+              "en": "The same lamp! The same wall!",
+              "ru": "Тот же фонарь! Та же стена!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 334,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-then-and-now"
+            ]
+          },
+          {
+            "id": 334,
+            "speaker": 0,
+            "phrase": {
+              "en": "And now there's a flower bed.",
+              "ru": "А теперь там клумба.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 335,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 335,
+            "speaker": 5,
+            "phrase": {
+              "en": "How did you find it?",
+              "ru": "Как ты нашёл это место?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 336,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 336,
+            "speaker": 0,
+            "phrase": {
+              "en": "Mia helped me. We looked at the little bird on the lamp.",
+              "ru": "Мия мне помогла. Мы рассмотрели маленькую птицу на фонаре.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 337,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 337,
+            "speaker": 5,
+            "phrase": {
+              "en": "I looked at that photo twenty times!",
+              "ru": "Я смотрела на это фото двадцать раз!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 338,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 338,
+            "speaker": 0,
+            "phrase": {
+              "en": "Did you ask Ruth about the woman?",
+              "ru": "Ты спрашивала Рут про девушку?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 339,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 339,
+            "speaker": 5,
+            "phrase": {
+              "en": "No. Can you show her the photo?",
+              "ru": "Нет. Можешь показать ей фото?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 76,
+                "type": "finish",
+                "target": 73
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 74,
+      "name": "Первый день Рут",
+      "group": 7,
+      "scene": 7,
+      "person": 4,
+      "participants": [],
+      "when": {
+        "quest": 73,
+        "stage": "done"
+      },
+      "mode": "auto",
+      "priority": 8,
+      "hidden": false,
+      "pause": {
+        "any": []
+      },
+      "journal": "Нина хочет узнать, кто девушка на фотографии. Показать снимок Рут у стойки.",
+      "dialog": {
+        "version": 1,
+        "start": 340,
+        "nodes": [
+          {
+            "id": 340,
+            "speaker": 0,
+            "phrase": {
+              "en": "Ruth, do you know the woman in this photograph?",
+              "ru": "Рут, вы знаете девушку на этой фотографии?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 341,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "phone-booth-1985"
+            ]
+          },
+          {
+            "id": 341,
+            "speaker": 4,
+            "phrase": {
+              "en": "Where did you find this? I haven't seen it in years.",
+              "ru": "Где вы это нашли? Я много лет её не видела.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 342,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 342,
+            "speaker": 0,
+            "phrase": {
+              "en": "Nina found it in an old box. So you know her?",
+              "ru": "Нина нашла её в старой коробке. Значит, вы её знаете?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 343,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 343,
+            "speaker": 4,
+            "phrase": {
+              "en": "That's me. I was twenty years old.",
+              "ru": "Это я. Мне было двадцать.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 129,
+                "phrase": {
+                  "en": "Why did you come here?",
+                  "ru": "Почему вы сюда приехали?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 344,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 130,
+                "phrase": {
+                  "en": "Who did you call that day?",
+                  "ru": "Кому вы тогда позвонили?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 345,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 131,
+                "phrase": {
+                  "en": "Who took the picture?",
+                  "ru": "Кто сделал снимок?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 346,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 132,
+                "phrase": {
+                  "en": "Can I show you something else?",
+                  "ru": "Можно показать вам кое-что ещё?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 347,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "photos": [
+              "young-ruth-closeup"
+            ]
+          },
+          {
+            "id": 344,
+            "speaker": 4,
+            "phrase": {
+              "en": "I got my first job here, at this very library. I was going to stay for six months. Well, I'm still here.",
+              "ru": "Я получила здесь первую работу, в этой самой библиотеке. Собиралась остаться на полгода. Ну вот, я всё ещё здесь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 343,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 345,
+            "speaker": 4,
+            "phrase": {
+              "en": "My mother. She was worried. I told her everything was fine. Then I put the phone down and cried.",
+              "ru": "Маме. Она волновалась. Я сказала, что всё хорошо. Потом положила трубку и расплакалась.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 343,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 346,
+            "speaker": 4,
+            "phrase": {
+              "en": "A young man at the station. He helped me with my suitcase. Later, he became my husband.",
+              "ru": "Молодой человек на вокзале. Он помог мне с чемоданом. Позже он стал моим мужем.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 343,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 347,
+            "speaker": 4,
+            "phrase": {
+              "en": "The flowers are lovely. And the little bird is still there.",
+              "ru": "Какие красивые цветы. А маленькая птица всё ещё там.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 348,
+            "commands": [],
+            "answers": [],
+            "photos": [
+              "station-then-and-now"
+            ]
+          },
+          {
+            "id": 348,
+            "speaker": 0,
+            "phrase": {
+              "en": "You remember the bird?",
+              "ru": "Вы помните птицу?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 349,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 349,
+            "speaker": 4,
+            "phrase": {
+              "en": "Of course. I looked at it while I waited for my mother to answer.",
+              "ru": "Конечно. Я смотрела на неё, пока ждала, когда мама ответит.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 350,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 350,
+            "speaker": 0,
+            "phrase": {
+              "en": "Can Nina use your photo for her project?",
+              "ru": "Нина может использовать ваше фото для своей работы?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 351,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 351,
+            "speaker": 4,
+            "phrase": {
+              "en": "Of course. Can I have a copy of both pictures?",
+              "ru": "Конечно. Можно мне по копии каждой фотографии?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 352,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 352,
+            "speaker": 0,
+            "phrase": {
+              "en": "I'm sure Mia can help with that.",
+              "ru": "Уверен, Мия сможет помочь.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 353,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 353,
+            "speaker": 4,
+            "phrase": {
+              "en": "Thank you, Alex. You've made my day.",
+              "ru": "Спасибо, Алекс. Ты меня очень порадовал.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 77,
+                "type": "finish",
+                "target": 74
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 75,
+      "name": "Эпилог в читальном зале",
+      "group": 7,
+      "scene": 8,
+      "person": 5,
+      "participants": [],
+      "when": {
+        "quest": 74,
+        "stage": "done"
+      },
+      "mode": "auto",
+      "priority": 8,
+      "hidden": false,
+      "pause": {
+        "any": []
+      },
+      "journal": "Девушка на фотографии — Рут. Она разрешила использовать снимки. Рассказать Нине.",
+      "dialog": {
+        "version": 1,
+        "start": 354,
+        "nodes": [
+          {
+            "id": 354,
+            "speaker": 5,
+            "phrase": {
+              "en": "Did Ruth know her?",
+              "ru": "Рут её знала?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 355,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 355,
+            "speaker": 0,
+            "phrase": {
+              "en": "The woman in the photo was Ruth.",
+              "ru": "Девушка на фотографии — это Рут.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 356,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 356,
+            "speaker": 5,
+            "phrase": {
+              "en": "Our Ruth? I looked through all those boxes, and she was in the next room!",
+              "ru": "Наша Рут? Я пересмотрела все эти коробки, а она сидела в соседней комнате!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 357,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 357,
+            "speaker": 0,
+            "phrase": {
+              "en": "She came for her first job. She planned to stay for six months.",
+              "ru": "Она приехала ради первой работы. Планировала остаться на полгода.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 358,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 358,
+            "speaker": 5,
+            "phrase": {
+              "en": "I came here for a few months too.",
+              "ru": "Я тоже приехала на несколько месяцев.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 133,
+                "phrase": {
+                  "en": "Maybe you'll stay too.",
+                  "ru": "Может, и ты останешься.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 359,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 134,
+                "phrase": {
+                  "en": "I'd be happy if you stayed.",
+                  "ru": "Я был бы рад, если бы ты осталась.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 360,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 135,
+                "phrase": {
+                  "en": "Just stay away from phone booths.",
+                  "ru": "Только держись подальше от телефонных будок.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 361,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 359,
+            "speaker": 5,
+            "phrase": {
+              "en": "Maybe. Who knows?",
+              "ru": "Может быть. Кто знает?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 362,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 360,
+            "speaker": 5,
+            "phrase": {
+              "en": "Really? That's nice to hear.",
+              "ru": "Правда? Приятно это слышать.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 362,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 361,
+            "speaker": 5,
+            "phrase": {
+              "en": "I think I'm safe. They're all gone.",
+              "ru": "Думаю, я в безопасности. Их больше нет.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 362,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 362,
+            "speaker": 5,
+            "phrase": {
+              "en": "I want to find more stories like this one. Old photos, real people, their memories.",
+              "ru": "Хочу найти ещё такие истории. Старые фото, реальные люди, их воспоминания.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 363,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 363,
+            "speaker": 0,
+            "phrase": {
+              "en": "The library could show them to everyone.",
+              "ru": "Библиотека могла бы показать их всем.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 364,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 364,
+            "speaker": 5,
+            "phrase": {
+              "en": "I could put the photos next to the map. One story for each place.",
+              "ru": "Я могла бы разместить фото рядом с картой. По истории для каждого места.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 365,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 365,
+            "speaker": 5,
+            "phrase": {
+              "en": "But first I need to talk to Ruth.",
+              "ru": "Но сначала мне нужно поговорить с Рут.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 366,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 366,
+            "speaker": 0,
+            "phrase": {
+              "en": "She's in the next room.",
+              "ru": "Она в соседней комнате.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 367,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 367,
+            "speaker": 5,
+            "phrase": {
+              "en": "Very funny, Alex.",
+              "ru": "Очень смешно, Алекс.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 78,
+                "type": "finish",
+                "target": 75
+              }
+            ],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
     }
   ],
   "sms": [
@@ -4944,6 +8421,243 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "id": 5,
+      "name": "Нина нашла фотографию",
+      "person": 5,
+      "group": 7,
+      "deliveryScene": 0,
+      "when": {
+        "all": [
+          {
+            "quest": 13,
+            "stage": "done"
+          },
+          {
+            "quest": 38,
+            "stage": "done"
+          }
+        ]
+      },
+      "dialog": {
+        "version": 1,
+        "start": 205,
+        "nodes": [
+          {
+            "id": 205,
+            "speaker": 5,
+            "phrase": {
+              "en": "Hi, Alex! Are you busy?",
+              "ru": "Привет, Алекс! Ты занят?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 206,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 206,
+            "speaker": 0,
+            "phrase": {
+              "en": "Not really. What's up?",
+              "ru": "Не особо. Что случилось?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 207,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 207,
+            "speaker": 5,
+            "phrase": {
+              "en": "I found an old photo. Can you come to the library?",
+              "ru": "Я нашла старую фотографию. Можешь прийти в библиотеку?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 73,
+                "phrase": {
+                  "en": "Sure. I'll be there soon.",
+                  "ru": "Конечно. Скоро буду.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 0,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": [
+                  {
+                    "id": 68,
+                    "type": "accept",
+                    "target": 67
+                  }
+                ]
+              },
+              {
+                "id": 74,
+                "phrase": {
+                  "en": "Is this for your research?",
+                  "ru": "Это для твоего исследования?",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 208,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              },
+              {
+                "id": 75,
+                "phrase": {
+                  "en": "Maybe later.",
+                  "ru": "Возможно, позже.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 209,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 208,
+            "speaker": 5,
+            "phrase": {
+              "en": "Yes. And I need a detective.",
+              "ru": "Да. И мне нужен детектив.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 76,
+                "phrase": {
+                  "en": "Sure. I'll be there soon.",
+                  "ru": "Конечно. Скоро буду.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 0,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": [
+                  {
+                    "id": 69,
+                    "type": "accept",
+                    "target": 67
+                  }
+                ]
+              },
+              {
+                "id": 77,
+                "phrase": {
+                  "en": "Maybe later.",
+                  "ru": "Возможно, позже.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 209,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 209,
+            "speaker": 5,
+            "phrase": {
+              "en": "Sure. I’ll be in the reading room.",
+              "ru": "Конечно. Я буду в читальном зале.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
+      }
+    },
+    {
+      "id": 6,
+      "name": "Совет Нины",
+      "person": 5,
+      "group": 7,
+      "deliveryScene": 0,
+      "when": {
+        "quest": 70,
+        "stage": "done"
+      },
+      "dialog": {
+        "version": 1,
+        "start": 210,
+        "nodes": [
+          {
+            "id": 210,
+            "speaker": 0,
+            "phrase": {
+              "en": "It was at the station. I still don't know which side.",
+              "ru": "Она стояла у вокзала. Я пока не знаю, с какой стороны.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 211,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 211,
+            "speaker": 5,
+            "phrase": {
+              "en": "Can you show the photos to Mia? She's good at spotting details.",
+              "ru": "Можешь показать фотографии Мии? Она хорошо замечает детали.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 212,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 212,
+            "speaker": 0,
+            "phrase": {
+              "en": "Good idea. I'll visit her.",
+              "ru": "Хорошая идея. Зайду к ней.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ],
+        "onExit": "resume"
       }
     }
   ],

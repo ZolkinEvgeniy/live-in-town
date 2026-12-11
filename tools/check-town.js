@@ -304,3 +304,58 @@ console.log('Проверены шесть порядков обхода, обе
   }
   console.log('Проверены выбор сюжета, возврат к реплике после загрузки и изолированные тестовые предыстории.');
 }
+
+function checkPhoneBooth(later) {
+  const {createSceneTest}=require('../apps/game/town-engine');
+  for(const finished of [[],[13],[38]]){
+    const game=createSceneTest(project,1,null,{finished,flags:[1]});
+    assert.ok(!game.allowed('sms',5));
+  }
+  let game=createSceneTest(project,1,null,{finished:[13,35,36,37,38]});
+  const go=(...scenes)=>scenes.forEach(scene=>assert.ok(game.move(scene),'Переход в '+scene));
+  const replies=[
+    later?'Maybe later.':"Sure. I'll be there soon.",
+    'A young woman and a phone booth.','A suitcase.','A building.',
+    'Can I see a picture?','A big tree.','A street lamp.','A bench.','There were two phone booths.',
+    'A small metal bird.','To the right.','To the left.','The one on the left.',
+    'To the left of the entrance.','Between the lamp and the bench.','A flower bed.',
+    'To the left of the entrance, between the lamp and the bench.','Take a photo.',
+    'Can I show you something else?',later?'Just stay away from phone booths.':"Maybe you'll stay too."
+  ];
+  function play(type,id){
+    assert.ok(game.begin(type,id),'Начало '+type+' #'+id);
+    for(let steps=0;game.current(type,id);steps++){
+      assert.ok(steps<80);
+      const n=game.current(type,id);
+      const answers=game.answers(n);
+      if(id===67 && n.phrase.en==='What can you see in the picture?' && !game.s.positions['quests/67'].choices.length){
+        assert.ok(game.advance(type,id,answers.find(a=>a.phrase.en==='A man and a bicycle.').id));
+        game=create(project,game.s);
+        assert.equal(game.current(type,id).phrase.en,'Are you sure? Take another look.');
+        continue;
+      }
+      const reply=answers.length?replies.shift():null;
+      const choice=answers.find(a=>a.phrase.en===reply);
+      assert.ok(!answers.length || choice,n.phrase.en);
+      assert.ok(game.advance(type,id,choice?.id||0));
+    }
+    assert.equal(type==='sms'?game.s.sms[id].done:game.stage(id)==='done',true);
+  }
+  play('sms',5);
+  go(0,7,8);play('quests',67);
+  go(7,0,10);play('quests',68);
+  go(0,7,8);play('quests',69);
+  go(7,0,22,23);play('quests',70);
+  if(later)play('sms',6);
+  go(22,0,6);play('quests',71);
+  assert.equal(game.allowed('quests',72),false);
+  go(0,22);play('quests',72);
+  go(0,7,8);play('quests',73);
+  go(7);play('quests',74);
+  go(8);play('quests',75);
+  assert.equal(replies.length,0);
+  assert.equal(game.allowed('quests',75),false);
+}
+checkPhoneBooth(false);
+checkPhoneBooth(true);
+console.log('Проверены оба условия открытия и прохождение «Где стояла будка?» до эпилога.');

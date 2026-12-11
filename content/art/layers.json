@@ -2,6 +2,8 @@
   "version": 1,
   "coordinates": "Pixels from the upper-left corner of the 972 × 706 frame",
   "scenes": {
+    "station-square": {"background":"station/station-square.png","width":972,"height":706,"layers":{}},
+    "station-ticket-office-george": {"background":"station/station-ticket-office-george.png","width":972,"height":706,"layers":{}},
     "home": {
       "reference": "../../../images/home.png",
       "background": "home/background.png",
@@ -201,6 +203,17 @@
     }
   },
   "photos": {
+    "phone-booth-1985": {"file":"station/phone-booth-1985.jpg","alt":"Девушка у будки"},
+    "phone-booth-back": {"file":"station/phone-booth-back.jpg","alt":"Оборот снимка"},
+    "phone-booth-bird-detail": {"file":"station/phone-booth-bird-detail.jpg","alt":"Птица на старом снимке"},
+    "phone-booth-place-today": {"file":"station/phone-booth-place-today.jpg","alt":"Фотография Алекса на площади"},
+    "station-1985": {"file":"station/station-1985.jpg","alt":"Архивный снимок Джорджа"},
+    "station-lamps-detail": {"file":"station/station-lamps-detail.jpg","alt":"Два фонаря"},
+    "station-then-and-now": {"file":"station/station-then-and-now.jpg","alt":"Тогда и сейчас"},
+    "station-today": {"file":"station/station-today.jpg","alt":"Площадь сегодня"},
+    "two-phone-booths": {"file":"station/two-phone-booths.jpg","alt":"Две будки"},
+    "young-ruth-closeup": {"file":"station/young-ruth-closeup.jpg","alt":"Девушка с чемоданом"},
+    "grocery-phone-booth": {"file":"station/grocery-phone-booth.jpg","alt":"Снимок Лены"},
     "sophie-notice": {"file":"sophie/notice.jpg","alt":"Объявление о парковке"},
     "sophie-path": {"file":"sophie/path.jpg","alt":"Вход на тропу"},
     "sophie-draft": {"file":"sophie/draft.jpg","alt":"Первый набросок Софи"},

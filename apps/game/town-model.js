@@ -6,8 +6,8 @@ const TownModel = (() => {
   const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
   const art = {
     scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo','workshop',
-      'grocery-checkout','police-station'],
-    portrait:['barista','mia','clerk','player','ruth','nina','lena','sophie','officer'],
+      'grocery-checkout','police-station','station-square','station-ticket-office-george'],
+    portrait:['barista','mia','clerk','player','ruth','nina','lena','sophie','officer','george'],
     person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop','sophie-gazebo'],
     prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera','workshop-foreground',
       'gazebo-parking-plan'],
@@ -16,6 +16,17 @@ const TownModel = (() => {
     map:['town-map']
   };
   const defaultAlbum = [
+    {id:'phone-booth-1985',name:'Девушка у будки'},
+    {id:'phone-booth-back',name:'Оборот снимка'},
+    {id:'phone-booth-bird-detail',name:'Птица на старом снимке'},
+    {id:'phone-booth-place-today',name:'Фотография Алекса на площади'},
+    {id:'station-1985',name:'Архивный снимок Джорджа'},
+    {id:'station-lamps-detail',name:'Два фонаря'},
+    {id:'station-then-and-now',name:'Тогда и сейчас'},
+    {id:'station-today',name:'Площадь сегодня'},
+    {id:'two-phone-booths',name:'Две будки'},
+    {id:'young-ruth-closeup',name:'Девушка с чемоданом'},
+    {id:'grocery-phone-booth',name:'Снимок Лены'},
     {id:'old-gazebo',name:'Старый снимок беседки'},
     {id:'alex-gazebo',name:'Фотография Алекса'},
     {id:'sophie-notice',name:'Объявление о парковке'},

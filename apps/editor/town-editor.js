@@ -6,6 +6,7 @@
   const commands={finish:'Завершить задание',accept:'Принять поручение',flag:'Установить метку',deliver:'Доставить письмо'};
   const stages={new:'Не начато',active:'В процессе',paused:'На паузе',done:'Закончено',accepted:'Принято',delivered:'Доставлено',read:'Прочитано'};
   const arts={
+    george:"Джордж", "station-square":"Вокзальная площадь", "station-ticket-office-george":"Касса вокзала",
     'police-station':'Полицейский участок', sophie:'Софи', officer:'Полицейский',
     home:'Дом',counter:'Стойка',table:'Столик у окна',pickup:'Почта',studio:'Фотомастерская',
     'library-counter':'Библиотека · стойка','library-reading-room':'Библиотека · читальный зал','library-shelves':'Библиотека · стеллажи',
