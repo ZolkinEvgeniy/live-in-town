@@ -61,6 +61,7 @@ npm run lan -- 192.168.0.10
 Установите PowerShell 7, JDK и Android SDK Platform 30. Скрипт использует Android SDK Build-Tools 30.0.2 по умолчанию. Если для вашей ОС или архитектуры установлена другая версия, передайте её через `-BuildToolsVersion` и используйте совместимую версию JDK. Укажите пути к JDK и SDK в `JAVA_HOME` и `ANDROID_HOME` либо передайте их через `-Jdk` и `-Sdk`.
 
 ```sh
+npm ci --prefix android
 pwsh -NoProfile -File ./android/build.ps1
 ```
 

@@ -24,7 +24,7 @@ import java.util.Set;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final String START_PAGE = "https://" + HOST + "/index.html";
+    private static final String START_PAGE = "https://" + HOST + "/game/index.html";
     private static final String SPEECH_BRIDGE = "CornerCafeSpeech";
 
     private WebView webView;
@@ -37,6 +37,7 @@ public final class MainActivity extends Activity {
         webView = new WebView(this);
         webView.setBackgroundColor(0xfffbf3e6);
         webView.getSettings().setJavaScriptEnabled(true);
+        webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setAllowFileAccess(false);
         webView.getSettings().setAllowContentAccess(false);
         webView.setWebViewClient(new BundledGame());
@@ -161,31 +162,20 @@ public final class MainActivity extends Activity {
                     || !HOST.equals(uri.getHost()) || uri.getPort() != -1) return missing();
 
             String path = uri.getPath();
-            if (path == null) return missing();
+            if (path == null || !path.startsWith("/game/") || path.contains("\\")
+                    || path.contains("/../") || path.contains("/./")) return missing();
+
             String mime;
-            switch (path) {
-                case "/index.html":
-                    mime = "text/html";
-                    break;
-                case "/game.css":
-                    mime = "text/css";
-                    break;
-                case "/game.js":
-                case "/lines.js":
-                case "/district-scene.js":
-                case "/cafe-scene.js":
-                    mime = "application/javascript";
-                    break;
-                case "/assets/home-office-03.png":
-                case "/assets/neighborhood-map-04.png":
-                case "/assets/pickup-point-01.png":
-                    mime = "image/png";
-                    break;
-                default:
-                    return missing();
-            }
+            if (path.endsWith(".html")) mime = "text/html";
+            else if (path.endsWith(".css")) mime = "text/css";
+            else if (path.endsWith(".js")) mime = "application/javascript";
+            else if (path.endsWith(".jpg")) mime = "image/jpeg";
+            else if (path.endsWith(".png")) mime = "image/png";
+            else if (path.endsWith(".svg")) mime = "image/svg+xml";
+            else return missing();
+
             try {
-                return new WebResourceResponse(mime, "image/png".equals(mime) ? null : "UTF-8",
+                return new WebResourceResponse(mime, mime.startsWith("image/") ? null : "UTF-8",
                         getAssets().open(path.substring(1)));
             } catch (IOException e) {
                 return missing();

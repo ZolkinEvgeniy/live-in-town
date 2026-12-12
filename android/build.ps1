@@ -48,6 +48,8 @@ $env:JAVA_HOME = $Jdk
 try {
     $classes = Join-Path $scratch 'classes'
     New-Item -ItemType Directory -Path $classes, $output -Force | Out-Null
+    $gameAssets = Join-Path $scratch 'game'
+    Invoke-BuildTool 'node' @((Join-Path $PSScriptRoot 'prepare-game.js'), (Join-Path $web 'game'), $gameAssets)
     $compiledResources = Join-Path $scratch 'resources.zip'
     $baseApk = Join-Path $scratch 'base.apk'
     $unsignedApk = Join-Path $scratch 'aligned.apk'
@@ -68,9 +70,9 @@ try {
     $archive = [IO.Compression.ZipFile]::Open($baseApk, [IO.Compression.ZipArchiveMode]::Update)
     try {
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $dex, 'classes.dex')
-        foreach ($asset in (Get-ChildItem -LiteralPath $web -Recurse -File)) {
-            $relative = $asset.FullName.Substring($web.Length + 1).Replace([IO.Path]::DirectorySeparatorChar, '/')
-            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $asset.FullName, "assets/$relative")
+        foreach ($asset in (Get-ChildItem -LiteralPath $gameAssets -Recurse -File)) {
+            $relative = $asset.FullName.Substring($gameAssets.Length + 1).Replace([IO.Path]::DirectorySeparatorChar, '/')
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $asset.FullName, "assets/game/$relative")
         }
     } finally {
         $archive.Dispose()
