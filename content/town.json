@@ -23,23 +23,48 @@
     {
       "id": "parcel-returned",
       "name": "Посылка передана баристе",
-      "finished": [1, 2],
-      "acceptedMail": [1]
+      "finished": [
+        1,
+        2
+      ],
+      "acceptedMail": [
+        1
+      ]
     },
     {
       "id": "recipe-requested",
       "name": "Нина попросила найти рецепт",
-      "flags": [2],
-      "finished": [12],
-      "accepted": [13]
+      "flags": [
+        2
+      ],
+      "finished": [
+        12
+      ],
+      "accepted": [
+        13
+      ]
     },
     {
       "id": "mia-photo",
       "name": "Мия подарила фотографию, Софи ждёт в беседке",
-      "finished": [1, 2, 3, 35, 36, 37, 38],
-      "acceptedMail": [1],
-      "answered": [4],
-      "flags": [1]
+      "finished": [
+        1,
+        2,
+        3,
+        35,
+        36,
+        37,
+        38
+      ],
+      "acceptedMail": [
+        1
+      ],
+      "answered": [
+        4
+      ],
+      "flags": [
+        1
+      ]
     }
   ],
   "groups": [
@@ -924,6 +949,12 @@
                 ]
               }
             ]
+          },
+          "visual": {
+            "x": 20,
+            "y": 35.69405099150141,
+            "w": 24.691358024691358,
+            "h": 64.30594900849859
           }
         },
         {
