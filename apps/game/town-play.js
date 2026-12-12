@@ -330,6 +330,17 @@
   }
   function modal(title){$('modal-title').textContent=title;$('modal-body').replaceChildren();if(!$('modal').open)$('modal').showModal();return $('modal-body');}
   $('dismiss').onclick=()=>$('modal').close();
+  window.CornerCafe = {
+    back(){
+      for(const id of ['photo-viewer','modal']){
+        if($(id).open){$(id).close();return true;}
+      }
+      if(screen.kind==='world')return false;
+      leave();
+      return true;
+    },
+    pause(){silence();save();}
+  };
   $('journal').onclick=()=>{
     const body=modal('Журнал');
     if(!game.s.journal.some(j=>j.text))body.append(el('p','muted','Здесь появятся принятые поручения.'));

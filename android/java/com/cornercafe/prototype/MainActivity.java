@@ -3,6 +3,7 @@ package com.cornercafe.prototype;
 import android.app.Activity;
 import android.media.AudioAttributes;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -10,6 +11,8 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -42,13 +45,31 @@ public final class MainActivity extends Activity {
         webView.getSettings().setAllowContentAccess(false);
         webView.setWebViewClient(new BundledGame());
         webView.addJavascriptInterface(new SpeechBridge(), SPEECH_BRIDGE);
+        if (Build.VERSION.SDK_INT >= 35) {
+            webView.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
+                params.setMargins(bars.left, bars.top, bars.right, bars.bottom);
+                view.setLayoutParams(params);
+                return insets.inset(bars);
+            });
+        }
         setContentView(webView);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
         initializeSpeech();
         webView.loadUrl(START_PAGE);
     }
 
     @Override
     public void onBackPressed() {
+        handleBack();
+    }
+
+    private void handleBack() {
         webView.evaluateJavascript("Boolean(window.CornerCafe && CornerCafe.back())", result -> {
             if (!"true".equals(result) && !isFinishing()) finish();
         });

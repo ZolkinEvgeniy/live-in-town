@@ -58,7 +58,7 @@ npm run lan -- 192.168.0.10
 
 ## Сборка Android APK
 
-Установите PowerShell 7, JDK и Android SDK Platform 30. Скрипт использует Android SDK Build-Tools 30.0.2 по умолчанию. Если для вашей ОС или архитектуры установлена другая версия, передайте её через `-BuildToolsVersion` и используйте совместимую версию JDK. Укажите пути к JDK и SDK в `JAVA_HOME` и `ANDROID_HOME` либо передайте их через `-Jdk` и `-Sdk`.
+Установите PowerShell 7, JDK 21, Android SDK Platform 37.0 (`platforms;android-37.0`) и Build-Tools 37.0.0. Укажите пути к JDK и SDK в `JAVA_HOME` и `ANDROID_HOME` либо передайте их через `-Jdk` и `-Sdk`. Для другой версии Build-Tools используйте `-BuildToolsVersion`. Игра рассчитана на Android 10 и новее (minSdk 29, targetSdk 37).
 
 ```sh
 npm ci --prefix android

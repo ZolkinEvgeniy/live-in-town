@@ -1,11 +1,11 @@
 param(
-    [string] $Sdk = $env:ANDROID_SDK_ROOT,
+    [string] $Sdk = $env:ANDROID_HOME,
     [string] $Jdk = $env:JAVA_HOME,
-    [string] $BuildToolsVersion = '30.0.2'
+    [string] $BuildToolsVersion = '37.0.0'
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $Sdk) { $Sdk = $env:ANDROID_HOME }
+if (-not $Sdk) { $Sdk = $env:ANDROID_SDK_ROOT }
 if (-not $Sdk -or -not $Jdk) {
     throw 'Provide an Android SDK path (-Sdk) and a JDK path (-Jdk).'
 }
@@ -18,7 +18,7 @@ function Invoke-BuildTool([string] $ToolPath, [string[]] $ToolArguments) {
 $workspace = Split-Path $PSScriptRoot -Parent
 $web = Join-Path $workspace 'dist'
 $tools = Join-Path $Sdk "build-tools/$BuildToolsVersion"
-$androidJar = Join-Path $Sdk 'platforms/android-30/android.jar'
+$androidJar = Join-Path $Sdk 'platforms/android-37.0/android.jar'
 $manifest = Join-Path $PSScriptRoot 'AndroidManifest.xml'
 $source = Join-Path $PSScriptRoot 'java/com/cornercafe/prototype/MainActivity.java'
 $resources = Join-Path $PSScriptRoot 'res'
@@ -60,7 +60,7 @@ try {
     Invoke-BuildTool $aapt2 @('compile', '--dir', $resources, '-o', $compiledResources)
     Invoke-BuildTool $aapt2 @('link', '-o', $baseApk, '-I', $androidJar,
         '--manifest', $manifest, $compiledResources)
-    Invoke-BuildTool $javac @('-encoding', 'UTF-8', '-source', '8', '-target', '8',
+    Invoke-BuildTool $javac @('-encoding', 'UTF-8', '--release', '17',
         '-classpath', $androidJar, '-d', $classes, $source)
     Invoke-BuildTool $jarTool @('cf', $jar, '-C', $classes, '.')
     Invoke-BuildTool $d8 @('--release', '--min-api', '29', '--lib', $androidJar,
