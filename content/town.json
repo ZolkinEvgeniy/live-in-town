@@ -1992,8 +1992,8 @@
             "id": 77,
             "speaker": 5,
             "phrase": {
-              "en": "I’m glad you came back. I spent all morning looking at old photos. It’s nice to talk about pie for a change.",
-              "ru": "Хорошо, что ты вернулся. Я всё утро смотрела старые фотографии. Приятно для разнообразия поговорить о пироге.",
+              "en": "I spent all morning looking at old photos. It’s nice to talk about pie for a change.",
+              "ru": "Я всё утро смотрела старые фотографии. Приятно для разнообразия поговорить о пироге.",
               "hint": "",
               "say": ""
             },
