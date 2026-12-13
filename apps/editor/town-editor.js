@@ -23,6 +23,7 @@
     'mail-unread':'Конверт компьютера', 'sms-unread':'Конверт телефона'
   };
   let p,base,revision,type='project',selected=0,dirty=false,tab='edit',uid=0,placementScene=0;
+  let graphState={}, closeGraph;
   const token=sessionStorage.getItem('town.editor.preview') || globalThis.crypto?.randomUUID?.() || String(Date.now());
   sessionStorage.setItem('town.editor.preview',token);
   const first=t=>p[t][0]?.id||0, thing=()=>type==='project'?p:get(p[type],selected);
@@ -140,11 +141,13 @@
       ref(box,'Начальная реплика по условию',d.alternateStart,'node',d.nodes);
     }
     list(box,'Реплики',d.nodes,()=>node(r.person),(b,n)=>{
+      b.parentElement.dataset.graphSource='node-'+n.id;
       ref(b,'Кто говорит',n,'speaker',p.people.filter(w=>w.id===r.person || r.participants?.includes(w.id)),p.hero);
       if(n.recipe)phrase(b,'Карточка рецепта',n.recipe);
       photoPicker(b,n);
       phrase(b,'Реплика',n.phrase);ref(b,'Далее без выбора',n,'to',d.nodes,'Конец разговора');effects(b,n);
       list(b,'Ответы игрока',n.answers,()=>({id:M.take(p,'answers'),phrase:M.phrase(),to:0,when:M.empty(),fallback:false,commands:[]}),(ab,a)=>{
+        ab.parentElement.dataset.graphSource='answer-'+a.id;
         photoPicker(ab,a);
         phrase(ab,'Ответ',a.phrase);ref(ab,'Следующая реплика',a,'to',d.nodes,'Конец разговора');input(ab,'Запасной ответ',a,'fallback','checkbox');
         condition(ab,'Условие видимости',a.when);effects(ab,a);
@@ -173,7 +176,7 @@
     if(t==='mail')Object.assign(r,{mode:'condition',target:0,body:M.phrase(),subject:M.phrase()});
     return r;
   }
-  function select(t,id){type=t;selected=id;placementScene=0;tab='edit';render(true);}
+  function select(t,id){type=t;selected=id;placementScene=0;tab='edit';graphState={};render(true);}
   function nav(){
     const root=$('library'),q=$('search').value.trim().toLowerCase(),expanded=[...root.querySelectorAll('details[open]')].map(d=>d.dataset.type);
     root.replaceChildren(btn(labels.project,()=>select('project',0),'navrow '+(type==='project'?'active':'')));
@@ -448,18 +451,42 @@
     const row=container(root,'bar previewbar');row.append(btn('Начать тест заново',()=>launch(true)),btn('Обновить проект в тесте',()=>launch(false)));
     root.append(frame);launch(false);
   }
+  function openDialogueEntry(key){
+    tab='edit';render(true);
+    const entry=[...$('form').querySelectorAll('[data-graph-source]')].find(item=>item.dataset.graphSource===key);
+    if(!entry)return;
+    for(let parent=entry;parent && parent!==$('form');parent=parent.parentElement){
+      if(parent.tagName==='DETAILS')parent.open=true;
+    }
+    entry.firstElementChild.focus();
+    entry.scrollIntoView({block:'center'});
+  }
   function render(fresh=false){
-    const formRoot=$('form');
+    const formRoot=$('form'), graphRoot=$('graph');
+    const canGraph=(type==='quests'||type==='sms')&&Boolean(thing()?.dialog);
     const open=fresh?null:[...formRoot.querySelectorAll('details')].map(d=>d.open);
-    nav();formRoot.replaceChildren();$('test').hidden=tab!=='test';formRoot.hidden=tab!=='edit';
-    $('edit-tab').classList.toggle('active',tab==='edit');$('preview-tab').classList.toggle('active',tab==='test');
+    closeGraph?.();closeGraph=undefined;
+    if(tab==='graph'&&!canGraph)tab='edit';
+    nav();formRoot.replaceChildren();graphRoot.replaceChildren();
+    if(tab!=='test')$('test').replaceChildren();
+    $('test').hidden=tab!=='test';formRoot.hidden=tab!=='edit';graphRoot.hidden=tab!=='graph';
+    $('graph-tab').hidden=!canGraph;
+    for(const [id,mode] of [['edit-tab','edit'],['graph-tab','graph'],['preview-tab','test']]){
+      $(id).classList.toggle('active',tab===mode);
+      $(id).setAttribute('aria-pressed',String(tab===mode));
+    }
     if(tab==='edit'){
-      $('test').replaceChildren();form(formRoot);
+      form(formRoot);
       if(open)formRoot.querySelectorAll('details').forEach((d,i)=>{if(i<open.length)d.open=open[i];});
+    }else if(tab==='graph'){
+      closeGraph=TownDialogueGraph.mount(graphRoot,{
+        project:p,owner:thing(),type,state:graphState,commands,stages,openDialogueEntry,openCard:select
+      });
     }else testView();
   }
   $('search').oninput=()=>nav();
   $('edit-tab').onclick=()=>{tab='edit';render(true);};
+  $('graph-tab').onclick=()=>{tab='graph';render(true);};
   $('preview-tab').onclick=()=>{tab='test';render(true);};
   $('save').onclick=async()=>{
     const save=$('save');
