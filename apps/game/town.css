@@ -161,6 +161,8 @@ h1 { font-size: clamp(21px, 5.5vw, 28px); line-height: 1.12; font-weight: normal
 .topic, .entry { margin-top: 10px; padding: 8px 10px; background: #fffbf2; border-left: 3px solid #89a08b; font-size: 14px; }
 .entry small, .muted { color: var(--muted); }
 .entry small { display: block; }
+.journal-group + .journal-group { margin-top: 16px; }
+.entry.unfinished { background: #e9f2ed; border-left-color: var(--green); font-weight: 600; }
 dialog, #inspector { background: var(--cream); border: 1px solid var(--line); border-radius: 12px; }
 dialog { width: min(400px, 92vw); color: var(--ink); padding: 16px; max-height: 85vh; }
 dialog::backdrop { background: #352a2290; }
@@ -191,7 +193,7 @@ footer { display:flex; justify-content:space-between; align-items:center; paddin
 .panel { padding:8px; color:#0b345f; overflow-wrap:anywhere; }
 .speech-card,.reply-card { padding:10px 12px; }
 .speech-card { background:#fddace; border-color:#f48168; }
-.reply-card { background:#b7dcf8; border-color:#5eaff4; }
+.reply-card,.speech-card.hero { background:#b7dcf8; border-color:#5eaff4; }
 .row .speaker { font-size:1.15rem; }
 .row .tools,.reply-card .row > button { margin-left:auto; }
 .row .tools { gap:0; }

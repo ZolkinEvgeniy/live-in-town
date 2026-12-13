@@ -241,7 +241,7 @@
     panel.setAttribute('aria-label',type==='sms'?'Переписка':'Разговор');
     const who=person(node.speaker),row=el('div','row');
     row.append(TownArt.avatar(who?.avatar||'player'),el('span','speaker',who?.name||project.hero));
-    const speechCard=el('div','speech-card');
+    const speechCard=el('div',who?'speech-card':'speech-card hero');
     speechCard.append(row,lineCard(node.phrase,null,row));panel.append(speechCard);
     appendPhotos(speechCard,node);
     if(node.recipe){
@@ -272,7 +272,8 @@
       panel.append(responses);
     }
     const nav=el('div','actions');
-    if(!node.answers.length)nav.append(button(node.to?'Далее':'Завершить',()=>next(0),'primary'));
+    if(answers.length===1)nav.append(button('Далее',()=>next(answers[0].id),'primary'));
+    else if(!node.answers.length)nav.append(button(node.to?'Далее':'Завершить',()=>next(0),'primary'));
     nav.append(button(owner.dialog.onExit==='restart'?'Закрыть':'Отложить',leave));panel.append(nav);
 
   }
@@ -343,11 +344,26 @@
   };
   $('journal').onclick=()=>{
     const body=modal('Журнал');
-    if(!game.s.journal.some(j=>j.text))body.append(el('p','muted','Здесь появятся принятые поручения.'));
-    for(const j of game.s.journal.filter(j=>j.text).slice().reverse()){
-      const q=find(project.quests,j.id),row=el('div','entry');
-      const status=!q?'Недоступно в этой версии':({new:'Принято',active:'В процессе',paused:'На паузе',done:'Закончено'})[game.stage(j.id)];
-      row.append(el('small','',status),el('p','',j.text));body.append(row);
+    const entries=game.s.journal.filter(j=>j.text).reverse().map(j=>({
+      text:j.text,stage:find(project.quests,j.id)?game.stage(j.id):'unavailable'
+    }));
+    if(!entries.length)body.append(el('p','muted','Здесь появятся принятые поручения.'));
+    const statuses={new:'Принято',active:'В процессе',paused:'На паузе',done:'Закончено',unavailable:'Недоступно в этой версии'};
+    const groups=[
+      {title:'Незавершённые',stages:['new','active','paused'],rowClass:'entry unfinished'},
+      {title:'Завершённые',stages:['done'],rowClass:'entry'},
+      {title:'Недоступные',stages:['unavailable'],rowClass:'entry'}
+    ];
+    for(const {title,stages,rowClass} of groups){
+      const tasks=entries.filter(j=>stages.includes(j.stage));
+      if(!tasks.length)continue;
+      const section=el('section','journal-group');
+      section.append(el('h3','',title));
+      for(const j of tasks){
+        const row=el('div',rowClass);
+        row.append(el('small','',statuses[j.stage]),el('p','',j.text));section.append(row);
+      }
+      body.append(section);
     }
   };
   function bookmark(view){
