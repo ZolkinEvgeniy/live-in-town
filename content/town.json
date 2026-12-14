@@ -12,11 +12,11 @@
     "devices": 3,
     "people": 13,
     "quests": 76,
-    "sms": 7,
+    "sms": 8,
     "mail": 2,
     "commands": 80,
-    "nodes": 368,
-    "answers": 136,
+    "nodes": 369,
+    "answers": 137,
     "codes": 3
   },
   "testHistories": [
@@ -8689,6 +8689,55 @@
           }
         ],
         "onExit": "resume"
+      }
+    },
+    {
+      "id": 7,
+      "name": "Прюветы",
+      "group": 1,
+      "when": {
+        "all": [
+          {
+            "quest": 35,
+            "stage": "done"
+          }
+        ]
+      },
+      "person": 3,
+      "dialog": {
+        "version": 1,
+        "start": 368,
+        "nodes": [
+          {
+            "id": 368,
+            "speaker": 3,
+            "phrase": {
+              "en": "Hello! How are you?",
+              "ru": "Привет!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 136,
+                "phrase": {
+                  "en": "I'm ok",
+                  "ru": "Нормалды",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 0,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          }
+        ]
       }
     }
   ],

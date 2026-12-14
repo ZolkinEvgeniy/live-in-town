@@ -24,6 +24,7 @@
   };
   let p,base,revision,type='project',selected=0,dirty=false,tab='edit',uid=0,placementScene=0;
   let graphState={}, closeGraph;
+  let storyView=false, storyGroup=0, storyState={}, closeStoryGraph;
   const token=sessionStorage.getItem('town.editor.preview') || globalThis.crypto?.randomUUID?.() || String(Date.now());
   sessionStorage.setItem('town.editor.preview',token);
   const first=t=>p[t][0]?.id||0, thing=()=>type==='project'?p:get(p[type],selected);
@@ -176,7 +177,10 @@
     if(t==='mail')Object.assign(r,{mode:'condition',target:0,body:M.phrase(),subject:M.phrase()});
     return r;
   }
-  function select(t,id){type=t;selected=id;placementScene=0;tab='edit';graphState={};render(true);}
+  function select(t,id,initialTab='edit'){
+    if(storyView)hideStoryGraph();
+    type=t;selected=id;placementScene=0;tab=initialTab;graphState={};render(true);
+  }
   function nav(){
     const root=$('library'),q=$('search').value.trim().toLowerCase(),expanded=[...root.querySelectorAll('details[open]')].map(d=>d.dataset.type);
     root.replaceChildren(btn(labels.project,()=>select('project',0),'navrow '+(type==='project'?'active':'')));
@@ -313,6 +317,7 @@
     input(root,'Название',r,'name');
     if(type==='groups'){
       const links=container(root,'bar');
+      links.append(btn('Показать на графе сюжетов',()=>openStoryGraph(r.id)));
       for(const t of ['mail','quests','sms'])for(const child of p[t].filter(x=>x.group===r.id))
         links.append(btn(labels[t]+' #'+child.id+' · '+child.name,()=>select(t,child.id)));
     }
@@ -461,7 +466,32 @@
     entry.firstElementChild.focus();
     entry.scrollIntoView({block:'center'});
   }
+  function hideStoryGraph(){
+    storyView=false;closeStoryGraph?.();closeStoryGraph=undefined;
+    $('story-graph').replaceChildren();$('story-graph').hidden=true;
+    document.querySelector('.layout').hidden=false;
+    $('story-graph-open').setAttribute('aria-pressed','false');
+  }
+  function openStoryGraph(group=0){
+    if(group)storyState={};
+    storyView=true;storyGroup=group;
+    closeGraph?.();closeGraph=undefined;
+    document.querySelector('.layout').hidden=true;
+    $('story-graph').hidden=false;
+    $('story-graph-open').setAttribute('aria-pressed','true');
+    render();
+    window.scrollTo(0,0);
+  }
   function render(fresh=false){
+    if(storyView){
+      const root=$('story-graph');
+      closeStoryGraph?.();root.replaceChildren();
+      closeStoryGraph=TownStoryGraph.mount(root,{
+        project:p,stages,openCard:select,initialGroup:storyGroup,state:storyState,
+        close:()=>{hideStoryGraph();render(true);$('story-graph-open').focus();}
+      });
+      return;
+    }
     const formRoot=$('form'), graphRoot=$('graph');
     const canGraph=(type==='quests'||type==='sms')&&Boolean(thing()?.dialog);
     const open=fresh?null:[...formRoot.querySelectorAll('details')].map(d=>d.open);
@@ -485,6 +515,10 @@
     }else testView();
   }
   $('search').oninput=()=>nav();
+  $('story-graph-open').onclick=()=>{
+    if(storyView){hideStoryGraph();render(true);}
+    else openStoryGraph();
+  };
   $('edit-tab').onclick=()=>{tab='edit';render(true);};
   $('graph-tab').onclick=()=>{tab='graph';render(true);};
   $('preview-tab').onclick=()=>{tab='test';render(true);};
@@ -492,7 +526,7 @@
     const save=$('save');
     try{
       const draft=M.validate(M.prepare(structuredClone(p),base),base);
-      save.disabled=true;document.querySelector('.layout').inert=true;
+      save.disabled=true;document.querySelector('.layout').inert=true;$('story-graph').inert=true;
       if(townStandalone){
         localStorage.setItem(M.browserProjectKey,JSON.stringify(draft));
         p=draft;
@@ -503,7 +537,9 @@
       }
       base=structuredClone(p);dirty=false;render();
       status(townStandalone?'Проект сохранён в браузере':'Проект сохранён и проверен');
-    }catch(err){status(err.message,true);}finally{save.disabled=false;document.querySelector('.layout').inert=false;}
+    }catch(err){status(err.message,true);}finally{
+      save.disabled=false;document.querySelector('.layout').inert=false;$('story-graph').inert=false;
+    }
   };
   window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
   $('export-project').onclick=()=>{
@@ -522,7 +558,7 @@
       const result=await response.json();p=result.data;revision=result.revision;
     }
     base=structuredClone(p);render(true);
-    for(const id of ['save','export-project','edit-tab','preview-tab'])$(id).disabled=false;
+    for(const id of ['save','export-project','edit-tab','preview-tab','story-graph-open'])$(id).disabled=false;
     status(townStandalone?'Проект открыт · сохранение в браузере':'Проект открыт');
   }
   openProject().catch(err=>status(err.message,true));
