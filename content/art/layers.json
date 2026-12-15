@@ -219,7 +219,12 @@
     "sophie-draft": {"file":"sophie/draft.jpg","alt":"Первый набросок Софи"},
     "sophie-final": {"file":"sophie/final.jpg","alt":"Исправленное предложение Софи"},
     "old-gazebo": {"file": "gazebo/old-photo.jpg", "alt": "Деревянная беседка за водой. На переднем плане каменные перила моста."},
-    "alex-gazebo": {"file": "photolab/alex-print.jpg", "inscription": "Your first photo in town.", "alt": "Алекс смеётся, держа открытую книгу. За перилами беседки видна река."}
+    "alex-gazebo": {"file": "photolab/alex-print.jpg", "inscription": "Your first photo in town.", "alt": "Алекс смеётся, держа открытую книгу. За перилами беседки видна река."},
+    "school-bell-clue": {"file":"school-bell/school-bell-clue.jpg","alt":"Латунный язычок со сколом на ушке и круглый след на деревянной подставке."},
+    "school-bell-before": {"file":"school-bell/school-bell-before.jpg","alt":"Колокольчик с вмятиной на ободке стоит на деревянной подставке. Язычок лежит рядом."},
+    "school-bell-station-box": {"file":"school-bell/school-bell-station-box.jpg","alt":"Деревянный ящик с белой полосой и надписью STATION. Слева картонная коробка."},
+    "school-bell-open-box": {"file":"school-bell/school-bell-open-box.jpg","alt":"В открытом ящике STATION на зелёной ткани лежит колокольчик с вмятиной."},
+    "school-bell-george": {"file":"school-bell/school-bell-george.jpg","alt":"Джордж держит колокольчик у боковой двери вокзала."}
   },
   "map": {
     "background": "map.png",

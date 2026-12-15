@@ -32,7 +32,12 @@ const TownModel = (() => {
     {id:'sophie-notice',name:'Объявление о парковке'},
     {id:'sophie-path',name:'Вход на тропу'},
     {id:'sophie-draft',name:'Первый набросок Софи'},
-    {id:'sophie-final',name:'Исправленное предложение Софи'}
+    {id:'sophie-final',name:'Исправленное предложение Софи'},
+    {id:'school-bell-clue',name:'Снимок полицейского'},
+    {id:'school-bell-before',name:'Вчерашний снимок Нины'},
+    {id:'school-bell-station-box',name:'Снимок школьного стола'},
+    {id:'school-bell-open-box',name:'Ящик Джорджа'},
+    {id:'school-bell-george',name:'Джордж у двери вокзала'}
   ];
   const album = project => project.album ?? defaultAlbum;
   const photos = line => line.photos ?? (line.photo && line.photo!=='none'?[line.photo]:[]);
