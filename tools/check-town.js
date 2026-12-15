@@ -359,3 +359,94 @@ function checkPhoneBooth(later) {
 checkPhoneBooth(false);
 checkPhoneBooth(true);
 console.log('Проверены оба условия открытия и прохождение «Где стояла будка?» до эпилога.');
+
+const bellHistory=project.testHistories.find(h=>h.id==='school-bell-start');
+const bellQuests=project.quests.filter(q=>q.group===8).map(q=>q.id);
+const {createSceneTest}=require('../apps/game/town-engine');
+for(const missing of [53,75]){
+  const game=createSceneTest(project,21,null,{...bellHistory,finished:bellHistory.finished.filter(id=>id!==missing)});
+  assert.ok(!game.allowed('quests',76));
+}
+
+function checkSchoolBell(lenaFirst,visitSophie,photoFirst){
+  let game=createSceneTest(project,21,null,bellHistory);
+  const go=(...scenes)=>scenes.forEach(scene=>assert.ok(game.move(scene),'Переход в '+scene));
+  const line=id=>game.current('quests',id);
+  const topics=()=>game.storyEntries().filter(entry=>bellQuests.includes(entry.id)).map(entry=>entry.id).sort((a,b)=>a-b);
+  const photos=(id,...names)=>assert.deepEqual(line(id).photos,names.map(name=>'school-bell-'+name));
+  function begin(person,id){
+    assert.equal(game.topics(person)[0]?.id,id);
+    assert.ok(game.begin('quests',id));
+  }
+  function next(id,answer){
+    assert.ok(game.advance('quests',id,answer===undefined?0:game.answers(line(id))[answer].id));
+  }
+  function continueTo(id,atChoice=false){
+    for(let steps=0;line(id) && (!atChoice || !line(id).answers.length);steps++){
+      assert.ok(steps<20);
+      next(id);
+    }
+    if(atChoice)assert.ok(line(id)?.answers.length);
+  }
+  function finish(id){continueTo(id);assert.equal(game.stage(id),'done');}
+  function reload(id){
+    const node=line(id);
+    game=create(project,copy(game.s));
+    assert.deepEqual(line(id),node);
+  }
+
+  begin(11,76);continueTo(76,true);next(76,1);continueTo(76);
+  assert.deepEqual(topics(),[76]);
+  assert.ok(!game.s.journal.some(entry=>bellQuests.includes(entry.id)));
+  begin(11,76);continueTo(76,true);next(76,0);finish(76);
+  assert.deepEqual(topics(),[77,78]);
+  assert.deepEqual(game.s.journal.filter(entry=>bellQuests.includes(entry.id)).map(entry=>entry.id),[77,78]);
+
+  function nina(){begin(5,77);photos(77,'before');next(77);reload(77);finish(77);}
+  function lena(){begin(8,78);finish(78);}
+  if(lenaFirst){
+    go(0,10);lena();assert.deepEqual(topics(),[77,79]);
+    go(0,7,8);nina();go(7,0);
+  }else{
+    go(0,7,8);nina();assert.deepEqual(topics(),[78]);
+    go(7,0,10);lena();go(0);
+  }
+  assert.deepEqual(topics(),[79,80]);
+  if(visitSophie){go(14);begin(10,79);finish(79);go(0);}
+
+  go(6);begin(3,80);continueTo(80,true);
+  const miaQuestion=line(80).id;
+  photos(80,'station-box');next(80,0);reload(80);next(80);
+  assert.equal(line(80).id,miaQuestion);
+  assert.equal(game.stage(81),'new');next(80,1);finish(80);
+
+  go(0,21);begin(11,81);photos(81,'clue','station-box');
+  const officerQuestion=line(81).id;
+  for(const answer of [0,1]){
+    next(81,answer);assert.equal(game.stage(82),'new');next(81);
+    assert.equal(line(81).id,officerQuestion);
+  }
+  next(81,2);next(81);
+  assert.match(line(81).phrase.en,/^Lena says Sophie/);finish(81);
+  assert.ok(!topics().includes(79));
+  assert.equal(game.stage(79),visitSophie?'done':'new');
+
+  const george=row('people',12);
+  go(0,22,23);begin(12,82);photos(82,'station-box');
+  next(82);next(82);next(82);photos(82,'open-box');finish(82);
+  assert.equal(game.placement(george).scene,8);
+  go(22,0,7,8);begin(5,83);assert.equal(line(83).speaker,12);next(83);reload(83);finish(83);
+  assert.equal(game.placement(george).scene,23);
+  assert.deepEqual(topics(),[84,85]);
+
+  function photo(){begin(5,85);photos(85,'george');finish(85);}
+  function officer(){begin(11,84);finish(84);}
+  if(photoFirst){photo();go(7,0,21);officer();}
+  else{go(7,0,21);officer();go(0,7,8);photo();}
+  assert.deepEqual(topics(),[]);
+  assert.ok(game.s.journal.filter(entry=>bellQuests.includes(entry.id)).every(entry=>game.stage(entry.id)==='done'));
+}
+for(const lenaFirst of [true,false])for(const visitSophie of [true,false])for(const photoFirst of [true,false]){
+  checkSchoolBell(lenaFirst,visitSophie,photoFirst);
+}
+console.log('Проверены восемь маршрутов школьного звонка, повторные вопросы, журнал, вложения и оба эпилога.');
