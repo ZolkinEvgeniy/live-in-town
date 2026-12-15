@@ -43,6 +43,28 @@
     return wrapper;
   }
   for(const name of ['map','journal','phone'])$(name).prepend(icon(name));
+  function helpControls(tools,lines,answers=false){
+    let active=null;
+    const toggles=[];
+    function add(kind,label,iconName,description){
+      const toggle=button(label,()=>{
+        active=active===kind?null:kind;
+        for(const [field,control] of toggles)control.setAttribute('aria-expanded',String(active===field));
+        for(const {line,help} of lines){
+          const value=active && line[active]?.trim()?line[active]:'';
+          help.textContent=value;
+          help.hidden=!value;
+        }
+      },iconName?'hint-toggle':undefined);
+      if(iconName)toggle.append(icon(iconName));
+      toggle.setAttribute('aria-label',description);
+      toggle.setAttribute('aria-expanded','false');
+      toggles.push([kind,toggle]);
+      tools.append(toggle);
+    }
+    if(lines.some(({line})=>line.hint?.trim()))add('hint','','lightbulb',answers?'Подсказки к ответам':'Подсказка');
+    add('ru','RU',null,answers?'Перевод ответов':'Перевод');
+  }
   function lineCard(line,select,header,answerHelp){
     const box=el('div',select?'choice':'phrase');
     const en=select?button(line.en,select,'answer'):el('p','english',line.en);en.lang='en';box.append(en);
@@ -50,16 +72,7 @@
     const listen=button('',()=>speech(line.say||line.en),'listen');listen.disabled=!prefs.sound || !window.speechSynthesis;
     listen.append(icon('speaker'));
     listen.setAttribute('aria-label','Послушать: '+line.en);
-    let level=0;
-    const translate=button('RU',()=>{
-      level++;const max=line.hint?2:1;
-      if(level>max)level=0;
-      help.hidden=!level;help.textContent=level===1&&line.hint?line.hint:line.ru;
-      translate.setAttribute('aria-label',!level?'Показать перевод':level<max?'Полный перевод':'Скрыть перевод');
-      translate.setAttribute('aria-expanded',String(!!level));translate.focus();
-    });
-    translate.setAttribute('aria-label','Показать перевод');
-    translate.setAttribute('aria-expanded','false');if(answerHelp)answerHelp.push(translate);else tools.append(translate);
+    if(answerHelp)answerHelp.push({line,help});else helpControls(tools,[{line,help}]);
     tools.append(listen);
     (header||box).append(tools);box.append(help);return box;
   }
@@ -256,19 +269,14 @@
     if(answers.length){
       const responses=el('div','reply-card'), speaker=el('div','row');
       speaker.append(TownArt.avatar('player'),el('span','speaker',project.hero));responses.append(speaker);
-      const answerHelp=[];
-      const ru=button('RU',()=>{
-        for(const toggle of answerHelp)toggle.click();
-        ru.setAttribute('aria-expanded',String(answerHelp.some(t=>t.getAttribute('aria-expanded')==='true')));
-        ru.focus();
-      });
-      ru.setAttribute('aria-label','Показать перевод ответов');ru.setAttribute('aria-expanded','false');
-      speaker.append(ru);
+      const answerHelp=[],tools=el('div','tools');
       for(const a of answers){
         const card=lineCard(a.phrase,()=>next(a.id),null,answerHelp);
         appendPhotos(card,a);
         responses.append(card);
       }
+      helpControls(tools,answerHelp,true);
+      speaker.append(tools);
       panel.append(responses);
     }
     const nav=el('div','actions');

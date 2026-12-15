@@ -195,10 +195,10 @@ footer { display:flex; justify-content:space-between; align-items:center; paddin
 .speech-card { background:#fddace; border-color:#f48168; }
 .reply-card,.speech-card.hero { background:#b7dcf8; border-color:#5eaff4; }
 .row .speaker { font-size:1.15rem; }
-.row .tools,.reply-card .row > button { margin-left:auto; }
+.row .tools { margin-left:auto; }
 .row .tools { gap:0; }
-.tools button,.reply-card .row > button { min-width:48px; min-height:48px; padding:4px; background:transparent; color:#0b345f; border:0; font-weight:700; }
-.listen { display:inline-grid; place-items:center; }
+.tools button { min-width:48px; min-height:48px; padding:4px; background:transparent; color:#0b345f; border:0; font-weight:700; }
+.listen,.hint-toggle { display:inline-grid; place-items:center; }
 .english,.answer { font-size:1.05rem; line-height:1.4; }
 .reply-card .choice { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:stretch; padding:0; border:1px solid #88b6d6; border-radius:12px; background:#fbece0; }
 .choice .answer { min-height:48px; padding:6px 10px; background:transparent; border:0; }
