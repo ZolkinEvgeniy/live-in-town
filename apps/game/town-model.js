@@ -47,8 +47,9 @@ const TownModel = (() => {
   const area = () => ({x:35,y:35,w:20,h:30});
   // Only the plinths have named slots. Each story group has one board print.
   const box=(x,y,w,h)=>({x:x*100/972,y:y*100/706,w:w*100/972,h:h*100/706});
-  const boards=[1,2,3].map((id,i)=>({
-    id,name:'Фотостенд '+id,area:box(260+181*i,160,179,241)
+  // The poster ends at x=241 and the notes frame begins at x=818.
+  const boards=[1,2].map((id,i)=>({
+    id,name:'Фотостенд '+id,area:box(284+i*(224+43),159,224,220)
   }));
   const cover=card=>card.cover||card.photos[0];
   const displays=[
@@ -152,6 +153,7 @@ const TownModel = (() => {
       const used=new Set(),prints=new Set();
       for(const card of scene.cards||[]){
         if(!card.board)continue;
+        if(card.board===3)card.board=2;
         const plot=card.group??byId(saved.quests,card.when?.quest)?.group;
         if(!plot||used.has(plot)||prints.has(cover(card))){
           delete card.board;

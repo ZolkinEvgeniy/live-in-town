@@ -509,7 +509,7 @@ for(const [id,bell,george] of [['gallery-open',false,false],['gallery-bell',true
   assert.deepEqual(grouped.map(item=>item.id),bell?['notes','stand-1']:['notes']);
   assert.equal(grouped[0].items.length,0);
   if(bell)assert.equal(grouped[1].items.length,1);
-  assert.deepEqual(collection.panels.map(board=>board.cards.map(model.cover)),[['phone-booth-1985'],[],[]]);
+  assert.deepEqual(collection.panels.map(board=>board.cards.map(model.cover)),[['phone-booth-1985'],[]]);
   assert.ok(collection.cards[0].compare);
   assert.deepEqual(collection.cards[0].photos,['phone-booth-1985','phone-booth-place-today']);
   assert.deepEqual(collection.markers[0].cards.map(card=>card.id),bell?[1,2]:[1]);
@@ -568,9 +568,18 @@ assert.equal(room.cards[0].group,7);
 room.cards[0].board=2;
 room.cards[0].cover='phone-booth-place-today';
 room.cards[1].board=3;
+assert.throws(()=>model.validate(boardDraft),/фотостенд/);
+const oldBoards=model.readBrowserProject({getItem:()=>JSON.stringify(boardDraft)},project);
+assert.deepEqual(row('scenes',24,oldBoards).cards.map(card=>card.board),[2,2]);
+room.cards[1].board=1;
 model.validate(boardDraft,project);
 const active=model.exhibition(room,()=>true).panels;
-assert.deepEqual(active.map(board=>board.cards.length),[0,1,1]);
+assert.deepEqual(active.map(board=>board.cards.length),[1,1]);
+// Measure the three gaps between the poster and the notes frame in scene pixels.
+const [leftBoard,rightBoard]=active.map(({area})=>({
+  left:Math.round(area.x*972/100),right:Math.round((area.x+area.w)*972/100)
+}));
+assert.deepEqual([leftBoard.left-241,rightBoard.left-leftBoard.right,818-rightBoard.right],[43,43,43]);
 assert.equal(model.cover(active[1].cards[0]),'phone-booth-place-today');
 assert.ok(model.exhibition(room,()=>false).panels.every(board=>!board.cards.length));
 delete room.cards[1].group;
@@ -602,4 +611,4 @@ assert.ok(migratedHall.cards.some(card=>!card.board&&card.photos.includes('stati
 assert.deepEqual(migratedHall.markers,hall.markers);
 assert.ok(!migratedHall.props.some(item=>item.slot?.startsWith('print-')));
 assert.deepEqual(migratedHall.cards[1].sections,hall.cards[1].sections);
-console.log('Проверены 12 маршрутов выставки, три фотостенда, уникальность сюжетов и снимков, тумбы и записки.');
+console.log('Проверены 12 маршрутов выставки, два фотостенда, уникальность сюжетов и снимков, тумбы и записки.');

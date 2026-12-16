@@ -89,16 +89,25 @@ const TownArt = (() => {
     const backdrop=src(fullFrame?.file||info.background);
     if(background.src!==backdrop)background.src=backdrop;
     const ordered=[...layers].sort((a,b)=>(a.layer??1)-(b.layer??1));
+    let stands;
     const sprites=ordered.flatMap(item=>{
       if(item.board){
+        if(!stands){
+          stands=document.createElement('div');
+          stands.className='art-layer hall-stands';
+        }
         const board=document.createElement('div');
-        board.className='art-layer hall-board';
+        board.className='hall-board';
         place(board,item.area,key);
+        const frame=document.createElement('img');
+        frame.alt='';frame.src=src(info.layers['photo-stand'].file);
+        board.append(frame);
         const badge=document.createElement('span');badge.className='board-number';
         badge.textContent=item.board;
         pinPhotos(board,item,project);
         board.append(badge);
-        return [board];
+        stands.append(board);
+        return [];
       }
       if(item.note){
         const note=document.createElement('span');
@@ -143,6 +152,7 @@ const TownArt = (() => {
     });
     for(const old of [...host.children])if(old!==background)old.remove();
     if(!background.parentNode)host.append(background);
+    if(stands)host.append(stands);
     host.append(...sprites);
   }
   function avatar(key) {

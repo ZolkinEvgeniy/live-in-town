@@ -10,6 +10,7 @@
     "exhibition": {
       "background":"exhibition/background.png","width":972,"height":706,
       "layers":{
+        "photo-stand":{"file":"exhibition/photo-stand.png","width":224,"height":336},
         "gallery-map":{"file":"exhibition/map.png","x":101,"y":122,"width":124,"height":248},
         "gallery-poster":{"file":"exhibition/poster.png","x":100,"y":151,"width":126,"height":189},
         "gallery-ruth":{"file":"exhibition/ruth.png","x":302,"y":181,"width":49.5,"height":66},

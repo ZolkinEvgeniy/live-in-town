@@ -523,6 +523,7 @@
 
   }
   function reconcileScreen(collection){
+    if((screen.kind==='board'||screen.kind==='photoStory') && screen.board===3)screen.board=2;
     if(scene()?.art==='exhibition' && (screen.display==='wall'||screen.mapOffset!==undefined)){
       const card=find(collection.cards,screen.id);
       if(screen.kind==='card' && card?.board)screen={kind:'photoStory',id:card.id,board:card.board,resume:screen.resume};

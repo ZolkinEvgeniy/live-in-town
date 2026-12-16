@@ -421,7 +421,7 @@
     }
     if(scene.art==='exhibition'){
       const wall=group(box,'Фотостенды',true);
-      wall.append(e('p','muted','Один сюжет — один снимок на всех трёх стендах. Нажмите на снимок, чтобы изменить его или перенести на другой стенд.'));
+      wall.append(e('p','muted','У каждого сюжета один снимок на одном из двух стендов. Нажмите на снимок, чтобы изменить его или перенести на другой стенд.'));
       const previews=container(wall,'board-previews');
       for(const board of M.exhibition(scene,()=>true).panels){
         const col=container(previews,'board-column');
