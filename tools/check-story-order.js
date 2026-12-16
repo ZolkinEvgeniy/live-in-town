@@ -22,6 +22,7 @@ for(const key of ['quests/54','quests/56','quests/58']){
 }
 for(const key of ['quests/38','quests/43'])assert.equal(dependency(key,'sms/5')?.optional,false);
 assert.equal(dependency('sms/5','quests/67')?.optional,false);
+assert.equal(dependency('quests/75','quests/86')?.optional,false);
 
 const cyclical=structuredClone(project);
 TownModel.byId(cyclical.quests,54).when={quest:56,stage:'done'};

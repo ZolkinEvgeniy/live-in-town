@@ -2,6 +2,22 @@
   "version": 1,
   "coordinates": "Pixels from the upper-left corner of the 972 × 706 frame",
   "scenes": {
+    "photo-board":{"background":"exhibition/photo-board.svg","width":972,"height":706,"layers":{}},
+    "note-board":{"background":"exhibition/note-board.svg","width":972,"height":706,"layers":{}},
+    "plinth":{"background":"exhibition/plinth.png","width":972,"height":706,"layers":{
+      "gallery-bell":{"file":"exhibition/plinth-bell.png","fullFrame":true}
+    }},
+    "exhibition": {
+      "background":"exhibition/background.png","width":972,"height":706,
+      "layers":{
+        "gallery-map":{"file":"exhibition/map.png","x":101,"y":122,"width":124,"height":248},
+        "gallery-poster":{"file":"exhibition/poster.png","x":100,"y":151,"width":126,"height":189},
+        "gallery-ruth":{"file":"exhibition/ruth.png","x":302,"y":181,"width":49.5,"height":66},
+        "gallery-flowers":{"file":"exhibition/flowers.png","x":404,"y":181,"width":49.5,"height":66},
+        "gallery-bell":{"file":"exhibition/bell.png","x":140,"y":459,"width":56,"height":88},
+        "gallery-george":{"file":"exhibition/george.png","x":167,"y":461,"width":70,"height":74}
+      }
+    },
     "station-square": {"background":"station/station-square.png","width":972,"height":706,"layers":{}},
     "station-ticket-office-george": {"background":"station/station-ticket-office-george.png","width":972,"height":706,"layers":{}},
     "home": {

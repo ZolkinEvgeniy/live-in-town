@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="460" viewBox="0 0 300 460">
+  <defs>
+    <linearGradient id="metal">
+      <stop stop-color="#79330e"/><stop offset=".04" stop-color="#df9731"/>
+      <stop offset=".12" stop-color="#995018"/><stop offset=".27" stop-color="#e79d30"/>
+      <stop offset=".35" stop-color="#ffdf81"/><stop offset=".4" stop-color="#ffe69a"/>
+      <stop offset=".48" stop-color="#ecaa3a"/><stop offset=".63" stop-color="#b66a14"/>
+      <stop offset=".77" stop-color="#683009"/><stop offset=".87" stop-color="#8f430b"/>
+      <stop offset=".97" stop-color="#ffc253"/><stop offset="1" stop-color="#793208"/>
+    </linearGradient>
+    <radialGradient id="knob" cx=".28" cy=".2" r=".76">
+      <stop stop-color="#fff0b0"/><stop offset=".1" stop-color="#db8e50"/>
+      <stop offset=".42" stop-color="#9d4210"/><stop offset=".84" stop-color="#4f1b08"/>
+      <stop offset="1" stop-color="#341304"/>
+    </radialGradient>
+    <linearGradient id="stem">
+      <stop stop-color="#421802"/><stop offset=".23" stop-color="#9c460f"/>
+      <stop offset=".35" stop-color="#db8240"/><stop offset=".58" stop-color="#8d360e"/>
+      <stop offset=".86" stop-color="#471704"/><stop offset="1" stop-color="#793606"/>
+    </linearGradient>
+    <linearGradient id="glow" x2="0" y2="1">
+      <stop stop-color="#602007" stop-opacity=".9"/><stop offset=".06" stop-color="#ffd368" stop-opacity=".65"/>
+      <stop offset=".16" stop-color="#ffb434" stop-opacity=".08"/><stop offset=".75" stop-color="#aa5a15" stop-opacity=".12"/>
+      <stop offset=".92" stop-color="#753600" stop-opacity=".37"/><stop offset="1" stop-color="#ffb329" stop-opacity=".48"/>
+    </linearGradient>
+    <path id="skirt" d="M108 195Q150 177 192 195C218 207 204 266 243 338Q259 371 284 398Q293 411 278 415L256 415Q243 415 235 426C198 443 76 441 23 419Q5 411 17 397C104 292 69 210 108 195Z"/>
+  </defs>
+  <ellipse cx="153" cy="425" rx="125" ry="17" fill="#753112" opacity=".34"/>
+  <path d="M117 88Q140 140 116 169Q104 181 121 191H179Q196 181 184 169Q160 139 183 88" fill="url(#stem)" stroke="#61230a" stroke-width="3"/>
+  <path d="M122 100C81 48 109 10 150 10S219 48 178 100Q154 117 122 100" fill="url(#knob)"/>
+  <path d="M123 101Q148 111 177 101M125 110Q150 118 175 110" fill="none" stroke="#351805" stroke-width="4"/>
+  <path d="M122 98Q149 107 178 98M120 166Q150 174 180 166" fill="none" stroke="#d87923" stroke-width="2"/>
+  <path d="M117 151Q150 160 183 151L188 163Q150 176 112 163Z" fill="url(#metal)" stroke="#703406" stroke-width="2"/>
+  <use href="#skirt" fill="url(#metal)" stroke="#88420a" stroke-width="3"/>
+  <use href="#skirt" fill="url(#glow)"/>
+  <path d="M109 188Q149 194 191 188L197 199Q149 214 103 199Z" fill="url(#metal)" stroke="#89410d" stroke-width="2"/>
+  <path d="M95 218Q150 235 205 218M40 366Q141 402 260 366M31 378Q143 416 269 378" fill="none" stroke="#7d400a" opacity=".6" stroke-width="3"/>
+  <path d="M96 215Q150 232 204 215M42 363Q141 399 258 363M33 375Q143 413 267 375" fill="none" stroke="#ffda72" stroke-width="2"/>
+  <path d="M16 401Q76 432 222 416Q235 416 248 406L284 401" fill="none" stroke="#ffdf87" stroke-width="5"/>
+  <path d="M104 351Q123 284 121 241Q135 291 115 355" fill="#fff3aa" opacity=".66"/>
+</svg>

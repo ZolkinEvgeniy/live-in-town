@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="972" height="706" viewBox="0 0 972 706">
+  <defs>
+    <linearGradient id="oak" x2="0" y2="1">
+      <stop stop-color="#86400f"/><stop offset=".06" stop-color="#ffc16a"/><stop offset=".18" stop-color="#df7a24"/>
+      <stop offset=".56" stop-color="#9c420c"/><stop offset=".94" stop-color="#ed903b"/><stop offset="1" stop-color="#743409"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#713005"/><stop offset=".035" stop-color="#eb8e31"/><stop offset=".3" stop-color="#ffc263"/>
+      <stop offset=".62" stop-color="#eb8e31"/><stop offset="1" stop-color="#743409"/>
+    </linearGradient>
+    <radialGradient id="brass" cx=".35" cy=".25" r=".72">
+      <stop stop-color="#fffdd5"/><stop offset=".35" stop-color="#faca60"/><stop offset=".78" stop-color="#c5731b"/><stop offset="1" stop-color="#693010"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".009 .27" numOctaves="3" seed="23"/></filter>
+    <filter id="specks"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="7"/><feColorMatrix type="saturate" values="0"/></filter>
+    <radialGradient id="surface" cx=".45" cy=".35" r=".86">
+      <stop stop-color="#df944a"/><stop offset=".82" stop-color="#ae5318"/><stop offset="1" stop-color="#843810"/>
+    </radialGradient>
+  </defs>
+  <rect x="3" y="3" width="966" height="700" rx="8" fill="url(#edge)" stroke="#743606" stroke-width="6"/>
+  <rect width="972" height="706" filter="url(#grain)" opacity=".27"/>
+  <path d="M2 2H970L938 34H34Z" fill="#ffb646"/><path d="M2 704H970L938 672H34Z" fill="#843508"/>
+  <rect x="12" y="12" width="948" height="682" rx="6" fill="none" stroke="#ffe59e" stroke-width="3"/>
+  <rect x="30" y="30" width="912" height="646" fill="url(#surface)" stroke="#763709" stroke-width="9"/>
+  <rect x="32" y="32" width="908" height="642" fill="none" stroke="#622302" stroke-width="8" opacity=".17"/>
+  <svg x="31" y="31" width="910" height="644"><rect width="910" height="644" filter="url(#specks)" opacity=".52"/></svg>
+  <g fill="url(#brass)" stroke="#753708" stroke-width="2">
+    <circle cx="17" cy="17" r="8"/><circle cx="955" cy="17" r="8"/>
+    <circle cx="17" cy="689" r="8"/><circle cx="955" cy="689" r="8"/>
+  </g>
+
+</svg>

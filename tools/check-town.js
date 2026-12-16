@@ -450,3 +450,156 @@ for(const lenaFirst of [true,false])for(const visitSophie of [true,false])for(co
   checkSchoolBell(lenaFirst,visitSophie,photoFirst);
 }
 console.log('Проверены восемь маршрутов школьного звонка, повторные вопросы, журнал, вложения и оба эпилога.');
+
+const hall=row('scenes',24);
+function checkOpening(from,branch,answer){
+  const before={...bellHistory,finished:bellHistory.finished.filter(id=>id!==75)};
+  let game=createSceneTest(project,from,null,before);
+  assert.ok(!game.move(24));
+  assert.ok(!game.storyEntries().some(entry=>entry.id===86));
+  if(from===7)assert.ok(game.move(8));
+  assert.ok(game.begin('quests',75));
+  for(let n=game.current('quests',75);n;n=game.current('quests',75)){
+    assert.ok(!game.move(24));
+    assert.ok(game.advance('quests',75,n.answers[branch]?.id));
+  }
+  if(from===7)assert.ok(game.move(7));
+  assert.ok(game.move(24));
+  assert.ok(game.begin('quests',86));
+  for(const speaker of [5,3]){
+    assert.equal(game.current('quests',86).speaker,speaker);
+    assert.ok(game.advance('quests',86));
+  }
+  game.abandon('quests',86);
+  const other=from===7?8:7;
+  assert.ok(game.move(other));
+  game=create(project,game.s);
+  for(const [person,scene] of [[5,8],[4,7],[3,6]])assert.equal(game.placement(row('people',person)).scene,scene);
+  assert.ok(game.move(24));
+  assert.ok(game.begin('quests',86));
+  const question=game.current('quests',86);
+  assert.equal(question.speaker,4);
+  assert.ok(game.advance('quests',86,question.answers[answer].id));
+  if(answer){
+    assert.deepEqual(game.current('quests',86).photos,['station-then-and-now']);
+    assert.ok(game.advance('quests',86));
+  }
+  assert.equal(game.stage(86),'done');
+  assert.ok(game.move(from));
+  assert.ok(game.move(24));
+  assert.ok(!game.begin('quests',86));
+  assert.ok(!game.s.journal.some(entry=>entry.id===86));
+}
+for(const from of [7,8])for(const branch of [0,1,2])for(const answer of [0,1])checkOpening(from,branch,answer);
+
+for(const [id,bell,george] of [['gallery-open',false,false],['gallery-bell',true,false],['gallery-george',true,true]]){
+  const preset=project.testHistories.find(h=>h.id===id);
+  const saved=createSceneTest(project,7,null,preset).s;
+  assert.ok(!saved.quests[86]);
+  const game=create(project,saved);
+  assert.ok(game.move(24));
+  assert.equal(game.stage(84),'new');
+  const before=copy(game.s);
+  const visible=hall.props.filter(item=>game.test(item.when));
+  assert.ok(!visible.some(item=>item.image==='gallery-map'));
+  assert.equal(visible.some(item=>item.slot==='base-1'&&item.card===2),bell);
+  assert.ok(!hall.props.some(item=>item.slot?.startsWith('print-')));
+  const collection=model.exhibition(hall,game.test);
+  const grouped=model.displayGroups(visible.map(item=>({...item,display:model.byId(model.slots,item.slot)?.display})));
+  assert.deepEqual(grouped.map(item=>item.id),bell?['notes','stand-1']:['notes']);
+  assert.equal(grouped[0].items.length,0);
+  if(bell)assert.equal(grouped[1].items.length,1);
+  assert.deepEqual(collection.panels.map(board=>board.cards.map(model.cover)),[['phone-booth-1985'],[],[]]);
+  assert.ok(collection.cards[0].compare);
+  assert.deepEqual(collection.cards[0].photos,['phone-booth-1985','phone-booth-place-today']);
+  assert.deepEqual(collection.markers[0].cards.map(card=>card.id),bell?[1,2]:[1]);
+  if(bell)assert.deepEqual(collection.cards[1].sections.flatMap(row=>row.photos),george?['school-bell-george']:[]);
+  assert.deepEqual(model.exhibition(hall,game.test),collection);
+  assert.deepEqual(game.s,before);
+}
+assert.equal(new Set(model.slots.map(slot=>slot.id)).size,5);
+const fullRoom=model.displayGroups(model.slots);
+assert.deepEqual(fullRoom.map(group=>group.items.length),[0,1,1,1,1,1]);
+for(const group of fullRoom){
+  for(const item of group.items){
+    const {x,y,w,h}=item.detail;
+    assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=100&&y+h<=100);
+    for(const other of group.items.filter(o=>o!==item)){
+      const b=other.detail;
+      assert.ok(x+w<=b.x||b.x+b.w<=x||y+h<=b.y||b.y+b.h<=y);
+    }
+  }
+}
+const noteProject=copy(project),noteHall=row('scenes',24,noteProject);
+noteHall.notes=[1,2];
+model.validate(noteProject,project);
+assert.deepEqual(model.exhibition(noteHall,c=>c.quest===75).notes.map(n=>n.card),[1]);
+assert.deepEqual(model.exhibition(noteHall,()=>true).notes.map(n=>n.card),[1,2]);
+noteHall.notes=[1,1];
+assert.throws(()=>model.validate(noteProject),/записок/);
+noteHall.notes=[];
+const comparison=noteHall.cards[0];
+assert.deepEqual(model.comparisonLabels({}),['Тогда','Сейчас']);
+comparison.compareLabels=[' Зима ','Лето'];
+model.validate(noteProject,project);
+assert.deepEqual(model.comparisonLabels(model.exhibition(noteHall,()=>true).cards[0]),['Зима','Лето']);
+comparison.compareLabels=['1985','  '];
+assert.deepEqual(model.comparisonLabels(comparison),['1985','Сейчас']);
+for(const bad of [['До'],['До',42],'До / После']){
+  comparison.compareLabels=bad;
+  assert.throws(()=>model.validate(noteProject),/подписи двух кнопок/);
+}
+delete comparison.compareLabels;
+noteHall.cards[0].photos.pop();
+assert.throws(()=>model.validate(noteProject),/сравнения/);
+const extended=copy(project),gallery=row('scenes',24,extended);
+const print={image:'album-print',print:'station-today',slot:'base-5',layer:2,when:model.empty()};
+gallery.props.push(print);
+model.validate(extended,project);
+for(const [key,value] of [['slot','base-1'],['slot','print-1'],['print','missing'],['card',300],['area',{x:95,y:0,w:8,h:5}]]){
+  const bad=copy(extended);
+  row('scenes',24,bad).props.at(-1)[key]=value;
+  assert.throws(()=>model.validate(bad),/scenes #24/);
+}
+gallery.markers[0].cards.push(300);
+assert.throws(()=>model.validate(extended),/отметки/);
+const boardDraft=copy(project),room=row('scenes',24,boardDraft);
+assert.equal(room.cards[0].group,7);
+room.cards[0].board=2;
+room.cards[0].cover='phone-booth-place-today';
+room.cards[1].board=3;
+model.validate(boardDraft,project);
+const active=model.exhibition(room,()=>true).panels;
+assert.deepEqual(active.map(board=>board.cards.length),[0,1,1]);
+assert.equal(model.cover(active[1].cards[0]),'phone-booth-place-today');
+assert.ok(model.exhibition(room,()=>false).panels.every(board=>!board.cards.length));
+delete room.cards[1].group;
+assert.throws(()=>model.validate(boardDraft),/Выберите сюжет/);
+room.cards[1].group=7;
+assert.throws(()=>model.validate(boardDraft),/уже представлен/);
+room.cards[1].group=8;
+room.cards[1].photos.unshift(room.cards[0].cover);
+assert.throws(()=>model.validate(boardDraft),/уже представляет/);
+room.cards[1].photos.shift();
+room.cards[0].board=4;
+assert.throws(()=>model.validate(boardDraft),/фотостенд/);
+room.cards[0].board=1;
+room.cards[0].cover='station-today';
+assert.throws(()=>model.validate(boardDraft),/снимок/);
+const legacy=copy(project),oldRoom=row('scenes',24,legacy);
+delete oldRoom.cards[0].board;
+delete oldRoom.cards[0].group;
+oldRoom.props.push({image:'gallery-map'},
+  {image:'gallery-george',slot:'print-1',card:2,when:{quest:85,stage:'done'}},
+  {image:'gallery-ruth',slot:'wall-1',card:1},{image:'gallery-flowers',slot:'wall-2',card:1},
+  {...print,slot:'wall-15'});
+const migrated=model.readBrowserProject({getItem:()=>JSON.stringify(legacy)},project);
+const migratedHall=row('scenes',24,migrated);
+assert.ok(!migratedHall.props.some(item=>item.image==='gallery-map'||item.slot?.startsWith('wall-')));
+assert.deepEqual(model.exhibition(migratedHall,()=>true).panels[0].cards.map(model.cover),['phone-booth-1985']);
+assert.equal(migratedHall.cards[0].group,7);
+assert.ok(migratedHall.cards.some(card=>!card.board&&card.photos.includes('station-today')));
+assert.deepEqual(migratedHall.markers,hall.markers);
+assert.ok(!migratedHall.props.some(item=>item.slot?.startsWith('print-')));
+assert.deepEqual(migratedHall.cards[1].sections,hall.cards[1].sections);
+console.log('Проверены 12 маршрутов выставки, три фотостенда, уникальность сюжетов и снимков, тумбы и записки.');

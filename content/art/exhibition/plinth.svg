@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="972" height="706" viewBox="0 0 972 706" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="oak" x2="0" y2="1">
+      <stop stop-color="#86400f"/><stop offset=".06" stop-color="#ffc16a"/><stop offset=".18" stop-color="#df7a24"/>
+      <stop offset=".56" stop-color="#9c420c"/><stop offset=".94" stop-color="#ed903b"/><stop offset="1" stop-color="#743409"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#713005"/><stop offset=".035" stop-color="#eb8e31"/><stop offset=".3" stop-color="#ffc263"/>
+      <stop offset=".62" stop-color="#eb8e31"/><stop offset="1" stop-color="#743409"/>
+    </linearGradient>
+    <radialGradient id="brass" cx=".35" cy=".25" r=".72">
+      <stop stop-color="#fffdd5"/><stop offset=".35" stop-color="#faca60"/><stop offset=".78" stop-color="#c5731b"/><stop offset="1" stop-color="#693010"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".009 .27" numOctaves="3" seed="23"/></filter>
+    <radialGradient id="light" cx=".43" cy=".15" r=".8">
+      <stop stop-color="#ffe2a1"/><stop offset=".65" stop-color="#f1a94e"/><stop offset="1" stop-color="#984016"/>
+    </radialGradient>
+    <linearGradient id="shelf" x2="0" y2="1">
+      <stop stop-color="#984414"/><stop offset=".08" stop-color="#ce7126"/>
+      <stop offset=".68" stop-color="#ffc46c"/><stop offset="1" stop-color="#f7ad4c"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="966" height="700" rx="8" fill="url(#edge)" stroke="#743606" stroke-width="6"/>
+  <rect width="972" height="706" filter="url(#grain)" opacity=".27"/>
+  <path d="M73 19H899L959 520H13Z" fill="url(#light)" stroke="#773510" stroke-width="8"/>
+  <path d="M90 39H882L937 500H35Z" fill="none" stroke="#ffda86" stroke-width="5"/>
+  <path d="M0 520H972V630H0Z" fill="url(#shelf)"/>
+  <rect width="972" height="630" filter="url(#grain)" opacity=".2"/>
+  <path d="M0 630H972V706H0Z" fill="url(#oak)"/>
+  <path d="M0 630H972M0 688H972" stroke="#ffde88" stroke-width="6"/>
+  <rect x="326" y="640" width="320" height="40" rx="12" fill="url(#edge)" stroke="#7d400e" stroke-width="4"/>
+  <g fill="url(#brass)" stroke="#834208" stroke-width="2">
+    <circle cx="346" cy="660" r="9"/><circle cx="626" cy="660" r="9"/>
+  </g>
+  <path d="M388 660H454M518 660H584M465 660l21-10 21 10-21 10Z" fill="#ffe2a0" stroke="#ffdb85" stroke-width="3"/>
+</svg>

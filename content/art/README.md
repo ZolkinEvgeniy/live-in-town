@@ -12,6 +12,8 @@
 | Библиотека · стойка | [background.png](library-counter/background.png) | [Рут с книгой](library-counter/ruth.png) и [портрет Рут](portraits/ruth.png). |
 | Библиотека · читальный зал | [background.png](library-reading-room/background.png) | [Нина с книгой](library-reading-room/nina.png) и [портрет Нины](portraits/nina.png). |
 | Библиотека · стеллажи | [background.png](library-shelves/background.png) | — |
+| Выставка · осмотр | [Рамка фотостенда](exhibition/photo-board.svg), [пробковый стенд](exhibition/note-board.svg), [тумба](exhibition/plinth.png) | Для колокольчика используется [готовый кадр](exhibition/plinth-bell.png) с тенью на столешнице. Для остальных экспонатов изображение накладывается на пустую тумбу. [Портрет Джорджа](school-bell/school-bell-george.jpg) появляется в ряду снимков под кадром после №85. |
+| Библиотека · выставочный зал | [background.png](exhibition/background.png) | [Афиша](exhibition/poster.png) слева и три фотостенда по центру. [Колокольчик](exhibition/bell.png) на первой тумбе после №83. [Карта](exhibition/map.png) сохранена для будущего использования. |
 | Веломастерская | [background.png](workshop/background.png) | [Стойка](workshop/foreground.png) как предмет сцены на слое 1. [Софи](workshop/sophie.png) как изображение персонажа на слое 2. |
 | Беседка · Софи | [Беседка за столом](gazebo/background.png) | [Сидящая Софи](gazebo/sophie.png) и [план на столе](gazebo/parking-plan.png). |
 | Беседка · встреча с Мией | [background.png](gazebo/background.png) | [Мия](gazebo/mia.png) на скамейке, [книги](gazebo/books.png) и [камера](gazebo/camera.png) появляются по репликам. [Архивный снимок](gazebo/old-photo.jpg) показывается в диалоге. |

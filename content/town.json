@@ -4,19 +4,19 @@
   "hero": "Алекс",
   "mapArt": "town-map",
   "next": {
-    "groups": 9,
+    "groups": 10,
     "flags": 5,
-    "scenes": 24,
-    "doors": 26,
+    "scenes": 25,
+    "doors": 30,
     "addresses": 11,
     "devices": 3,
     "people": 13,
-    "quests": 86,
+    "quests": 87,
     "sms": 8,
     "mail": 2,
-    "commands": 90,
-    "nodes": 448,
-    "answers": 144,
+    "commands": 92,
+    "nodes": 452,
+    "answers": 146,
     "codes": 3
   },
   "testHistories": [
@@ -116,6 +116,174 @@
         2,
         4
       ]
+    },
+    {
+      "id": "gallery-open",
+      "name": "Выставка · фотографии Рут",
+      "finished": [
+        1,
+        2,
+        3,
+        12,
+        13,
+        14,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        42,
+        43,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75
+      ],
+      "acceptedMail": [
+        1
+      ],
+      "answered": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "flags": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "id": "gallery-bell",
+      "name": "Выставка · колокольчик",
+      "finished": [
+        1,
+        2,
+        3,
+        12,
+        13,
+        14,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        42,
+        43,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        80,
+        81,
+        82,
+        83
+      ],
+      "acceptedMail": [
+        1
+      ],
+      "answered": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "flags": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "id": "gallery-george",
+      "name": "Выставка · портрет Джорджа",
+      "finished": [
+        1,
+        2,
+        3,
+        12,
+        13,
+        14,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        42,
+        43,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        80,
+        81,
+        82,
+        83,
+        85
+      ],
+      "acceptedMail": [
+        1
+      ],
+      "answered": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "flags": [
+        1,
+        2,
+        4
+      ]
     }
   ],
   "groups": [
@@ -142,6 +310,10 @@
     {
       "id": 8,
       "name": "Куда пропал школьный звонок?"
+    },
+    {
+      "id": 9,
+      "name": "Город в историях"
     }
   ],
   "flags": [
@@ -428,7 +600,7 @@
           "area": {
             "x": 2,
             "y": 85,
-            "w": 40,
+            "w": 29,
             "h": 13
           }
         },
@@ -437,14 +609,44 @@
           "name": "Читальный зал",
           "to": 8,
           "area": {
-            "x": 58,
+            "x": 62,
             "y": 85,
-            "w": 40,
+            "w": 37,
             "h": 13
+          }
+        },
+        {
+          "id": 26,
+          "name": "Выставка",
+          "to": 24,
+          "area": {
+            "x": 31,
+            "y": 85,
+            "w": 31,
+            "h": 13
+          },
+          "when": {
+            "quest": 75,
+            "stage": "done"
           }
         }
       ],
-      "props": []
+      "props": [
+        {
+          "image": "gallery-poster",
+          "visual": {
+            "x": 28.1,
+            "y": 16.8,
+            "w": 15,
+            "h": 30.98
+          },
+          "layer": 1,
+          "when": {
+            "quest": 75,
+            "stage": "done"
+          }
+        }
+      ]
     },
     {
       "id": 8,
@@ -461,6 +663,21 @@
             "y": 85,
             "w": 40,
             "h": 13
+          }
+        },
+        {
+          "id": 27,
+          "name": "Выставка",
+          "to": 24,
+          "area": {
+            "x": 58,
+            "y": 85,
+            "w": 40,
+            "h": 13
+          },
+          "when": {
+            "quest": 75,
+            "stage": "done"
           }
         }
       ],
@@ -855,6 +1072,144 @@
           "to": 22
         }
       ]
+    },
+    {
+      "id": 24,
+      "name": "Выставочный зал",
+      "art": "exhibition",
+      "notes": [],
+      "exit": false,
+      "doors": [
+        {
+          "id": 28,
+          "name": "К стойке",
+          "to": 7,
+          "area": {
+            "x": 2,
+            "y": 85,
+            "w": 40,
+            "h": 13
+          }
+        },
+        {
+          "id": 29,
+          "name": "В читальный зал",
+          "to": 8,
+          "area": {
+            "x": 55,
+            "y": 85,
+            "w": 43,
+            "h": 13
+          }
+        }
+      ],
+      "props": [
+        {
+          "image": "gallery-poster",
+          "when": {
+            "quest": 75,
+            "stage": "done"
+          },
+          "layer": 2
+        },
+        {
+          "image": "gallery-bell",
+          "when": {
+            "quest": 83,
+            "stage": "done"
+          },
+          "layer": 3,
+          "slot": "base-1",
+          "card": 2
+        }
+      ],
+      "cards": [
+        {
+          "id": 1,
+          "board": 1,
+          "group": 7,
+          "cover": "phone-booth-1985",
+          "title": {
+            "en": "Ruth’s first day",
+            "ru": "Первый день Рут",
+            "hint": "",
+            "say": ""
+          },
+          "text": {
+            "en": "Ruth came here in September 1985. This was her first day in town. There’s a flower bed where the phone booth stood.",
+            "ru": "Рут приехала сюда в сентябре 1985 года. Это её первый день в городе. Там, где стояла телефонная будка, теперь клумба.",
+            "hint": "",
+            "say": ""
+          },
+          "photos": [
+            "phone-booth-1985",
+            "phone-booth-place-today"
+          ],
+          "compare": true,
+          "when": {
+            "quest": 75,
+            "stage": "done"
+          },
+          "sections": []
+        },
+        {
+          "id": 2,
+          "group": 8,
+          "title": {
+            "en": "The school bell",
+            "ru": "Школьный колокольчик",
+            "hint": "",
+            "say": ""
+          },
+          "text": {
+            "en": "George’s father used this bell at the station. He lent it to the school. At home, he could hear it through the kitchen window.",
+            "ru": "Отец Джорджа звонил в этот колокольчик на вокзале. Он одолжил его школе. Дома он слышал его звон через кухонное окно.",
+            "hint": "",
+            "say": ""
+          },
+          "photos": [
+            "school-bell-before"
+          ],
+          "when": {
+            "quest": 83,
+            "stage": "done"
+          },
+          "sections": [
+            {
+              "title": {
+                "en": "George at the station",
+                "ru": "Джордж у вокзала",
+                "hint": "",
+                "say": ""
+              },
+              "text": {
+                "en": "Mia photographed George by the door where his father used to stand. First the bell called people to the train. Then it called children to class.",
+                "ru": "Мия сняла Джорджа у двери, где стоял его отец. Сначала колокольчик звал людей к поезду. Потом звал детей на урок.",
+                "hint": "",
+                "say": ""
+              },
+              "photos": [
+                "school-bell-george"
+              ],
+              "when": {
+                "quest": 85,
+                "stage": "done"
+              }
+            }
+          ]
+        }
+      ],
+      "markers": [
+        {
+          "name": "Вокзал",
+          "x": 50,
+          "y": 9,
+          "cards": [
+            1,
+            2
+          ]
+        }
+      ]
     }
   ],
   "devices": [
@@ -1036,6 +1391,43 @@
             "quest": 37,
             "stage": "done"
           }
+        },
+        {
+          "scene": 24,
+          "priority": 5,
+          "layer": 1,
+          "image": "none",
+          "dialogOnly": true,
+          "area": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          },
+          "scale": 1,
+          "when": {
+            "all": [
+              {
+                "scene": 24
+              },
+              {
+                "quest": 75,
+                "stage": "done"
+              },
+              {
+                "any": [
+                  {
+                    "quest": 86,
+                    "stage": "new"
+                  },
+                  {
+                    "quest": 86,
+                    "stage": "active"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1065,6 +1457,43 @@
           "when": {
             "all": []
           }
+        },
+        {
+          "scene": 24,
+          "priority": 5,
+          "layer": 1,
+          "image": "none",
+          "dialogOnly": true,
+          "area": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          },
+          "scale": 1,
+          "when": {
+            "all": [
+              {
+                "scene": 24
+              },
+              {
+                "quest": 75,
+                "stage": "done"
+              },
+              {
+                "any": [
+                  {
+                    "quest": 86,
+                    "stage": "new"
+                  },
+                  {
+                    "quest": 86,
+                    "stage": "active"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1093,6 +1522,43 @@
           "priority": 0,
           "when": {
             "all": []
+          }
+        },
+        {
+          "scene": 24,
+          "priority": 5,
+          "layer": 1,
+          "image": "none",
+          "dialogOnly": true,
+          "area": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          },
+          "scale": 1,
+          "when": {
+            "all": [
+              {
+                "scene": 24
+              },
+              {
+                "quest": 75,
+                "stage": "done"
+              },
+              {
+                "any": [
+                  {
+                    "quest": 86,
+                    "stage": "new"
+                  },
+                  {
+                    "quest": 86,
+                    "stage": "active"
+                  }
+                ]
+              }
+            ]
           }
         }
       ]
@@ -8233,8 +8699,8 @@
             "id": 350,
             "speaker": 0,
             "phrase": {
-              "en": "Can Nina use your photo for her project?",
-              "ru": "Нина может использовать ваше фото для своей работы?",
+              "en": "Can Nina and Mia show these photos at the library?",
+              "ru": "Нина и Мия могут показать эти фотографии в библиотеке?",
               "hint": "",
               "say": ""
             },
@@ -8480,8 +8946,8 @@
             "id": 363,
             "speaker": 0,
             "phrase": {
-              "en": "The library could show them to everyone.",
-              "ru": "Библиотека могла бы показать их всем.",
+              "en": "Ruth said you can show both photos here.",
+              "ru": "Рут разрешила показать здесь оба снимка.",
               "hint": "",
               "say": ""
             },
@@ -8493,8 +8959,8 @@
             "id": 364,
             "speaker": 5,
             "phrase": {
-              "en": "I could put the photos next to the map. One story for each place.",
-              "ru": "Я могла бы разместить фото рядом с картой. По истории для каждого места.",
+              "en": "Mia and I can tell the story behind each photo.",
+              "ru": "Мы с Мией можем рассказать историю каждого снимка.",
               "hint": "",
               "say": ""
             },
@@ -8506,8 +8972,8 @@
             "id": 365,
             "speaker": 5,
             "phrase": {
-              "en": "But first I need to talk to Ruth.",
-              "ru": "Но сначала мне нужно поговорить с Рут.",
+              "en": "Ruth said we could use the room next door. Mia printed both photos.",
+              "ru": "Рут разрешила нам занять соседний зал. Мия напечатала оба снимка.",
               "hint": "",
               "say": ""
             },
@@ -8519,8 +8985,8 @@
             "id": 366,
             "speaker": 0,
             "phrase": {
-              "en": "She's in the next room.",
-              "ru": "Она в соседней комнате.",
+              "en": "Can I see them now?",
+              "ru": "Уже можно посмотреть?",
               "hint": "",
               "say": ""
             },
@@ -8532,8 +8998,8 @@
             "id": 367,
             "speaker": 5,
             "phrase": {
-              "en": "Very funny, Alex.",
-              "ru": "Очень смешно, Алекс.",
+              "en": "Yes. Come and see what Mia and I put up.",
+              "ru": "Да. Заходи посмотреть, что мы с Мией повесили.",
               "hint": "",
               "say": ""
             },
@@ -9881,8 +10347,8 @@
             "id": 425,
             "speaker": 12,
             "phrase": {
-              "en": "Please do. He used to say, “That’s my bell. The children can go home now.”",
-              "ru": "Конечно. Он обычно говорил: «Это мой колокольчик. Теперь дети могут идти домой».",
+              "en": "Please do. He used to say, “That’s my bell. The children can go home now.” The school said we can show it here.",
+              "ru": "Конечно. Он обычно говорил: «Это мой колокольчик. Теперь дети могут идти домой». В школе разрешили выставить его здесь.",
               "hint": "",
               "say": ""
             },
@@ -9894,8 +10360,8 @@
             "id": 426,
             "speaker": 5,
             "phrase": {
-              "en": "I’ll call the officer and tell him we have the bell. Thanks, Alex.",
-              "ru": "Я позвоню полицейскому и скажу, что колокольчик у нас. Спасибо, Алекс.",
+              "en": "Great. I’ll put it on one of the stands. I’ll call the officer and tell him we have the bell. Thanks, Alex.",
+              "ru": "Отлично. Поставлю его на одну из выставочных тумб. Я позвоню полицейскому и скажу, что колокольчик у нас. Спасибо, Алекс.",
               "hint": "",
               "say": ""
             },
@@ -9938,8 +10404,8 @@
             "id": 427,
             "speaker": 11,
             "phrase": {
-              "en": "Nina called. The bell is back. Is it going to be in the exhibition?",
-              "ru": "Нина позвонила. Колокольчик вернули. Он будет на выставке?",
+              "en": "Nina called. Is the bell on display now?",
+              "ru": "Нина позвонила. Колокольчик уже выставили?",
               "hint": "",
               "say": ""
             },
@@ -9951,8 +10417,8 @@
             "id": 428,
             "speaker": 0,
             "phrase": {
-              "en": "Yes. George told her its story. It used to be at the station.",
-              "ru": "Да. Джордж рассказал ей его историю. Раньше он был на вокзале.",
+              "en": "Yes, it’s on display at the library. George told her its story. It used to be at the station.",
+              "ru": "Да, он на выставке в библиотеке. Джордж рассказал ей его историю. Раньше он был на вокзале.",
               "hint": "",
               "say": ""
             },
@@ -10037,8 +10503,8 @@
             "id": 432,
             "speaker": 5,
             "phrase": {
-              "en": "First it called people to the train. Then it called children to class.",
-              "ru": "Сначала он звал людей к поезду. Потом звал детей на урок.",
+              "en": "First it called people to the train. Then it called children to class. I’ll add Mia’s photo to the story of the bell.",
+              "ru": "Сначала он звал людей к поезду. Потом звал детей на урок. Добавлю снимок Мии к рассказу о колокольчике.",
               "hint": "",
               "say": ""
             },
@@ -10051,6 +10517,140 @@
               }
             ],
             "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 86,
+      "group": 9,
+      "scene": 24,
+      "person": 5,
+      "participants": [
+        3,
+        4
+      ],
+      "name": "Открытие выставки",
+      "when": {
+        "all": [
+          {
+            "quest": 75,
+            "stage": "done"
+          },
+          {
+            "scene": 24
+          }
+        ]
+      },
+      "mode": "scene",
+      "priority": 5,
+      "hidden": true,
+      "journal": "",
+      "pause": {
+        "any": []
+      },
+      "dialog": {
+        "version": 1,
+        "onExit": "resume",
+        "start": 448,
+        "nodes": [
+          {
+            "id": 448,
+            "speaker": 5,
+            "phrase": {
+              "en": "Welcome! Every photo on these boards has a story.",
+              "ru": "Добро пожаловать! У каждого снимка на этих стендах есть история.",
+              "hint": "",
+              "say": ""
+            },
+            "answers": [],
+            "commands": [],
+            "to": 449
+          },
+          {
+            "id": 449,
+            "speaker": 3,
+            "phrase": {
+              "en": "Take a look at Ruth’s photo. Can you see what’s different at the station today?",
+              "ru": "Открой снимок Рут. Видишь, что изменилось у вокзала?",
+              "hint": "",
+              "say": ""
+            },
+            "answers": [],
+            "commands": [],
+            "to": 450
+          },
+          {
+            "id": 450,
+            "speaker": 4,
+            "phrase": {
+              "en": "If you remember a place in one of the photos, you can leave a note.",
+              "ru": "Если помните какое-нибудь место на снимках, можете оставить записку.",
+              "hint": "",
+              "say": ""
+            },
+            "answers": [
+              {
+                "id": 144,
+                "to": 0,
+                "phrase": {
+                  "en": "I’ll look around.",
+                  "ru": "Я пока осмотрюсь.",
+                  "hint": "",
+                  "say": ""
+                },
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": [
+                  {
+                    "id": 90,
+                    "type": "finish",
+                    "target": 86
+                  }
+                ]
+              },
+              {
+                "id": 145,
+                "to": 451,
+                "phrase": {
+                  "en": "Where’s the phone booth now?",
+                  "ru": "А где теперь телефонная будка?",
+                  "hint": "",
+                  "say": ""
+                },
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ],
+            "commands": [],
+            "to": 0
+          },
+          {
+            "id": 451,
+            "speaker": 3,
+            "phrase": {
+              "en": "Look between the lamp and the bench. There are flowers there now.",
+              "ru": "Посмотри между фонарём и скамейкой. Теперь там цветы.",
+              "hint": "",
+              "say": ""
+            },
+            "answers": [],
+            "commands": [
+              {
+                "id": 91,
+                "type": "finish",
+                "target": 86
+              }
+            ],
+            "to": 0,
+            "photos": [
+              "station-then-and-now"
+            ]
           }
         ]
       }

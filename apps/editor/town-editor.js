@@ -6,6 +6,9 @@
   const commands={finish:'Завершить задание',accept:'Принять поручение',flag:'Установить метку',deliver:'Доставить письмо'};
   const stages={new:'Не начато',active:'В процессе',paused:'На паузе',done:'Закончено',accepted:'Принято',delivered:'Доставлено',read:'Прочитано'};
   const arts={
+    exhibition:'Библиотека · выставочный зал','gallery-poster':'Афиша выставки','gallery-map':'Карта историй',
+    'gallery-ruth':'Рут у будки','gallery-flowers':'Клумба у вокзала','gallery-bell':'Колокольчик',
+    'gallery-george':'Портрет Джорджа','album-print':'Снимок из фотоальбома',
     george:"Джордж", "station-square":"Вокзальная площадь", "station-ticket-office-george":"Касса вокзала",
     'police-station':'Полицейский участок', sophie:'Софи', officer:'Полицейский',
     home:'Дом',counter:'Стойка',table:'Столик у окна',pickup:'Почта',studio:'Фотомастерская',
@@ -47,7 +50,7 @@
     if(kind==='checkbox')n.checked=obj[key];else n.value=obj[key]??'';
     if(kind==='number')n.step='any';
     n.oninput=()=>{obj[key]=kind==='checkbox'?n.checked:kind==='number'?n.valueAsNumber:n.value;changed();};
-    n.onchange=()=>{if(key==='name'){nav();const h=$('card-title');if(h)h.textContent=obj[key];}if(kind==='number')refreshArt();};
+    n.onchange=()=>{if(key==='name' && obj===thing()){nav();const h=$('card-title');if(h)h.textContent=obj[key];}if(kind==='number')refreshArt();};
     return field(parent,title,n);
   }
   function options(parent,title,value,items,set){
@@ -76,12 +79,12 @@
     for(const [k,label] of Object.entries({x:'Слева',y:'Сверху',w:'Ширина',h:'Высота'}))input(grid,label,a,k,'number');
   }
   function visual(parent,item){
-    const asset=TownArt.location(item.image);
+    const asset=TownArt.location(item.image) || (item.print && {file:arts[item.image],area:M.area()});
     if(!asset)return;
     const box=group(parent,'Размещение изображения');
     box.append(e('p','muted',asset.file));
-    box.append(btn(item.visual?'Вернуть размещение из файла':'Задать свои координаты',()=>modify(()=>{
-      if(item.visual)delete item.visual;else item.visual=structuredClone(asset.area);
+    box.append(btn(item.visual?'Вернуть исходное размещение':'Задать свои координаты',()=>modify(()=>{
+      if(item.visual)delete item.visual;else item.visual=structuredClone(M.slotArea(item)||asset.area);
     })));
     if(item.visual)area(box,item.visual,'Положение изображения · %');
   }
@@ -209,17 +212,20 @@
     if(id===0)for(const a of p.addresses)layers.push({...a,label:a.name});
     if(scene){
       for(const a of scene.props)layers.push({...a,label:arts[a.image]});
+      const {notes,panels}=M.exhibition(scene,()=>true);
+      layers.push(...notes,...panels);
       for(const d of scene.doors)layers.push({...d,label:d.name,layer:1});
       for(const q of p.quests.filter(q=>q.mode==='spot' && q.scene===id))layers.push({area:q.area,label:q.name});
       if(id===1)for(const d of p.devices)layers.push({...d,label:d.name});
-      for(const person of p.people)for(const a of person.placements.filter(a=>a.scene===id))layers.push({...a,label:person.name});
+      for(const person of p.people)for(const a of person.placements.filter(a=>a.scene===id&&!a.dialogOnly))layers.push({...a,label:person.name});
     }
     const artFrame=e('div','art-frame');
     artFrame.setAttribute('role','img');host.append(artFrame);
     const artKey=scene?.art||p.mapArt;
-    TownArt.render(artFrame,artKey,layers,'Изображение и слои сцены');
+    host.classList.toggle('gallery-preview',artKey==='exhibition');
+    TownArt.render(artFrame,artKey,layers,'Изображение и слои сцены',p,scene?.markers);
     for(const layer of layers){
-      if(!layer.area)continue;
+      if(!layer.area||layer.board)continue;
       const outline=e('div','outline');
       TownArt.place(outline,layer.area,artKey);
       outline.append(e('small','',layer.label));host.append(outline);
@@ -236,6 +242,7 @@
         const chosen=new Set(M.photos(line));
         if(check.checked)chosen.add(entry.id);else chosen.delete(entry.id);
         line.photos=[...chosen];delete line.photo;
+        if(line.cover && !chosen.has(line.cover))delete line.cover;
       });
       field(box,entry.name,check);
     }
@@ -257,6 +264,13 @@
     }finally{URL.revokeObjectURL(url);}
   }
   function removePhoto(entry){
+    for(const scene of p.scenes){
+      if(scene.props.some(item=>item.print===entry.id) ||
+        scene.cards?.some(card=>[card,...card.sections].some(part=>part.photos.includes(entry.id)))){
+        status('Снимок используется в сцене «'+scene.name+'». Сначала уберите его из экспозиции.',true);
+        return;
+      }
+    }
     const references=[];
     for(const owner of [...p.quests,...p.sms]){
       for(const node of owner.dialog?.nodes||[]){
@@ -304,6 +318,191 @@
       };
       card.append(btn('Удалить',()=>removePhoto(entry),'danger'));
     }
+  }
+  const propName=item=>get(M.album(p),item.print)?.name||arts[item.image];
+  const cardName=card=>'#'+card.id+' · '+card.title.ru;
+  function propForm(box,scene,item){
+    const album=M.album(p);
+    const images=M.art.prop.filter(image=>(image!=='album-print'||album.length) && (scene.art!=='exhibition'||image!=='gallery-map'));
+    choice(box,'Изображение',item,'image',images,arts,()=>{
+      if(item.image==='album-print')item.print=album[0].id;
+      else delete item.print;
+    });
+    if(item.image==='album-print'){
+      options(box,'Фотоальбом',item.print,album.map(entry=>[entry.id,entry.name]),v=>modify(()=>{item.print=v;}));
+    }
+    if(scene.art==='exhibition'){
+      const available=M.slots.filter(slot=>!scene.props.some(other=>other!==item && other.slot===slot.id));
+      options(box,'Место',item.slot||'',[['','Свободное размещение'],...available.map(slot=>[slot.id,slot.name])],v=>modify(()=>{
+        if(v)item.slot=v;else delete item.slot;
+        delete item.visual;delete item.area;
+      }));
+    }
+    visual(box,item);
+    const fallback=item.slot?'Без истории':item.print?'Увеличить фотографию':item.image==='gallery-map'?'Открыть карту':
+      item.image==='gallery-poster'?'Увеличить афишу':'Без действия';
+    options(box,item.slot?'История под изображением тумбы':'При нажатии',item.card||0,[[0,fallback],...(scene.cards||[]).map(card=>[card.id,cardName(card)])],v=>modify(()=>{
+      if(+v)item.card=+v;else delete item.card;
+    }));
+    if(!item.slot && (item.card||item.print||item.image==='gallery-map'||item.image==='gallery-poster')){
+      box.append(btn(item.area?'Использовать границы изображения':'Изменить область нажатия',()=>modify(()=>{
+        if(item.area)delete item.area;else item.area=structuredClone(TownArt.propArea(item));
+      })));
+      if(item.area)area(box,item.area);
+    }
+  }
+  function focusProp(scene,item){
+    const section=$('form').querySelector('[data-prop="'+scene.props.indexOf(item)+'"]');
+    for(let n=section;n && n!==$('form');n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;
+    section.firstElementChild.focus();
+    section.scrollIntoView({block:'center'});
+  }
+  function availablePlots(scene,card){
+    return p.groups.filter(plot=>!scene.cards.some(c=>c!==card && c.board && c.group===plot.id))
+      .map(plot=>[plot.id,plot.name]);
+  }
+  function addPrint(scene,slot,addStory){
+    const picker=e('dialog','print-picker');
+    const header=container(picker,'bar');
+    header.append(e('h3','',slot.name),btn('Закрыть',()=>picker.close()));
+    let plot;
+    if(addStory){
+      const plots=availablePlots(scene);
+      plot=options(picker,'Сюжет',0,[[0,'Выберите сюжет'],...plots],value=>{gallery.hidden=!Number(value);});
+      picker.append(e('p','muted',plots.length?'Выберите сюжет и один снимок для стенда.':'Все сюжеты уже представлены на стендах.'));
+    }else picker.append(e('p','muted','Выберите изображение экспоната. Связанные фотографии добавляются в карточке истории.'));
+    const gallery=container(picker,'print-options');
+    gallery.hidden=!!addStory;
+    for(const entry of M.album(p)){
+      if(addStory && scene.cards.some(c=>c.board && M.cover(c)===entry.id))continue;
+      const image=TownArt.photo(entry);
+      if(!image)continue;
+      const select=btn(entry.name,()=>{
+        if(addStory){picker.close();addStory(entry,Number(plot.value));return;}
+        const prop={image:'album-print',print:entry.id,slot:slot.id,layer:3,when:M.empty()};
+        picker.close();modify(()=>scene.props.push(prop));focusProp(scene,prop);
+      });
+      image.loading='lazy';image.alt='';select.prepend(image);gallery.append(select);
+    }
+    if(!gallery.children.length)picker.append(e('p','','Нет свободных снимков. Добавьте фотографию в альбом.'));
+    picker.onclose=()=>picker.remove();
+    document.body.append(picker);picker.showModal();
+  }
+  function displaySlots(parent,scene){
+    const box=group(parent,'Места на тумбах');
+    box.append(e('p','muted','На каждой тумбе один экспонат. Нажмите на него, чтобы выбрать историю. Снимки из её карточки появятся под изображением тумбы.'));
+    const stands=container(box,'slot-grid');
+    for(const slot of M.slots){
+      const item=scene.props.find(prop=>prop.slot===slot.id);
+      const title=slot.name+' · '+(item?propName(item):'Добавить из фотоальбома');
+      const cell=btn('',()=>item?focusProp(scene,item):addPrint(scene,slot),'slot');
+      cell.title=title;cell.setAttribute('aria-label',title);
+      if(item){
+        const img=item.print?TownArt.photo(get(M.album(p),item.print)):e('img');
+        if(!item.print)img.src=TownArt.src(TownArt.location(item.image).file);
+        img.alt='';cell.append(img);
+      }else cell.append(e('span','','+'));
+      container(stands,'stand').append(e('strong','','Тумба '+slot.id.slice(5)),cell);
+    }
+  }
+  function exhibitionForm(root,scene){
+    if(!scene.cards){
+      root.append(btn('+ Экспозиция',()=>modify(()=>{scene.cards=[];scene.markers=[];})));
+      return;
+    }
+    const box=group(root,'Экспозиция',true);
+    const part=()=>({title:{...M.phrase(),en:'New story',ru:'Новая история'},text:M.phrase(),photos:[],when:M.empty()});
+    const createCard=()=>({id:Math.max(0,...scene.cards.map(c=>c.id))+1,...part(),sections:[]});
+    function editStory(card){
+      const row=$('form').querySelector('[data-story-id="'+card.id+'"]');
+      for(let node=row;node && node!==$('form');node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
+      for(const field of row.querySelectorAll(':scope > .body > details textarea'))field.closest('details').open=true;
+      row.scrollIntoView({block:'start'});row.firstElementChild.focus({preventScroll:true});
+    }
+    if(scene.art==='exhibition'){
+      const wall=group(box,'Фотостенды',true);
+      wall.append(e('p','muted','Один сюжет — один снимок на всех трёх стендах. Нажмите на снимок, чтобы изменить его или перенести на другой стенд.'));
+      const previews=container(wall,'board-previews');
+      for(const board of M.exhibition(scene,()=>true).panels){
+        const col=container(previews,'board-column');
+        col.append(e('h3','',board.name+' · '+board.cards.length));
+        const surface=container(col,'board-sample');
+        TownArt.pinPhotos(surface,board,p,editStory);
+        col.append(btn('+ Из фотоальбома',()=>addPrint(scene,board,(entry,plot)=>{
+          const card=createCard();
+          card.board=board.id;card.photos=[entry.id];card.group=plot;
+          card.title.en='';card.title.ru=get(p.groups,plot).name;
+          card.text.en='';card.text.ru='';
+          modify(()=>scene.cards.push(card));editStory(card);
+        })));
+      }
+      displaySlots(box,scene);
+    }
+    function section(parent,row){
+      condition(parent,'Когда показывать',row.when);
+      phrase(parent,'Название истории',row.title);
+      phrase(parent,'Подпись',row.text);photoPicker(parent,row);
+      const compare=input(parent,'Сравнить первые два снимка',row,'compare','checkbox');
+      const fields=container(parent);
+      fields.hidden=!row.compare;
+      compare.onchange=()=>{fields.hidden=!compare.checked;};
+      const labels=row.compareLabels||['',''];
+      M.comparisonLabels().forEach((fallback,i)=>{
+        const name=get(M.album(p),row.photos[i])?.name||'Снимок не выбран';
+        const caption=input(fields,'Подпись кнопки '+(i+1)+' · '+name,labels,i);
+        caption.placeholder=fallback;
+        caption.addEventListener('input',()=>{
+          if(labels.some(label=>label.trim()))row.compareLabels=labels;
+          else delete row.compareLabels;
+        });
+      });
+    }
+    list(box,'Карточки историй',scene.cards,createCard,(b,card)=>{
+      b.parentElement.dataset.storyId=card.id;
+      if(scene.art==='exhibition'){
+        options(b,'Фотостенд',card.board||0,[[0,'Не размещать'],...M.boards.map(row=>[row.id,row.name])],v=>modify(()=>{
+          if(+v)card.board=+v;else delete card.board;
+        }));
+        if(card.board){
+          options(b,'Сюжет',card.group||0,[[0,'Выберите сюжет'],...availablePlots(scene,card)],v=>modify(()=>{
+            if(+v)card.group=+v;else delete card.group;
+          }));
+          if(card.photos.length)options(b,'Снимок на стенде',M.cover(card),card.photos.map(id=>[id,get(M.album(p),id).name]),v=>modify(()=>{card.cover=v;}));
+          else b.append(e('p','muted','Добавьте снимок в разделе «Фотографии» этой карточки.'));
+        }
+      }
+      section(b,card);
+      list(b,'Дополнительные разделы',card.sections,part,section,row=>row.title.ru,true);
+    },cardName,false,card=>{
+      if(scene.props.some(item=>item.card===card.id)||scene.markers.some(marker=>marker.cards.includes(card.id))||scene.notes?.includes(card.id))
+        return 'Сначала отсоедините историю от предметов, записок и отметок карты.';
+    });
+    if(scene.art==='exhibition'){
+      const boxNotes=group(box,'Стенд записок · '+(scene.notes?.length||0)+' из 6');
+      boxNotes.append(e('p','muted','Выберите карточку для каждой записки. На листке виден английский заголовок, по нажатию открывается история. Доступность задаётся условием карточки.'));
+      for(const card of scene.cards){
+        const check=e('input');check.type='checkbox';check.checked=!!scene.notes?.includes(card.id);
+        check.disabled=!check.checked && scene.notes?.length>=6;
+        check.onchange=()=>modify(()=>{
+          scene.notes=check.checked?[...(scene.notes||[]),card.id]:scene.notes.filter(id=>id!==card.id);
+        });
+        field(boxNotes,cardName(card),check);
+      }
+    }
+    if(!scene.props.some(item=>item.image==='gallery-map'))return;
+    list(box,'Отметки карты',scene.markers,()=>({name:'Новое место',x:50,y:50,cards:[]}),(b,marker)=>{
+      input(b,'Название места',marker,'name');
+      const grid=container(b);
+      input(grid,'Слева на карте · %',marker,'x','number');input(grid,'Сверху на карте · %',marker,'y','number');
+      b.append(e('p','muted','Выберите истории места. Игрок увидит только доступные ему карточки.'));
+      for(const card of scene.cards){
+        const check=e('input');check.type='checkbox';check.checked=marker.cards.includes(card.id);
+        check.onchange=()=>modify(()=>{
+          if(check.checked)marker.cards.push(card.id);else marker.cards=marker.cards.filter(id=>id!==card.id);
+        });
+        field(b,cardName(card),check);
+      }
+    },marker=>marker.name);
   }
   function form(root){
     if(type==='album'){albumForm(root);return;}
@@ -377,8 +576,10 @@
           options:[{phrase:M.phrase(),color:'red',correct:false},{phrase:M.phrase(),color:'green',correct:true}],
           quest:result.id,destination:r.id,person:first('people')};
       })));
-      list(root,'Предметы',r.props,()=>({image:'coffee',layer:3,when:M.empty()}),(b,item)=>{
-        art(b,'Изображение',item,'image','prop');visual(b,item);
+      exhibitionForm(root,r);
+      list(root,'Предметы',r.props,()=>({image:'coffee',layer:3,when:M.empty()}),(b,item,i)=>{
+        b.parentElement.dataset.prop=i;
+        propForm(b,r,item);
         input(b,'Слой',item,'layer','number');condition(b,'Когда показать',item.when);
         const localNodes=p.quests.filter(q=>q.scene===r.id).flatMap(q=>q.dialog?.nodes||[]);
         if(localNodes.length)for(const [key,title] of [['during','Показывать только во время реплик'],['hideDuring','Скрывать во время реплик']]){
@@ -394,13 +595,14 @@
             };
           }
         }
-      },item=>arts[item.image]);
+      },item=>[get(M.slots,item.slot)?.name,propName(item)].filter(Boolean).join(' · '));
     }
     if(type==='people'){
       art(root,'Аватар',r,'avatar','portrait');phrase(root,'Обычная реплика',r.idle);
       list(root,'Размещения',r.placements,placement,(b,a)=>{
         ref(b,'Сцена',a,'scene',p.scenes);art(b,'Изображение',a,'image','person');visual(b,a);const grid=container(b);
         input(b,'Оставаться до выхода из сцены',a,'stayUntilExit','checkbox');
+        input(b,'Только аватар в диалоге',a,'dialogOnly','checkbox');
         input(grid,'Приоритет',a,'priority','number');input(grid,'Слой',a,'layer','number');input(grid,'Масштаб',a,'scale','number');area(b,a.area);condition(b,'Условие размещения',a.when);
       },a=>get(p.scenes,a.scene)?.name+' · приоритет '+a.priority);
     }
