@@ -6,11 +6,11 @@ const TownModel = (() => {
   const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
   const art = {
     scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo','workshop',
-      'grocery-checkout','police-station','station-square','station-ticket-office-george'],
+      'grocery-checkout','police-station','station-square','station-ticket-office-george','exhibition'],
     portrait:['barista','mia','clerk','player','ruth','nina','lena','sophie','officer','george'],
     person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop','sophie-gazebo'],
     prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera','workshop-foreground',
-      'gazebo-parking-plan'],
+      'gazebo-parking-plan','gallery-map','gallery-poster','gallery-ruth','gallery-flowers','gallery-bell','gallery-george','album-print'],
     device:['none','mail-unread','sms-unread'],
     photo:['none','old-gazebo','alex-gazebo'],
     map:['town-map']
@@ -32,18 +32,143 @@ const TownModel = (() => {
     {id:'sophie-notice',name:'Объявление о парковке'},
     {id:'sophie-path',name:'Вход на тропу'},
     {id:'sophie-draft',name:'Первый набросок Софи'},
-    {id:'sophie-final',name:'Исправленное предложение Софи'}
+    {id:'sophie-final',name:'Исправленное предложение Софи'},
+    {id:'school-bell-clue',name:'Снимок полицейского'},
+    {id:'school-bell-before',name:'Вчерашний снимок Нины'},
+    {id:'school-bell-station-box',name:'Снимок школьного стола'},
+    {id:'school-bell-open-box',name:'Ящик Джорджа'},
+    {id:'school-bell-george',name:'Джордж у двери вокзала'}
   ];
   const album = project => project.album ?? defaultAlbum;
   const photos = line => line.photos ?? (line.photo && line.photo!=='none'?[line.photo]:[]);
+  const comparisonLabels = part => ['Тогда','Сейчас'].map((fallback,i)=>part?.compareLabels?.[i]?.trim() || fallback);
   const empty = () => ({all:[]});
   const phrase = () => ({en:'Hello!',ru:'Привет!',hint:'',say:''});
   const area = () => ({x:35,y:35,w:20,h:30});
+  // Only the plinths have named slots. Each story group has one board print.
+  const box=(x,y,w,h)=>({x:x*100/972,y:y*100/706,w:w*100/972,h:h*100/706});
+  // The poster ends at x=241 and the notes frame begins at x=818.
+  const boards=[1,2].map((id,i)=>({
+    id,name:'Фотостенд '+id,area:box(284+i*(224+43),159,224,220)
+  }));
+  const cover=card=>card.cover||card.photos[0];
+  const displays=[
+    {id:'notes',name:'Стенд записок',art:'note-board',area:box(813,280,148,174)}
+  ];
+  const slots=[];
+  for(const [i,x,y,name] of [[1,168,543,'слева'],[2,479,543,'в центре'],[3,789,543,'справа'],
+    [4,329,472,'сзади слева'],[5,630,472,'сзади справа']]){
+    const scale=i>3 ? .85 : 1, label='Тумба '+i+' · '+name;
+    const display='stand-'+i;
+    displays.push({id:display,name:'Тумба '+i,art:'plinth',area:box(x-70*scale,y-90*scale,140*scale,151*scale)});
+    slots.push({id:'base-'+i,name:label,display,area:box(x-28*scale,y-84*scale,56*scale,88*scale),
+      detail:box(321,84,330,375)});
+  }
+  const slotArea=item=>byId(slots,item.slot)?.area;
+  function displayGroups(items){
+    return displays.map(display=>({
+      ...display,items:items.filter(item=>item.display===display.id)
+    })).filter(group=>group.items.length || group.id==='notes');
+  }
+  function exhibition(scene,test){
+    const cards=(scene?.cards||[]).filter(card=>test(card.when)).map(card=>({
+      ...card,sections:card.sections.filter(section=>test(section.when))
+    }));
+    const markers=(scene?.markers||[]).map(marker=>({
+      ...marker,cards:marker.cards.map(id=>byId(cards,id)).filter(Boolean)
+    })).filter(marker=>marker.cards.length);
+    const notes=(scene?.notes||[]).flatMap((id,i)=>{
+      const card=byId(cards,id);
+      if(!card)return [];
+      return [{card:id,display:'notes',note:card.title.en,layer:2,
+        visual:box(832+54*(i%2),305+42*Math.floor(i/2),45,33),
+        detail:box(87+282*(i%3),93+283*Math.floor(i/3),236,206)}];
+    });
+    const panels=scene?.art==='exhibition'?boards.map(board=>({
+      ...board,board:board.id,layer:2,cards:cards.filter(card=>card.board===board.id)
+    })):[];
+    return {cards,markers,notes,panels};
+  }
   const browserProjectKey = 'town.project.v3';
+  // Only migrate local editor drafts. New projects must pass the current schema.
+  function migratePhotoBoards(saved,bundled){
+    for(const scene of saved.scenes){
+      if(scene.art!=='exhibition'||!scene.props.some(item=>item.slot?.startsWith('wall-')||item.image==='gallery-map'))continue;
+      scene.cards??=[];scene.markers??=[];
+      const retained=[];
+      for(const item of scene.props){
+        if(item.image==='gallery-map')continue;
+        if(!item.slot?.startsWith('wall-')){retained.push(item);continue;}
+        const print=item.print||({'gallery-ruth':'phone-booth-1985','gallery-flowers':'phone-booth-place-today'})[item.image];
+        const entry=byId(album(saved),print);
+        let card=byId(scene.cards,item.card);
+        if(!card && entry){
+          const caption=entry.inscription||entry.name;
+          card={id:Math.max(0,...scene.cards.map(c=>c.id))+1,photos:[],sections:[],when:item.when,
+            title:{...phrase(),en:'From the photo album',ru:'Из фотоальбома'},
+            text:{...phrase(),en:caption,ru:entry.name}};
+          scene.cards.push(card);
+        }
+        if(card && entry && !card.photos.includes(print))card.photos.push(print);
+        if(card?.photos.length)card.board??=1;
+        else{
+          item.visual??=area();delete item.slot;retained.push(item);
+        }
+      }
+      scene.props=retained;
+      // Keep any text the author changed in the draft.
+      const original=new Map([
+        [364,['Mia and I can put the photos next to the map. One story for each place.','Мы с Мией можем повесить снимки рядом с картой. По истории для каждого места.']],
+        [448,['Welcome! Every pin on this map has a story.','Добро пожаловать! За каждой отметкой на карте есть история.']],
+        [449,['Look at the two photos of the station. Can you see what changed?','Посмотри на два снимка вокзала. Видишь, что изменилось?']],
+        [450,['If you remember a place on the map, you can leave a note.','Если помните какое-нибудь место на карте, можете оставить записку.']]
+      ]);
+      for(const q of saved.quests)for(const node of q.dialog?.nodes||[]){
+        const old=original.get(node.id);
+        if(!old||old[0]!==node.phrase.en||old[1]!==node.phrase.ru)continue;
+        const updated=byId(byId(bundled.quests,q.id)?.dialog?.nodes||[],node.id);
+        if(updated)Object.assign(node.phrase,{en:updated.phrase.en,ru:updated.phrase.ru});
+      }
+    }
+    // Older drafts had no plot links. Keep ambiguous cards in the editor
+    // until the author assigns them instead of inventing new plots.
+    for(const scene of saved.scenes.filter(s=>s.art==='exhibition')){
+      // Retire the sloping photo surface. Keep existing album entries and captions.
+      const oldPrints=scene.props.filter(item=>item.slot?.startsWith('print-'));
+      for(const item of oldPrints){
+        const base=scene.props.find(prop=>prop.slot===item.slot.replace('print-','base-'));
+        const card=byId(scene.cards||[],item.card||base?.card);
+        if(card && item.print && ![card,...card.sections].some(part=>part.photos.includes(item.print))){
+          card.photos.push(item.print);
+        }
+      }
+      if(oldPrints.length){
+        scene.props=scene.props.filter(item=>!oldPrints.includes(item));
+        const line=byId(byId(saved.quests,85)?.dialog?.nodes||[],432)?.phrase;
+        const replacement=byId(byId(bundled.quests,85)?.dialog?.nodes||[],432)?.phrase;
+        if(replacement && line?.en.endsWith('I’ll put it next to the bell.') && line.ru.endsWith('Поставлю его рядом с колокольчиком.')){
+          line.en=replacement.en;line.ru=replacement.ru;
+        }
+      }
+      const used=new Set(),prints=new Set();
+      for(const card of scene.cards||[]){
+        if(!card.board)continue;
+        if(card.board===3)card.board=2;
+        const plot=card.group??byId(saved.quests,card.when?.quest)?.group;
+        if(!plot||used.has(plot)||prints.has(cover(card))){
+          delete card.board;
+          continue;
+        }
+        card.group=plot;
+        used.add(plot);prints.add(cover(card));
+      }
+    }
+    return saved;
+  }
   function readBrowserProject(storage,bundled,changes){
     try{
       const latest=storage.getItem(browserProjectKey);
-      if(latest)return validate(JSON.parse(latest));
+      if(latest)return validate(migratePhotoBoards(JSON.parse(latest),bundled));
       const raw=storage.getItem('town.project.v2');
       if(!raw)return null;
       const saved=validate(JSON.parse(raw));
@@ -168,6 +293,9 @@ const TownModel = (() => {
       for(const field of ['en','ru','hint','say'])checkText(v[field],path+' / '+field);
     };
     const number=(v,path)=>{if(!Number.isFinite(v))fail(path,'Введите число.');};
+    function checkPhotos(ids,path){
+      if(!Array.isArray(ids) || ids.some(id=>!photoIds.has(id)) || new Set(ids).size!==ids.length)fail(path,'Проверьте ссылки на фотоальбом.');
+    }
     for(const type of types) for(const r of p[type]) {
       const path=type+' #'+r.id+' «'+r.name+'»';
       if(!r.name?.trim())fail(path,'Заполните название.');
@@ -198,9 +326,51 @@ const TownModel = (() => {
           if(!d.name?.trim())fail(path,'Назовите переход.');
           if(d.when)condition(d.when,path+' / условие перехода');
         }
+        const cards=new Set(),occupied=new Set(),plots=new Set(),prints=new Set();
+        if((r.cards!==undefined||r.markers!==undefined)&&(!Array.isArray(r.cards)||!Array.isArray(r.markers)))
+          fail(path,'Проверьте списки карточек и отметок экспозиции.');
+        for(const card of r.cards||[]){
+          if(!Number.isSafeInteger(card.id)||card.id<1||cards.has(card.id))fail(path,'Проверьте номера карточек экспозиции.');
+          cards.add(card.id);
+          if(!Array.isArray(card.sections))fail(path,'Проверьте разделы карточки.');
+          if(card.board!==undefined && (r.art!=='exhibition'||!byId(boards,card.board)))
+            fail(path,'Проверьте фотостенд истории #'+card.id+'.');
+          if((card.board||card.cover!==undefined) && (!card.photos?.length||!card.photos.includes(cover(card))))
+            fail(path,'Выберите снимок из фотографий истории #'+card.id+' для стенда.');
+          if(card.group!==undefined)ref('groups',card.group,path+' / сюжет карточки #'+card.id);
+          if(card.board){
+            if(!card.group)fail(path,'Выберите сюжет для снимка в карточке #'+card.id+'.');
+            if(plots.has(card.group))fail(path,'Сюжет «'+byId(p.groups,card.group).name+'» уже представлен на фотостенде.');
+            if(prints.has(cover(card)))fail(path,'Снимок карточки #'+card.id+' уже представляет другой сюжет.');
+            plots.add(card.group);prints.add(cover(card));
+          }
+          for(const part of [card,...card.sections]){
+            const subject=path+' / история #'+card.id;
+            condition(part.when,subject);line(part.title,subject);line(part.text,subject);checkPhotos(part.photos,subject);
+            if(part.compare!==undefined && typeof part.compare!=='boolean')fail(subject,'Проверьте настройку сравнения снимков.');
+            if(part.compare && part.photos.length<2)fail(subject,'Для сравнения выберите хотя бы два снимка.');
+            const labels=part.compareLabels;
+            if(labels!==undefined && (!Array.isArray(labels)||labels.length!==2||labels.some(label=>typeof label!=='string')))
+              fail(subject,'Проверьте подписи двух кнопок сравнения снимков.');
+          }
+        }
+        if(r.notes!==undefined && (!Array.isArray(r.notes)||r.notes.length>6||r.notes.some(id=>!cards.has(id))||new Set(r.notes).size!==r.notes.length))
+          fail(path,'Выберите до шести разных историй для стенда записок.');
+        for(const marker of r.markers||[]){
+          if(!marker.name?.trim()||![marker.x,marker.y].every(n=>Number.isFinite(n)&&n>=0&&n<=100))fail(path,'Проверьте название и координаты отметки.');
+          if(!Array.isArray(marker.cards)||!marker.cards.length||marker.cards.some(id=>!cards.has(id))||new Set(marker.cards).size!==marker.cards.length)fail(path,'Выберите истории для отметки «'+marker.name+'».');
+        }
         for(const item of r.props){
           if(item.image==='seated-parking-plan')item.image='gazebo-parking-plan';
           choice(item.image,art.prop,path);
+          if(item.image==='album-print')checkPhotos([item.print],path+' / отпечаток');
+          else if(item.print!==undefined)fail(path,'Выберите изображение «Снимок из фотоальбома».');
+          if(item.slot){
+            if(r.art!=='exhibition'||!slotArea(item)||occupied.has(item.slot))fail(path,'Место экспоната недоступно или уже занято.');
+            occupied.add(item.slot);
+          }
+          if(item.card && !cards.has(item.card))fail(path,'Проверьте ссылку предмета на карточку истории.');
+          if(item.area)rect(item.area,path+' / область нажатия предмета');
           condition(item.when,path+' / предмет');
           if(item.visual)rect(item.visual,path+' / размещение предмета');
           number(item.layer,path);
@@ -213,7 +383,10 @@ const TownModel = (() => {
       }
       if(type==='people'){
         choice(r.avatar,art.portrait,path);line(r.idle,path);if(!r.placements.length)fail(path,'Добавьте базовое размещение.');
-        for(const a of r.placements)if(a.stayUntilExit!==undefined && typeof a.stayUntilExit!=='boolean')fail(path,'Проверьте настройку размещения до выхода из сцены.');
+        for(const a of r.placements){
+          if(a.stayUntilExit!==undefined && typeof a.stayUntilExit!=='boolean')fail(path,'Проверьте настройку размещения до выхода из сцены.');
+          if(a.dialogOnly!==undefined && typeof a.dialogOnly!=='boolean')fail(path,'Проверьте показ аватара в диалоге.');
+        }
         for(const place of r.placements){
           if(place.image==='sophie-seated')place.image='sophie-gazebo';
           const box=place.area;
@@ -254,8 +427,7 @@ const TownModel = (() => {
           ref('people',n.speaker,np+' / говорящий',true);
           if(n.speaker && n.speaker!==r.person && !(r.participants||[]).includes(n.speaker))fail(np,'Говорящий должен участвовать в диалоге.');
           for(const b of [n,...n.answers]){
-            const ids=photos(b);
-            if(!Array.isArray(ids) || ids.some(id=>!photoIds.has(id)) || new Set(ids).size!==ids.length)fail(np,'Проверьте ссылки на фотоальбом.');
+            checkPhotos(photos(b),np);
             const bp=b===n?np:np+' / ответ #'+b.id;
             line(b.phrase,bp);
             if(b.to!==0 && !own.has(b.to))fail(bp,'Переход должен вести в реплику этого диалога.');
@@ -296,6 +468,6 @@ const TownModel = (() => {
       Object.values(v).forEach(remap);};
     remap(copy);p[type].push(copy);return copy;
   }
-  return {types,art,album,photos,empty,phrase,area,take,byId,targetType,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
+  return {types,art,album,photos,comparisonLabels,boards,cover,slots,slotArea,displayGroups,exhibition,empty,phrase,area,take,byId,targetType,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
 })();
 if(typeof module!=='undefined') module.exports=TownModel;

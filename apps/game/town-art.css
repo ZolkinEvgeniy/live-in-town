@@ -1,0 +1,53 @@
+.art-layer.album-print { display:flex; align-items:center; justify-content:center; }
+.album-print img { display:block; max-width:100%; max-height:100%; border:1px solid #fff4d8; box-shadow:0 1px 2px #4d1f1080; }
+.gallery-dot { position:absolute; pointer-events:none; }
+.gallery-dot::after {
+  content:""; position:absolute; transform:translate(-50%,-50%); width:7px; height:7px;
+  background:#b42818; border:1px solid #fff3cc; border-radius:50%; box-shadow:0 1px 3px #502611;
+}
+.art-layer[data-asset="gallery-poster"] { box-shadow:0 1px 4px #54240588; }
+.art-layer.paper-note {
+  display:grid; place-items:center; padding:1%; background:linear-gradient(145deg,#fff8d6,#ffdf94);
+  color:#513017; font:italic 14px/1.1 Georgia,serif; text-align:center;
+  transform:rotate(-3deg); box-shadow:1px 3px 4px #4e1b0766;
+}
+.paper-note:nth-child(odd) { transform:rotate(3deg); background:linear-gradient(145deg,#fff8e6,#ffe1c1); }
+.paper-note::before { content:""; position:absolute; width:9%; height:10%; top:4%; left:46%; border-radius:50%; background:#9e3320; box-shadow:0 1px 2px #682717; }
+.paper-note span { overflow:hidden; max-height:3.3em; overflow-wrap:anywhere; }
+.art-frame[data-art="plinth"] .art-layer { object-position:center bottom; filter:drop-shadow(4px 5px 3px #65250166); }
+.art-frame[data-art="photo-board"] .art-layer { filter:drop-shadow(1px 2px 2px #81360466); }
+
+/* The back two plinths in the room painting sit in front of the wooden legs. */
+.hall-stands {
+  inset:0;
+  clip-path:polygon(0 0,100% 0,100% 100%,70% 100%,70% 68%,69.7% 65.2%,60% 65.2%,59.3% 68%,59.3% 100%,
+    40% 100%,40% 65.2%,30% 65.2%,28% 68%,28% 100%,0 100%);
+}
+.hall-board { position:absolute; }
+.hall-board > img { display:block; width:100%; height:auto; filter:drop-shadow(1px 2px 2px #4e21087a); }
+.hall-board .pinned-photos { position:absolute; top:6%; right:6%; bottom:18%; left:6%; overflow:hidden; }
+.board-number {
+  position:absolute; bottom:5%; left:50%; transform:translateX(-50%);
+  color:#ffe6ab; background:#753712; border:1px solid #ffc76f; border-radius:3px;
+  min-width:19px; text-align:center; font:bold 11px/1.15 Georgia,serif;
+}
+.pinned-photos {
+  width:100%; height:100%; display:grid; place-items:center;
+  min-height:0; min-width:0;
+}
+.hall-board .pinned-photos { width:auto; height:auto; }
+.pinned-photo {
+  display:block; position:relative; padding:0; min-width:0; min-height:0;
+  background:#fff9e9; border:0; border-radius:1px;
+  box-shadow:0 1px 2px #4e200782,2px 3px 4px #62280355;
+}
+.pinned-photo img {
+  position:absolute; top:5%; left:5%; width:90%; height:86%; object-fit:cover;
+}
+.pinned-photo::after {
+  content:""; position:absolute; top:-3%; left:44%; width:12%; height:10%; border-radius:50%;
+  background:radial-gradient(circle at 35% 25%,#fff7dd 0%,var(--pin-color) 36%,#4c2418 88%);
+  box-shadow:1px 2px 2px #3a150a82;
+}
+.hall-board .pinned-photo { box-shadow:1px 1px 1px #58240377; }
+.hall-board .pinned-photo::after { box-shadow:none; }
