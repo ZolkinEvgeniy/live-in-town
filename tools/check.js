@@ -21,4 +21,7 @@ assert.throws(()=>validate(invalid));
 console.log('Проверены фразы, переходы, доступность шагов и путь до чека.');
 require('./check-town');
 require('./check-story-order');
+require('./check-nina-dictionary');
+require('./check-nina-training');
+require('./check-reference');
 

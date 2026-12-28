@@ -15,6 +15,7 @@ for(const directory of [stage,output]){
 fs.rmSync(stage,{recursive:true,force:true});
 fs.cpSync(path.join(root,'apps/game'),game,{recursive:true});
 fs.cpSync(path.join(root,'apps/editor'),editor,{recursive:true});
+fs.writeFileSync(path.join(editor,'reference-data.js'),require('./reference-data').referenceBundle());
 fs.writeFileSync(path.join(game,'lines.js'),bundle(read()));
 fs.writeFileSync(path.join(game,'town-data.js'),townBundle(true));
 fs.writeFileSync(path.join(game,'town-assets.js'),assetsBundle());

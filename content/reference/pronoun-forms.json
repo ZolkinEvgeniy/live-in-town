@@ -1,0 +1,6 @@
+[
+  {"meaningId":"she.sense","id":"she.object","en":"her","features":["object"],"ipa":"/hɝ/"},
+  {"meaningId":"we.sense","id":"we.object","en":"us","features":["object"],"ipa":"/ʌs/"},
+  {"meaningId":"you.sense","id":"you.object","en":"you","features":["object"],"ipa":"/ju/"},
+  {"meaningId":"it.sense","id":"it.object","en":"it","features":["object"],"ipa":"/ɪt/"}
+]

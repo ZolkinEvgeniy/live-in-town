@@ -63,6 +63,7 @@ const server = http.createServer(async (req,res) => {
       return res.end();
     }
     if(!fromBuild){
+      if (url.pathname === '/editor/reference-data.js') return send(200,files['.js'],require('./reference-data').referenceBundle());
       if (url.pathname === '/game/lines.js') return send(200,files['.js'],bundle(read()));
       if (url.pathname === '/game/town-data.js') return send(200,files['.js'],townBundle());
       if (url.pathname === '/game/town-assets.js') return send(200,files['.js'],assetsBundle());

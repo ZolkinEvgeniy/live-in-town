@@ -90,7 +90,15 @@
   }
   function phrase(parent,label,v){
     const box=group(parent,label, true),grid=container(box);
-    input(grid,'Английский',v,'en','textarea');input(grid,'Русский перевод',v,'ru','textarea');
+    const english=input(grid,'Английский',v,'en','textarea');
+    input(grid,'Русский перевод',v,'ru','textarea');
+    const lookup=btn('Справочник ↗',()=>{
+      const selection=english.value.slice(english.selectionStart,english.selectionEnd).trim();
+      const text=selection || english.value.trim();
+      window.open('reference.html#'+new URLSearchParams({[selection?'q':'line']:text}),'_blank','noopener');
+    });
+    lookup.title='Найти выделенный фрагмент или разобрать всю английскую реплику';
+    box.append(lookup);
     const help=group(box,'Подсказка и произношение');
     input(help,'Пояснение выражения',v,'hint');input(help,'Произношение (пусто — по тексту)',v,'say');
   }

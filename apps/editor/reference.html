@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Справочник · Мастерская Live in Town</title>
+  <link rel="stylesheet" href="town-editor.css">
+  <link rel="stylesheet" href="reference.css">
+  <script defer src="reference-data.js"></script>
+  <script defer src="reference.js"></script>
+  <script defer src="reference-page.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><b>T</b> Live in Town <span>/ Мастерская</span></div>
+  <nav><a href="./">К проекту</a><button id="download" disabled>Скачать подборку JSON</button></nav>
+</header>
+<main id="ref">
+  <div class="intro">
+    <div><small>СЛОВАРЬ · EN-US</small><h1>Справочник</h1></div>
+    <p id="stats"></p>
+  </div>
+  <div id="line" hidden></div>
+  <div class="columns">
+    <div class="paper library">
+      <label for="query">Слово, форма или перевод</label>
+      <input id="query" type="search" placeholder="Например, went или «идти»" autocomplete="off">
+      <select id="role" aria-label="Часть речи"><option value="">Все части речи</option></select>
+      <div class="switch"><button id="all" aria-pressed="true">Все</button><button id="mine" aria-pressed="false">Подтверждённые</button></div>
+      <div id="count" aria-live="polite"></div>
+      <div id="results"></div>
+      <button id="create">+ Добавить вручную</button>
+    </div>
+    <div class="paper card">
+      <div id="entry"></div>
+      <div id="footer">
+        <p id="message" role="status"></p>
+        <div class="actions">
+          <button id="save-entry" class="primary">Подтвердить</button>
+          <button id="reset">Отменить правки</button>
+        </div>
+        <p class="muted">Подтверждённые записи остаются в этом браузере. В игру и в файл сюжета они автоматически не попадают.</p>
+      </div>
+    </div>
+  </div>
+  <dialog id="new">
+    <form id="new-form">
+      <h2>Добавить вручную</h2>
+      <label>Английское написание<input id="lemma" required autocomplete="off"></label>
+      <label>Часть речи<select id="new-role" required><option value="">Выберите часть речи</option></select></label>
+      <p id="existing"></p>
+      <div class="actions"><button type="submit" class="primary">Создать черновик</button><button type="button" id="cancel">Отмена</button></div>
+    </form>
+  </dialog>
+</main>
+</body></html>

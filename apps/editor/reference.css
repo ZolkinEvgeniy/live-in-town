@@ -1,0 +1,64 @@
+#ref {width:min(94%,1320px);margin:24px auto 36px}
+#ref .intro,#ref .row,#ref .actions,#ref .switch {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#ref .intro,#ref .row {justify-content:space-between}
+#ref h1 {font:600 36px Georgia,serif;margin:3px 0 16px}
+#ref h2 {font:600 30px Georgia,serif;margin:4px 0;overflow-wrap:anywhere}
+#ref h3 {margin:0;font:600 19px Georgia,serif}
+#ref small {letter-spacing:1.6px;font-weight:650;font-size:11px;color:var(--green)}
+#ref .columns {display:grid;grid-template-columns:minmax(265px,29%) minmax(0,1fr);gap:18px;align-items:start}
+#ref .paper,#ref dialog {background:var(--paper);border:1px solid var(--rule);border-radius:16px;padding:22px;min-width:0}
+#ref .library {display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 185px);min-height:440px;position:sticky;top:15px}
+#ref .library>label {margin:0}
+#ref label {display:block;font-weight:600;font-size:14px}
+#ref input:not([type=checkbox]),#ref select {font-size:15px;font-weight:400;width:100%;min-width:0;box-sizing:border-box}
+#ref label input,#ref label select {margin-top:5px}
+#ref button {font-size:14px}
+#ref button.primary,#ref button[aria-pressed=true] {background:var(--green);color:white;border-color:var(--green)}
+#ref .switch button {flex:1}
+#ref #results {overflow:auto;min-height:95px;margin:0 -8px}
+#ref #results button {display:block;text-align:left;width:100%;border:none;border-bottom:1px solid var(--rule);background:none;border-radius:0;padding:11px 10px;overflow-wrap:anywhere}
+#ref #results button:hover {background:#f4f1e7}
+#ref #results button[aria-current=true] {background:#e5efe5;box-shadow:inset 4px 0 var(--green)}
+#ref #results b,#ref #results span {display:block}
+#ref #results b {font-size:17px}
+#ref #results span,#ref .muted,#ref #count,#ref #stats {font-size:13px;color:var(--muted)}
+#ref #count {margin-top:6px}
+#ref .badge {font-size:13px;background:#e6eee4;color:#244b40;border-radius:24px;padding:5px 11px}
+#ref .inputs {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 12px}
+#ref .group {border-top:1px solid var(--rule);margin:15px 0;padding-top:16px}
+#ref .form-line {display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 42px;gap:8px;align-items:center;padding:7px 0}
+#ref .form-line label {font-size:13px;font-weight:400;display:flex;align-items:center;gap:5px}
+#ref .form-line input[type=checkbox] {width:17px;height:17px;accent-color:var(--green);margin:0;flex-shrink:0}
+#ref .form-line button {padding:8px 0}
+#ref .headings {font-size:12px;font-weight:600;color:var(--muted)}
+#ref .add {display:flex;gap:8px;align-items:center;margin-top:8px}
+#ref .add select {width:auto;max-width:62%}
+#ref #message {font-size:14px;min-height:22px;color:var(--rust)}
+#ref #message.ok {color:var(--green)}
+#ref #footer {border-top:1px solid var(--rule);margin-top:18px}
+#ref #footer p:last-child {margin-bottom:0}
+#ref dialog {width:min(92vw,460px);color:var(--ink)}
+#ref dialog label {margin:16px 0}
+#ref dialog::backdrop {background:#132a2680}
+#ref .sound-note {padding:10px 12px;border-radius:7px;background:#f3eddc;font-size:14px}
+#ref #line {margin:0 0 16px;padding:14px 18px;background:#e8ede2;border-radius:12px;overflow-wrap:anywhere}
+#ref #line p {margin:6px 0 10px;font-size:17px}
+#ref #line button {padding:5px 10px;margin:2px 6px 2px 0}
+#ref .voice-select {margin:10px 0;max-width:400px}
+#ref #entry {overflow-wrap:anywhere}
+#ref .headword {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:1050px){
+  #ref .form-line {grid-template-columns:1fr 1fr 1fr 40px;border-top:1px solid var(--rule)}
+  #ref .form-line label {grid-column:1/-1}
+  #ref .headings {display:none}
+}
+@media(max-width:800px){
+  #ref .columns {grid-template-columns:1fr}
+  #ref .library {position:static;min-height:0;max-height:none}
+  #ref #results {max-height:180px}
+  #ref .paper {padding:15px}
+  #ref .inputs {grid-template-columns:1fr}
+  #ref h1 {margin-bottom:4px}
+  #ref .form-line {grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}
+  #ref .form-line input:first-of-type:not([type=checkbox]) {grid-column:1/-1}
+}
