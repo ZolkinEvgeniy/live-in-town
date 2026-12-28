@@ -26,7 +26,7 @@
     'mail-unread':'Конверт компьютера', 'sms-unread':'Конверт телефона'
   };
   let p,base,revision,type='project',selected=0,dirty=false,tab='edit',uid=0,placementScene=0;
-  let graphState={}, closeGraph;
+  let graphState={}, closeGraph,author;
   let storyView=false, storyGroup=0, storyState={}, closeStoryGraph;
   const token=sessionStorage.getItem('town.editor.preview') || globalThis.crypto?.randomUUID?.() || String(Date.now());
   sessionStorage.setItem('town.editor.preview',token);
@@ -34,7 +34,7 @@
   const e=(tag,cls='',text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const btn=(text,click,cls='')=>{const n=e('button',cls,text);n.onclick=click;return n;};
   const status=(msg,error=false)=>{$('status').textContent=msg;$('status').classList.toggle('error',error);};
-  function changed(){dirty=true;status('Есть несохранённые изменения');}
+  function changed(){dirty=true;status('Есть несохранённые изменения');author?.projectChanged();}
   function modify(fn){fn();changed();render();}
   function container(parent,cls='grid'){const n=e('div',cls);parent.append(n);return n;}
   function group(parent,title,open=false){
@@ -88,7 +88,7 @@
     })));
     if(item.visual)area(box,item.visual,'Положение изображения · %');
   }
-  function phrase(parent,label,v){
+  function phrase(parent,label,v,source){
     const box=group(parent,label, true),grid=container(box);
     const english=input(grid,'Английский',v,'en','textarea');
     input(grid,'Русский перевод',v,'ru','textarea');
@@ -99,6 +99,7 @@
     });
     lookup.title='Найти выделенный фрагмент или разобрать всю английскую реплику';
     box.append(lookup);
+    if(source)box.append(btn('Разметка словаря',()=>author?.markup(source,english)));
     const help=group(box,'Подсказка и произношение');
     input(help,'Пояснение выражения',v,'hint');input(help,'Произношение (пусто — по тексту)',v,'say');
   }
@@ -157,11 +158,11 @@
       ref(b,'Кто говорит',n,'speaker',p.people.filter(w=>w.id===r.person || r.participants?.includes(w.id)),p.hero);
       if(n.recipe)phrase(b,'Карточка рецепта',n.recipe);
       photoPicker(b,n);
-      phrase(b,'Реплика',n.phrase);ref(b,'Далее без выбора',n,'to',d.nodes,'Конец разговора');effects(b,n);
+      phrase(b,'Реплика',n.phrase,{kind:type==='sms'?'sms':'quest',id:r.id,node:n.id});ref(b,'Далее без выбора',n,'to',d.nodes,'Конец разговора');effects(b,n);
       list(b,'Ответы игрока',n.answers,()=>({id:M.take(p,'answers'),phrase:M.phrase(),to:0,when:M.empty(),fallback:false,commands:[]}),(ab,a)=>{
         ab.parentElement.dataset.graphSource='answer-'+a.id;
         photoPicker(ab,a);
-        phrase(ab,'Ответ',a.phrase);ref(ab,'Следующая реплика',a,'to',d.nodes,'Конец разговора');input(ab,'Запасной ответ',a,'fallback','checkbox');
+        phrase(ab,'Ответ',a.phrase,{kind:type==='sms'?'sms':'quest',id:r.id,node:n.id,answer:a.id});ref(ab,'Следующая реплика',a,'to',d.nodes,'Конец разговора');input(ab,'Запасной ответ',a,'fallback','checkbox');
         condition(ab,'Условие видимости',a.when);effects(ab,a);
       },a=>'#'+a.id+' · '+a.phrase.en,true);
     },n=>'#'+n.id+' · '+n.phrase.en,true,removed=>{
@@ -231,7 +232,7 @@
     artFrame.setAttribute('role','img');host.append(artFrame);
     const artKey=scene?.art||p.mapArt;
     host.classList.toggle('gallery-preview',artKey==='exhibition');
-    TownArt.render(artFrame,artKey,layers,'Изображение и слои сцены',p,scene?.markers);
+    TownArt.render(artFrame,artKey,layers,'Изображение и слои сцены',p,scene?.markers,scene?.backdrop);
     for(const layer of layers){
       if(!layer.area||layer.board)continue;
       const outline=e('div','outline');
@@ -642,7 +643,7 @@
     }
     if(type==='mail'){
       choice(root,'Доставка',r,'mode',['condition','command'],{condition:'По условию',command:'По команде'});
-      phrase(root,'Тема письма',r.subject);phrase(root,'Текст письма',r.body);ref(root,'Задание для кнопки «Принять»',r,'target',p.quests,'Без принятия');
+      phrase(root,'Тема письма',r.subject,{kind:'mail',id:r.id,node:1});phrase(root,'Текст письма',r.body,{kind:'mail',id:r.id,node:2});ref(root,'Задание для кнопки «Принять»',r,'target',p.quests,'Без принятия');
     }
     const bar=container(root,'bar divider');
     if(['quests','sms'].includes(type))bar.append(btn('Создать независимую копию',()=>{
@@ -657,8 +658,9 @@
     const root=$('test');root.replaceChildren();const frame=e('iframe');frame.title='Изолированное прохождение';
     function launch(reset){
       try{
-        const draft=M.validate(M.prepare(structuredClone(p),base),base);
-        sessionStorage.setItem('town.draft.'+token,JSON.stringify(draft));
+        const draft=M.validate(M.prepare(structuredClone(p),base),base,true);
+        window.townPreview={token,draft,learning:author?.preview()};
+        try{sessionStorage.setItem('town.draft.'+token,JSON.stringify(draft));}catch{sessionStorage.removeItem('town.draft.'+token);}
         if(reset)sessionStorage.removeItem('town.test.'+token);
         frame.src='../game/?preview='+token+'&run='+Date.now();
       }catch(error){status(error.message,true);}
@@ -733,6 +735,7 @@
   $('graph-tab').onclick=()=>{tab='graph';render(true);};
   $('preview-tab').onclick=()=>{tab='test';render(true);};
   $('save').onclick=async()=>{
+    if(author?.manages())return author.save();
     const save=$('save');
     try{
       const draft=M.validate(M.prepare(structuredClone(p),base),base);
@@ -746,6 +749,7 @@
         const result=await response.json();p=result.data;revision=result.revision;
       }
       base=structuredClone(p);dirty=false;render();
+      await author?.refresh();
       status(townStandalone?'Проект сохранён в браузере':'Проект сохранён и проверен');
     }catch(err){status(err.message,true);}finally{
       save.disabled=false;document.querySelector('.layout').inert=false;$('story-graph').inert=false;
@@ -768,6 +772,15 @@
       const result=await response.json();p=result.data;revision=result.revision;
     }
     base=structuredClone(p);render(true);
+    author=await AuthorStudio.mount({
+      token,project:()=>p,replace(value){p=value;if(!['project','album'].includes(type)&&!thing()){type='project';selected=0;}render(true);},
+      saved(){dirty=false;},published(value){base=structuredClone(value);dirty=false;},
+      goto(s){
+        select(s.kind==='quest'?'quests':s.kind,s.id);
+        if(s.kind!=='mail')openDialogueEntry(s.answer?'answer-'+s.answer:'node-'+s.node);
+      },
+      test(){tab='test';render(true);}
+    });
     for(const id of ['save','export-project','edit-tab','preview-tab','story-graph-open'])$(id).disabled=false;
     status(townStandalone?'Проект открыт · сохранение в браузере':'Проект открыт');
   }

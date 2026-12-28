@@ -248,14 +248,14 @@ const TownModel = (() => {
     }
     return p;
   }
-  function validate(p,old) {
+  function validate(p,old,draft=false) {
     const fail = (where,msg) => { throw Error(where+' · '+msg); };
     const albumRows=album(p);
     if(!Array.isArray(albumRows))fail('Фотоальбом','Ожидается список фотографий.');
     const photoIds=new Set();
     for(const entry of albumRows){
       if(!entry || typeof entry.id!=='string' || !entry.id || photoIds.has(entry.id) || !entry.name?.trim())fail('Фотоальбом','Проверьте название и идентификатор снимка.');
-      if(!defaultAlbum.some(item=>item.id===entry.id) && (typeof entry.data!=='string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(entry.data)))fail('Фотоальбом','Отсутствует изображение JPEG.');
+      if(!(draft && entry.path && !entry.sha256) && !defaultAlbum.some(item=>item.id===entry.id) && (typeof entry.data!=='string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(entry.data)))fail('Фотоальбом','Отсутствует изображение JPEG.');
       if(entry.inscription!==undefined && typeof entry.inscription!=='string')fail('Фотоальбом','Надпись на обороте должна быть текстом.');
       photoIds.add(entry.id);
     }

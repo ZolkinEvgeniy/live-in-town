@@ -34,8 +34,12 @@ const server = http.createServer(async (req,res) => {
   try {
     if (req.headers.host !== host) return send(403,plain,'Неизвестный адрес сервера');
     const url = new URL(req.url,'http://'+host);
-    if (!fromBuild && url.pathname === '/api/town') {
+    if (!fromBuild && url.pathname==='/api/incoming' && req.method==='GET')
+      return send(200,json,JSON.stringify(require('./author').incoming()));
+    if (!fromBuild && ['/api/town','/api/author'].includes(url.pathname)) {
+      const author=url.pathname==='/api/author' && require('./author').workspace();
       if (req.method === 'GET') {
+        if(author)return send(200,json,JSON.stringify(author.load()));
         const data = readTown();
         return send(200,json,JSON.stringify({data,revision:revision(data)}));
       }
@@ -49,6 +53,10 @@ const server = http.createServer(async (req,res) => {
         parts.push(chunk);
       }
       const input = JSON.parse(Buffer.concat(parts).toString());
+      if(author){
+        const result=author.save(input);
+        return result?send(200,json,JSON.stringify(result)):send(409,plain,'Другая вкладка изменила проект. Сравните редакции.');
+      }
       const before=readTown();
       if (input.revision !== revision(before)) return send(409,plain,'Файл изменён в другом окне. Скопируйте свои правки и обновите страницу.');
       town.validate(town.prepare(input.data,before),before);

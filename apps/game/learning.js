@@ -37,7 +37,7 @@ const TownLearning = ((Catalog,Store,Dictionary) => {
         for (const e of examples) {
           const old = await tx.get('encounters',e.id);
           const id = e.meaningId;
-          tx.put('encounters',{id:e.id,meaningId:id,sourceId:e.sourceId,storyGroupId:catalog.storyGroupId,
+          tx.put('encounters',{id:e.id,meaningId:id,sourceId:e.sourceId,storyGroupId:tables.lines.get(e.sourceId)?.group,
             firstSeen:old?.firstSeen??now,lastSeen:now,version});
           if (ids.has(id)) continue;
           ids.add(id);

@@ -2,16 +2,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-function referenceData() {
+function referenceData(dictionary) {
   const entries = new Map(), topics = new Map(), meanings = [], projectIds = [];
   for (const file of ['dictionary/nina.json', 'reference/en-us.json']) {
-    const pack = JSON.parse(fs.readFileSync(path.join(__dirname, '../content', file), 'utf8'));
+    const pack = dictionary && file.startsWith('dictionary/') ? structuredClone(dictionary) :
+      JSON.parse(fs.readFileSync(path.join(__dirname, '../content', file), 'utf8'));
     if (pack.version !== 1 || pack.locale !== 'en-US') throw Error('Несовместимый словарь ' + file);
     for (const topic of pack.topics) {
       const old = topics.get(topic.id);
-      if (old && (old.name !== topic.name || old.parentId !== topic.parentId)) {
-        throw Error('Конфликт темы ' + topic.id);
-      }
+      if (old) continue; // Переименованная автором тема сохраняет свой ID.
       topics.set(topic.id, topic);
     }
     for (const e of pack.entries) {
@@ -19,16 +18,16 @@ function referenceData() {
       const existing = entries.get(e.id);
       if (!existing) entries.set(e.id, e);
       else {
-        if (existing.en !== e.en || existing.kind !== e.kind ||
-            e.groups.some(g => existing.groups.some(other => other.role === g.role))) {
-          throw Error('Конфликт словарной записи ' + e.id);
-        }
-        existing.groups.push(...e.groups);
-        existing.voices.push(...e.voices);
+        // Проект может содержать уже подтверждённую запись справочника.
+        if (existing.kind !== e.kind) continue;
+        const groups=e.groups.filter(g=>!existing.groups.some(other=>other.id===g.id || other.role===g.role));
+        if (!groups.length)continue;
+        existing.groups.push(...groups);
+        existing.voices.push(...e.voices.filter(v=>!existing.voices.some(x=>x.id===v.id)));
       }
     }
     for (const {parts, disabled, ...m} of pack.meanings) {
-      if (!entries.has(m.entryId)) continue;
+      if (!entries.get(m.entryId)?.groups.some(g=>g.id===m.groupId) || meanings.some(x=>x.id===m.id)) continue;
       meanings.push(m);
       if (file.startsWith('dictionary/')) projectIds.push(m.id);
     }
@@ -38,6 +37,7 @@ function referenceData() {
     const m = meanings.find(value=>value.id===meaningId);
     const e = entries.get(m.entryId);
     const group = e.groups.find(g=>g.id===m.groupId);
+    if(group.forms.some(f=>f.id===id))continue;
     const voice = e.voices.find(v=>v.ipa===ipa) || {id:id+'.us',ipa};
     if (!e.voices.includes(voice)) e.voices.push(voice);
     group.forms.push({id,en,features,voiceId:voice.id});

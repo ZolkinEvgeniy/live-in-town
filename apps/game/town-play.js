@@ -8,7 +8,9 @@
   const storage=preview?sessionStorage:localStorage, key=preview?'town.test.'+preview:'town.player.v1';
   const read=k=>{try{return JSON.parse(storage.getItem(k));}catch{return null;}};
   const editedProject=townStandalone && TownModel.readBrowserProject(localStorage,townProject,ninaCheckoutUpdate);
-  const project=TownModel.playable((preview && read('town.draft.'+preview)) || editedProject || townProject);
+  let draft;
+  try{if(preview && parent!==window && parent.townPreview?.token===preview)draft=parent.townPreview;}catch{}
+  const project=TownModel.playable(draft?.draft || (preview && read('town.draft.'+preview)) || editedProject || townProject);
   let snapshot=read(key),game=TownEngine.create(project,snapshot?.world);
   let learningError='',lastLine='';
   function reportLearningError(error){
@@ -20,15 +22,15 @@
     const testKey=key+'.learning';
     if(preview && !snapshot?.learning)storage.removeItem(testKey);
     const db=preview?LearningStore.temporary(storage,testKey):await LearningStore.open(indexedDB);
-    return TownLearning.connect(townLearningData,db,{audioAvailable:()=>!!englishVoice()});
+    return TownLearning.connect(draft?.learning || townLearningData,db,{audioAvailable:()=>!!englishVoice()});
   }
   const learning=window.townLearning=openLearning();
   learning.catch(reportLearningError);
-  function remember(id,node,answers){
-    const line=[id,node.id,...answers.map(a=>a.id)].join('/');
+  function remember(id,node,answers,kind){
+    const line=[kind,id,node.id,...answers.map(a=>a.id)].join('/');
     if(line===lastLine)return;
     lastLine=line;
-    const source={kind:'quest',id,node:node.id};
+    const source={kind,id,node:node.id};
     const shown=[{source,phrase:node.phrase},...answers.map(a=>({
       source:{...source,answer:a.id},phrase:a.phrase
     }))];
@@ -357,6 +359,9 @@
   }
   function letter(panel){
     const m=find(project.mail,screen.id);
+    learning.then(db=>db.encounter([m.subject,m.body].map((phrase,i)=>({
+      source:{kind:'mail',id:m.id,node:i+1},phrase
+    })))).catch(reportLearningError);
     title(panel,'КОМПЬЮТЕР','FreeMail');
     panel.append(el('div','speaker','От: '+person(m.person).name),lineCard(m.subject),lineCard(m.body));
     const row=el('div','actions');
@@ -406,7 +411,7 @@
       const entry=find(album,id);
       if(!entry)continue;
       const image=TownArt.photo(entry);
-      if(!image)continue;
+      if(!image){if(preview && entry.path)host.append(el('div','speech-card','Ожидается фотография · '+entry.path));continue;}
       seen?.add(id);
       const comparison=pair?.[index];
       const thumbnail=button(comparison?.label||'Рассмотреть снимок',
@@ -530,7 +535,7 @@
       if(!game.current(type,id))show(type==='sms'?'sms':'world');else{autoFocus=true;render();}
     };
     const answers=game.answers(node);
-    if(type==='quests')remember(id,node,answers);
+    remember(id,node,answers,type==='sms'?'sms':'quest');
     if(answers.length){
       const responses=el('div','reply-card'), speaker=el('div','row');
       speaker.append(TownArt.avatar('player'),el('span','speaker',project.hero));responses.append(speaker);
@@ -587,7 +592,7 @@
     $('photo-room').replaceChildren();
     const {list,art:artKey,name}=view,free=screen.kind==='world';
     $('name').textContent=name;
-    TownArt.render($('town-art'),artKey,list,name,project,collection.markers);
+    TownArt.render($('town-art'),artKey,list,name,project,collection.markers,scene()?.backdrop);
     const pins=$('pins');pins.replaceChildren();
     const inspecting=screen.kind==='display'||screen.kind==='card'||(screen.kind==='dialog' && screen.type==='quests' && find(project.quests,screen.id)?.mode==='scene');
     for(const a of list.filter(a=>!plinth && a.fn && a.area && (free || a.kind==='door'||inspecting && a.kind==='prop'))){

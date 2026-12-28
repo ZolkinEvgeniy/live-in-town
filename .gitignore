@@ -1,4 +1,6 @@
 node_modules/
+.studio/
+content/incoming/
 dist/
 dist.tmp/
 build_android/

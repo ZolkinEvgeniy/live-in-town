@@ -27,4 +27,5 @@ require('./check-reference');
 require('../tests/import/check');
 require('./check-learning');
 require('./check-dictionary');
+require('./check-author');
 

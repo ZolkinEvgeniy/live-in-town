@@ -74,7 +74,7 @@ const TownArt = (() => {
     });
     host.append(stack);
   }
-  function render(host,key,layers,label,project,markers=[]) {
+  function render(host,key,layers,label,project,markers=[],backdropFile) {
     const info=frame(key);
     host.setAttribute('aria-label',label);
     host.style.aspectRatio=info.width+' / '+info.height;
@@ -86,7 +86,9 @@ const TownArt = (() => {
     background.width=info.width;background.height=info.height;
     background.className='art-background';background.alt='';
     const fullFrame=layers.map(item=>info.layers?.[item.image]).find(layer=>layer?.fullFrame);
-    const backdrop=src(fullFrame?.file||info.background);
+    const backdrop=backdropFile?.data || src(fullFrame?.file||info.background);
+    background.style.opacity=backdropFile && !backdropFile.data?'0.18':'';
+    background.title=backdropFile && !backdropFile.data?'Ожидается фон · '+backdropFile.path:'';
     if(background.src!==backdrop)background.src=backdrop;
     const ordered=[...layers].sort((a,b)=>(a.layer??1)-(b.layer??1));
     let stands;
