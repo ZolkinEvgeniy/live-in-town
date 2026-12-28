@@ -1,0 +1,101 @@
+{
+  "id": "lit.test.14-duplicate",
+  "formatVersion": 1,
+  "title": "Повтор идентификатора",
+  "description": "Проверить отказ при двух разных предложениях с одинаковым ID записи.",
+  "kind": "partial",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [],
+  "dependencies": [],
+  "changes": [
+    {
+      "id": "first",
+      "type": "entry",
+      "key": "pear",
+      "value": {
+        "id": "pear",
+        "kind": "word",
+        "en": "pear",
+        "groups": [
+          {
+            "id": "pear.noun",
+            "role": "noun",
+            "forms": [
+              {
+                "id": "pear.noun.base",
+                "en": "pear",
+                "features": [
+                  "singular"
+                ],
+                "voiceId": "pear.noun.base.us"
+              },
+              {
+                "id": "pear.noun.pl",
+                "en": "pears",
+                "features": [
+                  "plural"
+                ],
+                "voiceId": "pear.noun.pl.us"
+              }
+            ]
+          }
+        ],
+        "voices": [
+          {
+            "id": "pear.noun.base.us",
+            "ipa": "/pɛr/"
+          },
+          {
+            "id": "pear.noun.pl.us",
+            "ipa": "/pɛrz/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "second",
+      "type": "entry",
+      "key": "pear",
+      "value": {
+        "id": "pear",
+        "kind": "word",
+        "en": "pears",
+        "groups": [
+          {
+            "id": "pear.noun",
+            "role": "noun",
+            "forms": [
+              {
+                "id": "pear.noun.base",
+                "en": "pear",
+                "features": [
+                  "singular"
+                ],
+                "voiceId": "pear.noun.base.us"
+              },
+              {
+                "id": "pear.noun.pl",
+                "en": "pears",
+                "features": [
+                  "plural"
+                ],
+                "voiceId": "pear.noun.pl.us"
+              }
+            ]
+          }
+        ],
+        "voices": [
+          {
+            "id": "pear.noun.base.us",
+            "ipa": "/pɛr/"
+          },
+          {
+            "id": "pear.noun.pl.us",
+            "ipa": "/pɛrz/"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "lit.test.03-review",
+  "formatVersion": 1,
+  "title": "Правки с ручным переводом",
+  "description": "Добавить значение stick, уточнить озвучку и дополнительный перевод ground cinnamon.",
+  "kind": "update",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [],
+  "dependencies": [
+    "entry:stick",
+    "topic:outdoors",
+    "entry:ground-cinnamon"
+  ],
+  "changes": [
+    {
+      "id": "branch",
+      "type": "meaning",
+      "key": "stick.branch",
+      "value": {
+        "id": "stick.branch",
+        "entryId": "stick",
+        "groupId": "stick.noun",
+        "voiceId": "stick.us",
+        "formIds": [
+          "stick.base",
+          "stick.pl"
+        ],
+        "grammar": [
+          "countable"
+        ],
+        "translations": [
+          {
+            "id": "stick.branch.ru",
+            "ru": "палка",
+            "primary": true,
+            "display": true,
+            "practice": true
+          }
+        ],
+        "topicIds": [
+          "outdoors"
+        ]
+      }
+    },
+    {
+      "id": "tts",
+      "type": "voice",
+      "key": "ground-cinnamon.us",
+      "field": "say",
+      "base": null,
+      "baseVersion": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "value": "ground cinnamon"
+    },
+    {
+      "id": "translation",
+      "type": "translation",
+      "key": "ground-cinnamon.powder",
+      "field": "ru",
+      "base": "корица в порошке",
+      "baseVersion": "b095d2670bab892052504871d94d407ee2bc3c6b27806a2d4dd9cf5ffb57008d",
+      "value": "порошок корицы"
+    }
+  ]
+}

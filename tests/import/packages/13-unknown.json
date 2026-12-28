@@ -1,0 +1,22 @@
+{
+  "id": "lit.test.13-unknown",
+  "formatVersion": 1,
+  "title": "Перевод без исходной версии",
+  "description": "Сравнить входящий перевод вручную. Исходная версия поля неизвестна.",
+  "kind": "update",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [],
+  "dependencies": [
+    "meaning:ground-cinnamon.sense"
+  ],
+  "changes": [
+    {
+      "id": "translation",
+      "type": "translation",
+      "key": "ground-cinnamon.powder",
+      "field": "ru",
+      "value": "порошок корицы"
+    }
+  ]
+}

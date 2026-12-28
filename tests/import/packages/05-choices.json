@@ -1,0 +1,32 @@
+{
+  "id": "lit.test.05-choices",
+  "formatVersion": 1,
+  "title": "Третий неверный ответ",
+  "description": "Восстановить набор вариантов № 2 для cinnamon.",
+  "kind": "update",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [],
+  "dependencies": [
+    "meaning:cinnamon.sense",
+    "option:alt.noun.salt"
+  ],
+  "changes": [
+    {
+      "id": "choices",
+      "type": "training",
+      "key": "cinnamon.sense",
+      "field": "choices.2",
+      "base": [
+        "alt.noun.pepper",
+        "alt.noun.sugar"
+      ],
+      "baseVersion": "3757b90a17d98c8c0e579f3b7a6bd2fe32cea260e8ecc0b789c17da3eccda7c5",
+      "value": [
+        "alt.noun.pepper",
+        "alt.noun.sugar",
+        "alt.noun.salt"
+      ]
+    }
+  ]
+}

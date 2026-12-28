@@ -1,0 +1,22 @@
+{
+  "beforeExport": {
+    "changes": [
+      {
+        "type": "voice",
+        "key": "ground.us",
+        "field": "ipa",
+        "value": null
+      }
+    ]
+  },
+  "afterExport": {
+    "changes": [
+      {
+        "type": "voice",
+        "key": "ground.us",
+        "field": "ipa",
+        "value": "/ˈɡraʊnd/"
+      }
+    ]
+  }
+}

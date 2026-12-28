@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "type": "voice",
+      "key": "cinnamon.us",
+      "field": "ipa",
+      "value": "/ˈsɪn.ə.mən/"
+    }
+  ]
+}

@@ -1,0 +1,251 @@
+{
+  "formatVersion": 1,
+  "scope": "active",
+  "issues": [
+    {
+      "id": "voice.cinnamon.us.ipa",
+      "level": "warning",
+      "state": "active",
+      "message": "Нет транскрипции.",
+      "comment": "Укажите произношение для американского английского.",
+      "target": {
+        "type": "voice",
+        "key": "cinnamon.us",
+        "field": "ipa",
+        "base": null,
+        "baseVersion": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+      },
+      "context": {
+        "dictionaryVersion": 1,
+        "locale": "en-US",
+        "entry": {
+          "id": "cinnamon",
+          "kind": "word",
+          "en": "cinnamon",
+          "groups": [
+            {
+              "id": "cinnamon.noun",
+              "role": "noun",
+              "forms": [
+                {
+                  "id": "cinnamon.base",
+                  "en": "cinnamon",
+                  "features": [
+                    "mass"
+                  ],
+                  "voiceId": "cinnamon.us"
+                }
+              ]
+            }
+          ],
+          "voices": [
+            {
+              "id": "cinnamon.us"
+            }
+          ]
+        },
+        "meaning": {
+          "id": "cinnamon.sense",
+          "entryId": "cinnamon",
+          "groupId": "cinnamon.noun",
+          "voiceId": "cinnamon.us",
+          "formIds": [
+            "cinnamon.base"
+          ],
+          "grammar": [
+            "uncountable"
+          ],
+          "translations": [
+            {
+              "id": "cinnamon.ru",
+              "ru": "корица",
+              "primary": true,
+              "display": true,
+              "practice": true
+            }
+          ],
+          "topicIds": [
+            "spices",
+            "groceries",
+            "shopping"
+          ]
+        },
+        "phrase": {
+          "id": "ground-cinnamon.sense",
+          "entryId": "ground-cinnamon",
+          "groupId": "ground-cinnamon.group",
+          "voiceId": "ground-cinnamon.us",
+          "formIds": [],
+          "topicIds": [
+            "spices",
+            "groceries"
+          ],
+          "translations": [
+            {
+              "id": "ground-cinnamon.ru",
+              "ru": "молотая корица",
+              "primary": true,
+              "display": true,
+              "practice": true
+            },
+            {
+              "id": "ground-cinnamon.powder",
+              "ru": "корица в порошке",
+              "primary": false,
+              "display": true,
+              "practice": true
+            }
+          ],
+          "parts": [
+            {
+              "meaningId": "ground.sense",
+              "formId": "ground.base",
+              "en": "ground",
+              "suggest": true
+            },
+            {
+              "meaningId": "cinnamon.sense",
+              "formId": "cinnamon.base",
+              "en": "cinnamon",
+              "suggest": true
+            }
+          ]
+        },
+        "story": {
+          "id": 3,
+          "name": "Яблоки для Нины"
+        },
+        "quest": 42,
+        "node": 136,
+        "answer": 56,
+        "phraseText": {
+          "en": "Hi. Do you have any cinnamon?",
+          "ru": "Здравствуйте. У вас есть корица?",
+          "hint": "",
+          "say": ""
+        },
+        "phraseEntry": {
+          "id": "ground-cinnamon",
+          "kind": "phrase",
+          "en": "ground cinnamon",
+          "groups": [
+            {
+              "id": "ground-cinnamon.group",
+              "role": "noun",
+              "forms": []
+            }
+          ],
+          "voices": [
+            {
+              "id": "ground-cinnamon.us",
+              "ipa": "/ɡraʊnd ˈsɪnəmən/"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "instructions": [
+    "Верните один JSON формата 1 с kind = update.",
+    "Сохраните все ID. Измените только указанное поле ipa. Не меняйте текст и параметры озвучки.",
+    "Запишите IPA между косыми чертами."
+  ],
+  "example": {
+    "en": "stick",
+    "ipa": "/stɪk/"
+  },
+  "responseSchema": {
+    "type": "object",
+    "required": [
+      "id",
+      "formatVersion",
+      "title",
+      "description",
+      "kind",
+      "created",
+      "author",
+      "files",
+      "dependencies",
+      "changes"
+    ],
+    "properties": {
+      "formatVersion": {
+        "const": 1
+      },
+      "kind": {
+        "const": "update"
+      },
+      "files": {
+        "const": []
+      },
+      "dependencies": {
+        "const": [
+          "entry:cinnamon"
+        ]
+      },
+      "changes": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "type",
+            "key",
+            "field",
+            "base",
+            "baseVersion",
+            "value"
+          ],
+          "properties": {
+            "id": {
+              "const": "ipa"
+            },
+            "type": {
+              "const": "voice"
+            },
+            "key": {
+              "const": "cinnamon.us"
+            },
+            "field": {
+              "const": "ipa"
+            },
+            "base": {
+              "const": null
+            },
+            "baseVersion": {
+              "const": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^/[^/]+/$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": {
+        "type": "string",
+        "minLength": 1
+      },
+      "created": {
+        "type": "string",
+        "minLength": 1
+      },
+      "author": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "additionalProperties": false
+  }
+}

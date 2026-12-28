@@ -1,0 +1,287 @@
+{
+  "formatVersion": 1,
+  "scope": "active",
+  "issues": [
+    {
+      "id": "voice.ground.us.ipa",
+      "level": "warning",
+      "state": "active",
+      "message": "Нет транскрипции.",
+      "comment": "Укажите произношение для американского английского.",
+      "target": {
+        "type": "voice",
+        "key": "ground.us",
+        "field": "ipa",
+        "base": null,
+        "baseVersion": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+      },
+      "context": {
+        "dictionaryVersion": 1,
+        "locale": "en-US",
+        "entry": {
+          "id": "ground",
+          "kind": "word",
+          "en": "ground",
+          "groups": [
+            {
+              "id": "ground.adjective",
+              "role": "adjective",
+              "forms": [
+                {
+                  "id": "ground.base",
+                  "en": "ground",
+                  "features": [
+                    "base"
+                  ],
+                  "voiceId": "ground.us"
+                }
+              ]
+            },
+            {
+              "id": "ground.noun",
+              "role": "noun",
+              "forms": [
+                {
+                  "id": "ground.surface",
+                  "en": "ground",
+                  "features": [
+                    "mass"
+                  ],
+                  "voiceId": "ground.us"
+                }
+              ]
+            }
+          ],
+          "voices": [
+            {
+              "id": "ground.us"
+            }
+          ]
+        },
+        "meaning": {
+          "id": "ground.sense",
+          "entryId": "ground",
+          "groupId": "ground.adjective",
+          "voiceId": "ground.us",
+          "formIds": [
+            "ground.base"
+          ],
+          "grammar": [
+            "nonGradable"
+          ],
+          "translations": [
+            {
+              "id": "ground.ru",
+              "ru": "молотый",
+              "primary": true,
+              "display": true,
+              "practice": true
+            }
+          ],
+          "topicIds": [
+            "spices"
+          ]
+        },
+        "phrase": {
+          "id": "ground-cinnamon.sense",
+          "entryId": "ground-cinnamon",
+          "groupId": "ground-cinnamon.group",
+          "voiceId": "ground-cinnamon.us",
+          "formIds": [],
+          "topicIds": [
+            "spices",
+            "groceries"
+          ],
+          "translations": [
+            {
+              "id": "ground-cinnamon.ru",
+              "ru": "молотая корица",
+              "primary": true,
+              "display": true,
+              "practice": true
+            },
+            {
+              "id": "ground-cinnamon.powder",
+              "ru": "корица в порошке",
+              "primary": false,
+              "display": true,
+              "practice": true
+            }
+          ],
+          "parts": [
+            {
+              "meaningId": "ground.sense",
+              "formId": "ground.base",
+              "en": "ground",
+              "suggest": true
+            },
+            {
+              "meaningId": "cinnamon.sense",
+              "formId": "cinnamon.base",
+              "en": "cinnamon",
+              "suggest": true
+            }
+          ]
+        },
+        "story": {
+          "id": 3,
+          "name": "Яблоки для Нины"
+        },
+        "quest": 42,
+        "node": 137,
+        "phraseText": {
+          "en": "Yes. Ground cinnamon or cinnamon sticks?",
+          "ru": "Да. Молотая или в палочках?",
+          "hint": "",
+          "say": ""
+        },
+        "phraseEntry": {
+          "id": "ground-cinnamon",
+          "kind": "phrase",
+          "en": "ground cinnamon",
+          "groups": [
+            {
+              "id": "ground-cinnamon.group",
+              "role": "noun",
+              "forms": []
+            }
+          ],
+          "voices": [
+            {
+              "id": "ground-cinnamon.us",
+              "ipa": "/ɡraʊnd ˈsɪnəmən/"
+            }
+          ]
+        },
+        "sharedWith": {
+          "id": "ground.earth",
+          "entryId": "ground",
+          "groupId": "ground.noun",
+          "formIds": [
+            "ground.surface"
+          ],
+          "voiceId": "ground.us",
+          "grammar": [
+            "uncountable"
+          ],
+          "translations": [
+            {
+              "id": "ground.earth.ru",
+              "ru": "земля",
+              "primary": true,
+              "display": true,
+              "practice": true
+            }
+          ],
+          "topicIds": [
+            "outdoors"
+          ]
+        }
+      }
+    }
+  ],
+  "instructions": [
+    "Верните один JSON формата 1 с kind = update.",
+    "Сохраните все ID. Измените только указанное поле ipa. Не меняйте текст и параметры озвучки.",
+    "Запишите IPA между косыми чертами.",
+    "Голос ground.us общий у двух значений. Сохраните обе связи и все переводы."
+  ],
+  "example": {
+    "en": "stick",
+    "ipa": "/stɪk/"
+  },
+  "responseSchema": {
+    "type": "object",
+    "required": [
+      "id",
+      "formatVersion",
+      "title",
+      "description",
+      "kind",
+      "created",
+      "author",
+      "files",
+      "dependencies",
+      "changes"
+    ],
+    "properties": {
+      "formatVersion": {
+        "const": 1
+      },
+      "kind": {
+        "const": "update"
+      },
+      "files": {
+        "const": []
+      },
+      "dependencies": {
+        "const": [
+          "entry:ground"
+        ]
+      },
+      "changes": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "type",
+            "key",
+            "field",
+            "base",
+            "baseVersion",
+            "value"
+          ],
+          "properties": {
+            "id": {
+              "const": "ipa"
+            },
+            "type": {
+              "const": "voice"
+            },
+            "key": {
+              "const": "ground.us"
+            },
+            "field": {
+              "const": "ipa"
+            },
+            "base": {
+              "const": null
+            },
+            "baseVersion": {
+              "const": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^/[^/]+/$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": {
+        "type": "string",
+        "minLength": 1
+      },
+      "created": {
+        "type": "string",
+        "minLength": 1
+      },
+      "author": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "additionalProperties": false
+  }
+}

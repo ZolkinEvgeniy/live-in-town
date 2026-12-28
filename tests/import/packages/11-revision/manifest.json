@@ -1,0 +1,40 @@
+{
+  "id": "lit.test.11-revision",
+  "formatVersion": 1,
+  "title": "Девушка крупным планом",
+  "description": "Заменить фотографию и уточнить перевод первой реплики.",
+  "kind": "update",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [
+    {
+      "path": "assets/girl.jpg",
+      "bytes": 672731,
+      "sha256": "581e76af91be604eab55723bde4834d1cb77952a7c27627eb1df2e93bd2edcec"
+    }
+  ],
+  "dependencies": [
+    "quest:9001",
+    "photo:test.girl"
+  ],
+  "changes": [
+    {
+      "id": "picture",
+      "type": "photo",
+      "key": "test.girl",
+      "field": "sha256",
+      "base": "c746a88ab8991689760b337d41df02b7cca42423df3312e9fcbd03344bc63101",
+      "baseVersion": "a5e6e65fdc481990fe58626188be7fb26d44aeca0cce8cee2c451e108d1fc8a7",
+      "value": "581e76af91be604eab55723bde4834d1cb77952a7c27627eb1df2e93bd2edcec"
+    },
+    {
+      "id": "line",
+      "type": "node",
+      "key": 9001,
+      "field": "phrase.ru",
+      "base": "Посмотри на эту фотографию.",
+      "baseVersion": "000c29b26cd457e2c230a3c1a6d6eb7f6c4d6ba52d6a4dd2b28371083dadffb4",
+      "value": "Взгляни на эту фотографию."
+    }
+  ]
+}

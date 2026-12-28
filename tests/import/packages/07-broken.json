@@ -1,0 +1,24 @@
+{
+  "id": "lit.test.07-broken",
+  "formatVersion": 1,
+  "title": "Разрыв диалога в магазине",
+  "description": "Проверить переход ответа 56 на отсутствующую реплику.",
+  "kind": "update",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [],
+  "dependencies": [
+    "quest:42"
+  ],
+  "changes": [
+    {
+      "id": "jump",
+      "type": "answer",
+      "key": 56,
+      "field": "to",
+      "base": 137,
+      "baseVersion": "d80eae6e96d148b3b2abbbc6760077b66c4ea071f847dab573d507a32c4d99a5",
+      "value": 999999
+    }
+  ]
+}

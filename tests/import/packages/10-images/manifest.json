@@ -1,0 +1,46 @@
+{
+  "id": "lit.test.10-images",
+  "formatVersion": 1,
+  "title": "Изображения для встречи",
+  "description": "Доставить фон и фотографию в существующий черновик.",
+  "kind": "update",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [
+    {
+      "path": "assets/window.png",
+      "bytes": 794755,
+      "sha256": "1e3b057fdcc002a369f822ec46110238a12ea824fd9ccee314b2b93d29f4685d"
+    },
+    {
+      "path": "assets/girl.jpg",
+      "bytes": 762546,
+      "sha256": "c746a88ab8991689760b337d41df02b7cca42423df3312e9fcbd03344bc63101"
+    }
+  ],
+  "dependencies": [
+    "group:9001",
+    "scene:9001",
+    "photo:test.girl"
+  ],
+  "changes": [
+    {
+      "id": "background",
+      "type": "background",
+      "key": 9001,
+      "field": "sha256",
+      "base": null,
+      "baseVersion": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "value": "1e3b057fdcc002a369f822ec46110238a12ea824fd9ccee314b2b93d29f4685d"
+    },
+    {
+      "id": "picture",
+      "type": "photo",
+      "key": "test.girl",
+      "field": "sha256",
+      "base": null,
+      "baseVersion": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "value": "c746a88ab8991689760b337d41df02b7cca42423df3312e9fcbd03344bc63101"
+    }
+  ]
+}

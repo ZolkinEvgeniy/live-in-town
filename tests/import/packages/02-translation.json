@@ -1,0 +1,24 @@
+{
+  "id": "lit.test.02-translation",
+  "formatVersion": 1,
+  "title": "Перевод ground cinnamon",
+  "description": "Уточнить дополнительный перевод. Основной перевод сохранить.",
+  "kind": "update",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [],
+  "dependencies": [
+    "meaning:ground-cinnamon.sense"
+  ],
+  "changes": [
+    {
+      "id": "translation",
+      "type": "translation",
+      "key": "ground-cinnamon.powder",
+      "field": "ru",
+      "base": "корица в порошке",
+      "baseVersion": "b095d2670bab892052504871d94d407ee2bc3c6b27806a2d4dd9cf5ffb57008d",
+      "value": "порошок корицы"
+    }
+  ]
+}

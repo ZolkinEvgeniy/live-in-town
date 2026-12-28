@@ -1,0 +1,122 @@
+{
+  "id": "lit.test.01-pear",
+  "formatVersion": 1,
+  "title": "Груша",
+  "description": "Добавить слово из справочника, значение и два примера для разных форм.",
+  "kind": "partial",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [],
+  "dependencies": [
+    "topic:fruit"
+  ],
+  "changes": [
+    {
+      "id": "entry",
+      "type": "entry",
+      "key": "pear",
+      "value": {
+        "id": "pear",
+        "kind": "word",
+        "en": "pear",
+        "groups": [
+          {
+            "id": "pear.noun",
+            "role": "noun",
+            "forms": [
+              {
+                "id": "pear.noun.base",
+                "en": "pear",
+                "features": [
+                  "singular"
+                ],
+                "voiceId": "pear.noun.base.us"
+              },
+              {
+                "id": "pear.noun.pl",
+                "en": "pears",
+                "features": [
+                  "plural"
+                ],
+                "voiceId": "pear.noun.pl.us"
+              }
+            ]
+          }
+        ],
+        "voices": [
+          {
+            "id": "pear.noun.base.us",
+            "ipa": "/pɛr/"
+          },
+          {
+            "id": "pear.noun.pl.us",
+            "ipa": "/pɛrz/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sense",
+      "type": "meaning",
+      "key": "pear.noun.sense",
+      "value": {
+        "id": "pear.noun.sense",
+        "entryId": "pear",
+        "groupId": "pear.noun",
+        "voiceId": "pear.noun.base.us",
+        "formIds": [
+          "pear.noun.base",
+          "pear.noun.pl"
+        ],
+        "topicIds": [
+          "fruit"
+        ],
+        "translations": [
+          {
+            "id": "pear.noun.sense.ru",
+            "ru": "груша",
+            "primary": true,
+            "display": true,
+            "practice": true
+          }
+        ],
+        "grammar": [
+          "countable"
+        ]
+      },
+      "requires": [
+        "entry"
+      ]
+    },
+    {
+      "id": "one",
+      "type": "example",
+      "key": "practice.pear.one",
+      "value": {
+        "id": "practice.pear.one",
+        "meaningId": "pear.noun.sense",
+        "formId": "pear.noun.base",
+        "en": "Would you like a pear?",
+        "ru": "Хочешь грушу?"
+      },
+      "requires": [
+        "sense"
+      ]
+    },
+    {
+      "id": "many",
+      "type": "example",
+      "key": "practice.pear.many",
+      "value": {
+        "id": "practice.pear.many",
+        "meaningId": "pear.noun.sense",
+        "formId": "pear.noun.pl",
+        "en": "I need two pears.",
+        "ru": "Мне нужны две груши."
+      },
+      "requires": [
+        "sense"
+      ]
+    }
+  ]
+}

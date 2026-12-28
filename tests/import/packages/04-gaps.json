@@ -1,0 +1,40 @@
+{
+  "id": "lit.test.04-gaps",
+  "formatVersion": 1,
+  "title": "Неполная карточка cinnamon",
+  "description": "Проверить нехватку вариантов в № 2 и отсутствие транскрипции.",
+  "kind": "update",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [],
+  "dependencies": [
+    "meaning:cinnamon.sense"
+  ],
+  "changes": [
+    {
+      "id": "choices",
+      "type": "training",
+      "key": "cinnamon.sense",
+      "field": "choices.2",
+      "base": [
+        "alt.noun.pepper",
+        "alt.noun.sugar",
+        "alt.noun.salt"
+      ],
+      "baseVersion": "ff04e25826fba8509ca1987b24577fe762defd01111351b8482c4abd07c05bea",
+      "value": [
+        "alt.noun.pepper",
+        "alt.noun.sugar"
+      ]
+    },
+    {
+      "id": "ipa",
+      "type": "voice",
+      "key": "cinnamon.us",
+      "field": "ipa",
+      "base": "/ˈsɪnəmən/",
+      "baseVersion": "092609ffab63ce99f6e413b66afad2171c6ddd1640dc4e8ea31996d967ba5550",
+      "value": null
+    }
+  ]
+}

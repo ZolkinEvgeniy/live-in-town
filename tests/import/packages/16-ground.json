@@ -1,0 +1,24 @@
+{
+  "id": "lit.test.16-ground",
+  "formatVersion": 1,
+  "title": "Произношение ground",
+  "description": "Восстановить транскрипцию по замечанию о значении «молотый». Произношение общее у двух значений.",
+  "kind": "update",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [],
+  "dependencies": [
+    "entry:ground"
+  ],
+  "changes": [
+    {
+      "id": "ipa",
+      "type": "voice",
+      "key": "ground.us",
+      "field": "ipa",
+      "base": null,
+      "baseVersion": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "value": "/ɡraʊnd/"
+    }
+  ]
+}

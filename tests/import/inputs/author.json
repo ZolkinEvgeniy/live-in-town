@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "type": "translation",
+      "key": "ground-cinnamon.powder",
+      "field": "ru",
+      "value": "корица, измельчённая в порошок"
+    }
+  ]
+}

@@ -24,4 +24,5 @@ require('./check-story-order');
 require('./check-nina-dictionary');
 require('./check-nina-training');
 require('./check-reference');
+require('../tests/import/check');
 

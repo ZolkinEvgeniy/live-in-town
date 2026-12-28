@@ -1,0 +1,30 @@
+{
+  "id": "lit.test.12-album",
+  "formatVersion": 1,
+  "title": "Отдельный снимок",
+  "description": "Добавить фотографию в альбом без правок заданий.",
+  "kind": "partial",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [
+    {
+      "path": "assets/lamps.jpg",
+      "bytes": 746104,
+      "sha256": "890e4551a991b86bca1ecc5c869862e6133f334fe3eb3a0dc060a5e5b7a7e607"
+    }
+  ],
+  "dependencies": [],
+  "changes": [
+    {
+      "id": "picture",
+      "type": "photo",
+      "key": "test.lamps",
+      "value": {
+        "id": "test.lamps",
+        "path": "assets/lamps.jpg",
+        "sha256": "890e4551a991b86bca1ecc5c869862e6133f334fe3eb3a0dc060a5e5b7a7e607",
+        "name": "Два фонаря"
+      }
+    }
+  ]
+}

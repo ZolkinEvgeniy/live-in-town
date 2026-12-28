@@ -1,0 +1,40 @@
+{
+  "id": "lit.test.15-background",
+  "formatVersion": 1,
+  "title": "Фон и спорный перевод",
+  "description": "Передать фон для встречи в кафе и правку перевода ground cinnamon.",
+  "kind": "update",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [
+    {
+      "path": "assets/window.png",
+      "bytes": 794755,
+      "sha256": "1e3b057fdcc002a369f822ec46110238a12ea824fd9ccee314b2b93d29f4685d"
+    }
+  ],
+  "dependencies": [
+    "scene:9001",
+    "meaning:ground-cinnamon.sense"
+  ],
+  "changes": [
+    {
+      "id": "background",
+      "type": "background",
+      "key": 9001,
+      "field": "sha256",
+      "base": null,
+      "baseVersion": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "value": "1e3b057fdcc002a369f822ec46110238a12ea824fd9ccee314b2b93d29f4685d"
+    },
+    {
+      "id": "translation",
+      "type": "translation",
+      "key": "ground-cinnamon.powder",
+      "field": "ru",
+      "base": "корица в порошке",
+      "baseVersion": "b095d2670bab892052504871d94d407ee2bc3c6b27806a2d4dd9cf5ffb57008d",
+      "value": "порошок корицы"
+    }
+  ]
+}

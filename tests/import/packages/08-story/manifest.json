@@ -1,0 +1,237 @@
+{
+  "id": "lit.test.08-story",
+  "formatVersion": 1,
+  "title": "Девушка на снимке",
+  "description": "Добавить встречу в кафе, снимок и связь первой реплики со словарём.",
+  "kind": "full",
+  "created": "2026-12-28",
+  "author": "ChatGPT",
+  "files": [
+    {
+      "path": "assets/window.png",
+      "bytes": 794755,
+      "sha256": "1e3b057fdcc002a369f822ec46110238a12ea824fd9ccee314b2b93d29f4685d"
+    },
+    {
+      "path": "assets/girl.jpg",
+      "bytes": 762546,
+      "sha256": "c746a88ab8991689760b337d41df02b7cca42423df3312e9fcbd03344bc63101"
+    }
+  ],
+  "dependencies": [
+    "meaning:photo.sense",
+    "avatar:mia",
+    "layer:mia-table"
+  ],
+  "changes": [
+    {
+      "id": "story",
+      "type": "group",
+      "key": 9001,
+      "value": {
+        "id": 9001,
+        "name": "Девушка на снимке"
+      }
+    },
+    {
+      "id": "room",
+      "type": "scene",
+      "key": 9001,
+      "value": {
+        "id": 9001,
+        "name": "Кафе · встреча у окна",
+        "art": "table",
+        "exit": true,
+        "doors": [],
+        "props": []
+      }
+    },
+    {
+      "id": "map",
+      "type": "address",
+      "key": 9001,
+      "value": {
+        "id": 9001,
+        "name": "Встреча в кафе",
+        "entry": 9001,
+        "area": {
+          "x": 73,
+          "y": 74,
+          "w": 24,
+          "h": 12
+        },
+        "when": {
+          "all": []
+        }
+      },
+      "requires": [
+        "room"
+      ]
+    },
+    {
+      "id": "host",
+      "type": "person",
+      "key": 9001,
+      "value": {
+        "id": 9001,
+        "name": "Эмма",
+        "avatar": "mia",
+        "idle": {
+          "en": "See you soon!",
+          "ru": "До скорого!",
+          "hint": "",
+          "say": ""
+        },
+        "placements": [
+          {
+            "scene": 9001,
+            "image": "mia-table",
+            "area": {
+              "x": 31,
+              "y": 12,
+              "w": 38,
+              "h": 69
+            },
+            "scale": 1,
+            "layer": 2,
+            "priority": 0,
+            "when": {
+              "all": []
+            }
+          }
+        ]
+      },
+      "requires": [
+        "room"
+      ]
+    },
+    {
+      "id": "background",
+      "type": "background",
+      "key": 9001,
+      "value": {
+        "id": 9001,
+        "path": "assets/window.png",
+        "sha256": "1e3b057fdcc002a369f822ec46110238a12ea824fd9ccee314b2b93d29f4685d",
+        "width": 972,
+        "height": 706
+      },
+      "requires": [
+        "room"
+      ]
+    },
+    {
+      "id": "picture",
+      "type": "photo",
+      "key": "test.girl",
+      "value": {
+        "id": "test.girl",
+        "path": "assets/girl.jpg",
+        "sha256": "c746a88ab8991689760b337d41df02b7cca42423df3312e9fcbd03344bc63101",
+        "name": "Девушка на снимке"
+      }
+    },
+    {
+      "id": "talk",
+      "type": "quest",
+      "key": 9001,
+      "value": {
+        "id": 9001,
+        "name": "Посмотреть снимок",
+        "group": 9001,
+        "mode": "click",
+        "scene": 9001,
+        "person": 9001,
+        "when": {
+          "all": []
+        },
+        "pause": {
+          "any": []
+        },
+        "priority": 0,
+        "participants": [],
+        "journal": "Посмотреть снимок вместе с Эммой.",
+        "hidden": false,
+        "dialog": {
+          "version": 2,
+          "onExit": "restart",
+          "start": 9001,
+          "nodes": [
+            {
+              "id": 9001,
+              "speaker": 9001,
+              "phrase": {
+                "en": "Look at this photo.",
+                "ru": "Посмотри на эту фотографию.",
+                "hint": "",
+                "say": ""
+              },
+              "photo": "test.girl",
+              "to": 9002,
+              "commands": [],
+              "answers": []
+            },
+            {
+              "id": 9002,
+              "speaker": 0,
+              "phrase": {
+                "en": "Who is the girl?",
+                "ru": "Кто эта девушка?",
+                "hint": "",
+                "say": ""
+              },
+              "to": 9003,
+              "commands": [],
+              "answers": []
+            },
+            {
+              "id": 9003,
+              "speaker": 9001,
+              "phrase": {
+                "en": "That’s my aunt Ruth.",
+                "ru": "Это моя тётя Рут.",
+                "hint": "",
+                "say": ""
+              },
+              "to": 0,
+              "commands": [
+                {
+                  "id": 9001,
+                  "type": "finish",
+                  "target": 9001
+                }
+              ],
+              "answers": []
+            }
+          ]
+        }
+      },
+      "requires": [
+        "story",
+        "host",
+        "picture",
+        "room"
+      ]
+    },
+    {
+      "id": "link",
+      "type": "example",
+      "key": "test.girl.photo",
+      "value": {
+        "id": "test.girl.photo",
+        "meaningId": "photo.sense",
+        "formId": "photo.base",
+        "source": {
+          "kind": "quest",
+          "id": 9001,
+          "node": 9001
+        },
+        "en": "photo",
+        "ru": "фотографию"
+      },
+      "requires": [
+        "talk"
+      ]
+    }
+  ]
+}
