@@ -10,6 +10,30 @@
   const editedProject=townStandalone && TownModel.readBrowserProject(localStorage,townProject,ninaCheckoutUpdate);
   const project=TownModel.playable((preview && read('town.draft.'+preview)) || editedProject || townProject);
   let snapshot=read(key),game=TownEngine.create(project,snapshot?.world);
+  let learningError='',lastLine='';
+  function reportLearningError(error){
+    learningError='Учебный прогресс не сохранён';
+    $('save-note').textContent=learningError;
+    console.error(learningError,error);
+  }
+  async function openLearning(){
+    const testKey=key+'.learning';
+    if(preview && !snapshot?.learning)storage.removeItem(testKey);
+    const db=preview?LearningStore.temporary(storage,testKey):await LearningStore.open(indexedDB);
+    return TownLearning.connect(townLearningData,db,{audioAvailable:()=>!!englishVoice()});
+  }
+  const learning=window.townLearning=openLearning();
+  learning.catch(reportLearningError);
+  function remember(id,node,answers){
+    const line=[id,node.id,...answers.map(a=>a.id)].join('/');
+    if(line===lastLine)return;
+    lastLine=line;
+    const source={kind:'quest',id,node:node.id};
+    const shown=[{source,phrase:node.phrase},...answers.map(a=>({
+      source:{...source,answer:a.id},phrase:a.phrase
+    }))];
+    learning.then(db=>db.encounter(shown)).catch(reportLearningError);
+  }
   let screen=snapshot?.screen || {kind:'world'}, prefs=snapshot?.prefs || {sound:true};
   const exerciseAt=id=>find(project.scenes,id)?.exercise;
   function restored(view){
@@ -25,16 +49,19 @@
   const person=id=>find(project.people,id);
   const currentTask=()=>game.s.journal.filter(j=>j.text && find(project.quests,j.id) && game.stage(j.id)!=='done').at(-1);
   function save(){
-    try{storage.setItem(key,JSON.stringify({world:game.s,screen,prefs,underPhone}));$('save-note').textContent=preview?'Тестовое сохранение':'Прогресс сохранён';}
+    try{storage.setItem(key,JSON.stringify({world:game.s,screen,prefs,underPhone,learning:true}));$('save-note').textContent=learningError || (preview?'Тестовое сохранение':'Прогресс сохранён');}
     catch{$('save-note').textContent='Хранилище браузера недоступно';}
   }
   function silence(){window.speechSynthesis?.cancel();}
+  function englishVoice(){return TownDictionary.americanVoice(window.speechSynthesis?.getVoices() || []);}
   function speech(text){
     silence();
     if(!prefs.sound || !window.speechSynthesis)return;
     const line=new SpeechSynthesisUtterance(text.replace(/\b\d{2,}\b/g,num=>[...num].map(i=>TownModel.digits[+i]).join(' ')));
     line.lang='en-US';line.rate=.85;
-    const voice=speechSynthesis.getVoices().find(v=>/^en[-_]/i.test(v.lang));if(voice)line.voice=voice;
+    const voice=englishVoice();
+    if(!voice){$('save-note').textContent='Голос en-US недоступен';return;}
+    line.voice=voice;
     line.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))$('save-note').textContent='Озвучка недоступна';};speechSynthesis.speak(line);
   }
   function icon(name){
@@ -503,6 +530,7 @@
       if(!game.current(type,id))show(type==='sms'?'sms':'world');else{autoFocus=true;render();}
     };
     const answers=game.answers(node);
+    if(type==='quests')remember(id,node,answers);
     if(answers.length){
       const responses=el('div','reply-card'), speaker=el('div','row');
       speaker.append(TownArt.avatar('player'),el('span','speaker',project.hero));responses.append(speaker);
@@ -590,6 +618,7 @@
     if(screen.kind==='mail'||screen.kind==='sms')device(panel);
     if(screen.kind==='letter')letter(panel);
     if(screen.kind==='dialog')conversation(panel);
+    else lastLine='';
     if(screen.kind==='idle'){const p=person(screen.id);title(panel,'РАЗГОВОР',p.name);panel.append(lineCard(p.idle),button('Закрыть',leave));}
     save();if(preview)inspect();
     if(autoFocus){
@@ -707,7 +736,11 @@
       l.append(c,' '+label);body.append(l);
     }
     const reset=button(preview?'Сбросить тестовое сохранение':'Начать заново',()=>{
-      body.replaceChildren(el('p','','Сбросить прогресс этого прохождения?'),button('Сбросить',()=>{silence();game=TownEngine.create(project);underPhone=null;screen={kind:'world'};$('modal').close();render();},'primary'),button('Отмена',()=>$('modal').close()));
+      body.replaceChildren(el('p','','Сбросить прогресс этого прохождения?'),button('Сбросить',async event=>{
+        event.currentTarget.disabled=true;
+        try{await (await learning).reset();}catch(error){reportLearningError(error);}
+        silence();game=TownEngine.create(project);underPhone=null;screen={kind:'world'};$('modal').close();render();
+      },'primary'),button('Отмена',()=>$('modal').close()));
     });body.append(reset);
   };
   const describe=c=>c.all?c.all.map(describe).join(' И ')||'Всегда':c.any?c.any.map(describe).join(' ИЛИ ')||'Никогда':

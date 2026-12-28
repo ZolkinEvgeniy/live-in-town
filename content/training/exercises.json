@@ -1,0 +1,15 @@
+[
+  {"id":"1","name":"Карточки","mode":"card","directions":["en-ru","ru-en","audio-ru"],"enabled":true},
+  {"id":"2","name":"Английский → русский","mode":"choice","directions":["en-ru"],"translationCredit":true,"enabled":true},
+  {"id":"3","name":"Русский → английский","mode":"choice","directions":["ru-en"],"translationCredit":true,"enabled":true},
+  {"id":"4a","name":"Найди пары","mode":"pairs","translationCredit":true,"enabled":true},
+  {"id":"4b","name":"Запомни пары","mode":"pairs","translationCredit":true,"enabled":true},
+  {"id":"6","name":"Собери слово из букв","mode":"letters","enabled":false},
+  {"id":"7","name":"Вставь пропущенные буквы","mode":"gaps","enabled":false},
+  {"id":"8","name":"Напиши перевод","mode":"write","directions":["ru-en"],"translationCredit":true,"enabled":false},
+  {"id":"9","name":"Услышь и выбери перевод","mode":"listen-choice","directions":["audio-ru"],"translationCredit":true,"enabled":false},
+  {"id":"10","name":"Услышь и напиши","mode":"dictation","directions":["audio-en"],"enabled":false},
+  {"id":"11","name":"Услышь и восстанови","mode":"sentence","directions":["audio-en"],"enabled":false},
+  {"id":"13","name":"Собери словосочетание","mode":"phrase","enabled":false},
+  {"id":"15","name":"Грамматические формы","mode":"forms","enabled":false}
+]

@@ -18,6 +18,7 @@ fs.cpSync(path.join(root,'apps/editor'),editor,{recursive:true});
 fs.writeFileSync(path.join(editor,'reference-data.js'),require('./reference-data').referenceBundle());
 fs.writeFileSync(path.join(game,'lines.js'),bundle(read()));
 fs.writeFileSync(path.join(game,'town-data.js'),townBundle(true));
+fs.writeFileSync(path.join(game,'learning-data.js'),require('./learning-data').learningBundle());
 fs.writeFileSync(path.join(game,'town-assets.js'),assetsBundle());
 for(const file of images){
   const target=path.join(game,'art',file);

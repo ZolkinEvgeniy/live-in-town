@@ -25,4 +25,6 @@ require('./check-nina-dictionary');
 require('./check-nina-training');
 require('./check-reference');
 require('../tests/import/check');
+require('./check-learning');
+require('./check-dictionary');
 

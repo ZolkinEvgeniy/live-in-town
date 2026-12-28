@@ -1,5 +1,5 @@
 // Справочник предлагает данные. Только confirmEntry меняет состав рабочей подборки.
-const EditorReference = (() => {
+const EditorReference = (Dictionary => {
   const roles = {
     noun:'Существительное', verb:'Глагол', adjective:'Прилагательное', adverb:'Наречие',
     pronoun:'Местоимение', determiner:'Определитель или артикль', numeral:'Числительное',
@@ -22,9 +22,8 @@ const EditorReference = (() => {
     adjective:['base','comparative','superlative'], adverb:['base','comparative','superlative'],
     pronoun:['base','object']
   };
-  const norm = s => s.normalize('NFC').trim().replace(/[‘’]/g,"'").replace(/\s+/gu,' ').toLowerCase().replace(/[!?.,;:]+$/u,'');
+  const {norm,primary,americanVoice} = Dictionary;
   const get = (list,id) => list.find(x => x.id === id);
-  const primary = m => m.translations.find(t => t.primary);
   const copy = v => structuredClone(v);
   const uid = () => 'local.' + crypto.randomUUID();
   function store(list,obj) {
@@ -54,21 +53,16 @@ const EditorReference = (() => {
     const rows = [];
     for (const m of meanings.values()) {
       const entry = entries.get(m.entryId);
-      const group = get(entry.groups,m.groupId);
-      const forms = group.forms.filter(f => m.formIds.includes(f.id));
+      const {group,terms,ru} = Dictionary.lexeme(entry,m,[],true);
       const origin = confirmed.has(m.id) ? 'saved' : project.has(m.id) ? 'project' : 'reference';
-      const terms = [entry.en,...(m.spellings || []),...forms.flatMap(f=>[f.en,...(f.alternatives || [])])];
-      rows.push({entry,group,m,origin,terms:[...new Set(terms.map(norm))],ru:m.translations.map(t=>norm(t.ru))});
+      rows.push({entry,group,m,origin,terms,ru});
     }
     function search(input,role='',onlySaved=false) {
       const query = norm(input);
       const found = [];
       for (const row of rows) {
         if ((role && row.group.role !== role) || (onlySaved && row.origin !== 'saved')) continue;
-        const {terms,ru} = row;
-        const score = !query ? 0 : terms[0]===query ? 1 : terms.includes(query) ? 2 :
-          ru.includes(query) ? 3 : terms.some(t=>t.startsWith(query)) ? 4 :
-          ru.some(t=>t.includes(query)) ? 5 : 0;
+        const score = Dictionary.score(row,query,false);
         if (query && !score) continue;
         found.push({...row,score});
       }
@@ -191,9 +185,6 @@ const EditorReference = (() => {
     }
     return result;
   }
-  function americanVoice(voices) {
-    return voices.find(v=>/^en[-_]US$/i.test(v.lang)) || null;
-  }
   return {roles,labels,fields,norm,get,primary,empty,catalog,draft,manual,addForm,autoForms,confirmEntry,americanVoice};
-})();
+})(typeof module!=='undefined'?require('../game/dictionary'):TownDictionary);
 if (typeof module !== 'undefined') module.exports = EditorReference;
