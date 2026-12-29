@@ -12,6 +12,7 @@ const AuthorStudio=(()=>{
   const when=()=>new Date().toISOString();
   const phases={draft:'Черновик',testing:'На тестировании',ready:'Готово к публикации',published:'Опубликовано'};
   const levels={critical:'Критическая ошибка',error:'Ошибка материала',warning:'Предупреждение',recommendation:'Рекомендация'};
+  const severityMarks={critical:'‼',error:'!',warning:'△',recommendation:'i'};
   const kinds={word:'Слова',phrase:'Выражения',pattern:'Конструкции'};
   const flags={active:'Активно',later:'Отложено',until:'До изменения',exception:'Исключение'};
   const statuses={add:'Добавление',update:'Изменение',same:'Без изменений',unknown:'Неизвестная версия',conflict:'Конфликт'};
@@ -39,13 +40,66 @@ const AuthorStudio=(()=>{
     const data=townLearningData,settingsKey='town.author.settings.v1';
     const read=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k))??fallback;}catch{return fallback;}};
     const settings=read(settingsKey,{});
+    delete settings.pins;
+    delete settings.pinned;
+    const favorites=settings.favorites??=[];
+    const lastMeaning=settings.lastMeaning??={};
+    const rowMeaning=row=>A.preferredMeaning(row.items,lastMeaning[row.e.id]);
+    const quickNames={favorite:'Избранное',recent:'Недавно открытые',edited:'Недавно изменённые',imported:'Последний импорт'};
     const options=()=>{try{localStorage.setItem(settingsKey,JSON.stringify(settings));}catch{notice('Настройки вида не сохранились',true);}};
     const recovery='recover.'+bridge.token;
     let storage,server,live,state,managed=false,dirty=false,mode='project',issues=[],lines,rendering=false;
-    let current,back=[],pendingSource,previousScroll=0,beforeSearch,expanded=new Set(),collapsed=new Set(),checked=new Set();
-    let pack,choices=new Map(),reports=false,issueFilter={},activeFilters={...settings.filters},query='',sort='',timer;
-    let undo=[],redo=[],editing=false,listPos=0,cardPos=0,serial=0;
+    const place=settings.place??{};
+    let current,translationView,back=[],pendingSource,previousScroll=0,beforeSearch=place.beforeSearch;
+    let reviewOrder=[],reviewContext,recentOrder;
+    let expanded=new Set(place.expanded),collapsed=new Set(place.collapsed),checked=new Set();
+    let pack,choices=new Map(),reports=false,issueFilter={},activeFilters={...settings.filters},query=place.query??'',sort=place.sort??'',timer;
+    let undo=[],redo=[],editing=false,listPos=place.listPos??0,cardPos=place.cardPos??0,serial=0;
+    let listX=place.listX??0,sidePos=place.sidePos??0,placeTimer;
+    const sectionName=node=>node.dataset.sectionKey??node.firstChild.textContent.split(' · ')[0];
+    function rememberSections(){
+      const card=root.querySelector('.au-card');
+      if(!card?.dataset.meaning)return;
+      const exampleScroll={};
+      for(const rows of card.querySelectorAll('.au-example-scroll')){
+        if(rows.scrollTop)exampleScroll[sectionName(rows.parentElement)]=rows.scrollTop;
+      }
+      settings.sections={meaning:card.dataset.meaning,exampleScroll,open:Object.fromEntries(
+        [...card.querySelectorAll('details')].map(node=>[sectionName(node),node.open]))};
+    }
+    function restoreCardScroll(card){
+      card.scrollTop=cardPos;
+      const saved=settings.sections;
+      if(!saved?.exampleScroll || saved.meaning!==card.dataset.meaning)return;
+      for(const rows of card.querySelectorAll('.au-example-scroll'))
+        rows.scrollTop=saved.exampleScroll[sectionName(rows.parentElement)]??0;
+    }
+    function rememberPlace(){
+      clearTimeout(placeTimer);
+      if(mode!=='dictionary')return;
+      rememberSections();
+      settings.current=current;settings.filters=activeFilters;
+      settings.place={query,sort,listPos,listX,cardPos,sidePos,beforeSearch,expanded:[...expanded],collapsed:[...collapsed]};
+      options();
+    }
+    function schedulePlace(){
+      clearTimeout(placeTimer);placeTimer=setTimeout(rememberPlace,150);
+    }
     const message=el('span','au-message');message.setAttribute('role','status');
+    const unsavedCount=el('span','au-unsaved-count');unsavedCount.setAttribute('role','status');
+    const summary=el('div','au-status',unsavedCount,message);
+    let unsaved=new Map(),comparedSerial=-1;
+    function updateChanges(){
+      if(!dirty)unsaved.clear();
+      else if(comparedSerial!==serial){
+        const base=server.saved?.base===server.base?server.saved.state:live;
+        unsaved=A.entryChanges(base,state);
+      }
+      comparedSerial=serial;
+      unsavedCount.hidden=mode!=='dictionary' && !unsaved.size;
+      unsavedCount.textContent='Несохранённых записей · '+unsaved.size;
+      unsavedCount.classList.toggle('au-pending',unsaved.size>0);
+    }
     const dialog=el('dialog','au-dialog');document.body.append(dialog);
     const toast=el('div','au-toast');toast.setAttribute('role','alert');document.body.append(toast);toast.hidden=true;
     function notice(msg,error=false){
@@ -62,8 +116,10 @@ const AuthorStudio=(()=>{
       const b=el('button',cls,label);b.type='button';b.onclick=guard(fn);return b;
     }
     const primary=(label,fn)=>button(label,fn,'primary');
-    function input(value='',placeholder=''){
-      const i=el('input','');i.value=value??'';i.placeholder=placeholder;i.setAttribute('aria-label',placeholder);return i;
+    function input(value='',placeholder='',multiline=false){
+      const i=el(multiline?'textarea':'input','');
+      if(multiline)i.rows=1;
+      i.value=value??'';i.placeholder=placeholder;i.setAttribute('aria-label',placeholder);return i;
     }
     function select(values,value,onchange,label){
       const s=el('select','');
@@ -85,7 +141,11 @@ const AuthorStudio=(()=>{
       if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
     }
     function info(){return {phase:state.phase,at:when(),revision:server.revision,base:server.base,state};}
-    const status=()=>{message.textContent=(dirty?'Есть изменения · ':'')+phases[state.phase];message.classList.remove('au-error');};
+    const status=()=>{
+      updateChanges();
+      message.textContent=(dirty&&!unsaved.size?'Есть изменения · ':'')+phases[state.phase];
+      message.classList.remove('au-error');
+    };
     let autosave;
     function touch(entry,source='Вручную'){
       dirty=true;managed=true;serial++;state.phase='draft';
@@ -106,6 +166,7 @@ const AuthorStudio=(()=>{
     }
     function mutate(fn,entry){
       snapshot();fn();A.sync(state);touch(entry);render();
+      if(entry && mode==='dictionary' && !dialog.open)resolveEdits();
     }
     function applyState(value){
       state=value;bridge.replace(state.town);serial++;current=get(state.dictionary.meanings,current)?.id;
@@ -159,6 +220,7 @@ const AuthorStudio=(()=>{
     }
     async function save(publish=false){
       if(rendering)return;
+      if(resolveEdits())return;
       rendering=true;root.inert=true;main.inert=true;$('save').disabled=true;
       try{
         clearTimeout(autosave);
@@ -214,7 +276,13 @@ const AuthorStudio=(()=>{
         ...items.filter(([,item])=>item).map(([label,item])=>box(bar(label,small(item.at?new Date(item.at).toLocaleString('ru'):''),button('Сравнить',()=>conflict(server,item.state))))));
     }
     function publication(){
-      const release=A.release(live,state);
+      if(resolveEdits())return;
+      let release;
+      try{release=A.release(live,state);}
+      catch(error){
+        delete state.releaseIds;
+        return modal('Проверка связанных записей',text(error.message),button('Проверить весь проект',publication));
+      }
       const diff=differences(live,release),critical=A.inspect(release).filter(x=>x.level==='critical');
       const next={draft:'testing',testing:'ready',ready:'published'}[state.phase];
       const action=async()=>{
@@ -237,49 +305,235 @@ const AuthorStudio=(()=>{
     const exercises=Object.fromEntries(data.exercises.map(e=>[e.id,'№ '+e.id+' · '+e.name]));
     const norms={word:'Слово',phrase:'Выражение',pattern:'Конструкция'};
     const levelsCEFR=list(['A1','A2','B1','B2','C1','C2']);
+    const levelDescriptions={A:'Начальный уровень',B:'Средний уровень',C:'Продвинутый уровень'};
+    const levelOrder=new Map(Object.keys(levelsCEFR).map((level,i)=>[level,i]));
+    const categoryLevels={...levelsCEFR,unknown:'Не указан'};
+    const scopes={'':'Во всех полях',examples:'Только в примерах',id:'Найти по ID'};
+    const sortingOptions={'':'По умолчанию',asc:'Заголовок A–Z',desc:'Заголовок Z–A',ru:'Перевод А–Я',
+      ruDesc:'Перевод Я–А',level:'По уровню',edited:'Сначала изменённые',issues:'Больше замечаний'};
+    const english=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
+    const russian=new Intl.Collator('ru',{numeric:true,sensitivity:'base'});
     const ref=R.catalog(editorLexicon,R.empty());
     const meaningName=m=>get(state.dictionary.entries,m.entryId)?.en+' · '+(R.primary(m)?.ru || 'без перевода');
     const meaningList=()=>Object.fromEntries(state.dictionary.meanings.map(m=>[m.id,meaningName(m)]));
-    function speak(value){
+    function speak(value,rate=1){
       if(!value?.trim() || /[{}]/.test(value))throw Error('Для озвучки нужен заполненный английский текст');
       const synth=window.speechSynthesis,voice=D.americanVoice(synth?.getVoices()||[]);
-      if(!voice)return modal('Голос en-US недоступен',text('Проверьте системные голоса.'),button('Проверить снова',()=>speak(value)));
-      synth.cancel();const u=new SpeechSynthesisUtterance(value);u.voice=voice;u.lang='en-US';synth.speak(u);notice('en-US · '+value);
+      if(!voice)return modal('Голос en-US недоступен',text('Проверьте системные голоса.'),button('Проверить снова',()=>{
+        dialog.close();speak(value,rate);
+      }));
+      synth.cancel();
+      const u=new SpeechSynthesisUtterance(value);
+      u.voice=voice;u.lang='en-US';u.rate=rate;
+      u.onerror=event=>{
+        if(!['canceled','interrupted'].includes(event.error))
+          notice('Не удалось воспроизвести произношение. Проверьте голос en-US и устройство вывода звука.',true);
+      };
+      notice('en-US · '+value);synth.speak(u);
     }
     function setFilter(key,value){
       if(key)activeFilters[key]=value;else{activeFilters={};query='';sort='';beforeSearch=null;collapsed.clear();}
       showResults();
     }
-    function showResults(){
-      settings.focus='list';
+    function showResults(focus='list'){
+      settings.focus=focus;
       if(settings.wide==='card')settings.wide='';
+      const rows=results();
+      if(rows.length && !rows.some(r=>r.items.some(i=>i.m.id===current))){
+        current=rowMeaning(rows[0]).id;cardPos=0;
+      }
       settings.filters=activeFilters;options();listPos=0;render();
     }
-    function filterMenu(){
-      const f=copy(activeFilters);
-      const fields={kind:['Тип',kinds],role:['Часть речи',R.roles],level:['Уровень',levelsCEFR],
-        topic:['Тема',Object.fromEntries(state.dictionary.topics.map(t=>[t.id,t.name]))],
+    function filterFields(){
+      return {kind:['Тип',kinds],role:['Часть речи',R.roles],level:['Уровень',categoryLevels],
+        topic:['Тема',Object.fromEntries(filterTopics.map(t=>[t.id,t.filterLabel||t.name]))],
         story:['История',Object.fromEntries(state.town.groups.map(t=>[t.id,t.name]))],
         issue:['Замечания',{any:'Есть замечания',...levels}],status:['Редакция',phases],
         gap:['Не заполнено',{examples:'Примеры',ipa:'Транскрипция',level:'Уровень'}],
-        exercise:['Пригодность',exercises],pack:['Последний импорт',Object.fromEntries(state.history.map(h=>[h.id,h.title]))]};
-      modal('Фильтры',...Object.entries(fields).map(([k,[name,choices]])=>details(name+(f[k]?' · '+f[k]:''),false,
-        ...Object.entries(choices).map(([key,label])=>tick(label,csv(f[k]||'').includes(key),on=>{
-          const values=new Set(csv(f[k]||''));if(on)values.add(key);else values.delete(key);f[k]=[...values].join(',');
-        })))),bar(primary('Применить',()=>{activeFilters=f;dialog.close();showResults();}),
+        exercise:['Пригодность',exercises],pack:['Пакет импорта',Object.fromEntries(state.history.map(h=>[h.id,h.title]))]};
+    }
+    function filterName(fields,key,value){
+      if(key==='scope')return scopes[value];
+      if(key==='level' && value==='unknown')return 'Уровень не указан';
+      if(key==='gap')return ({examples:'Без примеров',ipa:'Без транскрипции',level:'Без уровня'})[value]??'Условие недоступно';
+      const names=key==='quick'?quickNames:fields[key]?.[1];
+      return names && Object.hasOwn(names,value)?names[value]:'Условие недоступно';
+    }
+    const topicAvailable=id=>settings.showEmptyCategories || categories.has('topic:'+id);
+    function filterMenu(){
+      const f=copy(activeFilters),fields=filterFields();
+      const topics=A.topicSelection(filterTopics,csv(f.topic||''));
+      function group(k,[name,choices]){
+        const section=details(name,false),inputs=new Map();
+        function sync(){
+          const values=csv(f[k]||'');
+          section.firstChild.textContent=[name,...values.map(v=>filterName(fields,k,v))].join(' · ');
+          for(const [key,input] of inputs){
+            const status=k==='topic'?topics.status(key):{checked:values.includes(key)};
+            input.checked=status.checked;input.indeterminate=!!status.partial;
+          }
+        }
+        for(const [key,label] of Object.entries(choices)){
+          if(k==='topic' && !topicAvailable(key) && !csv(f.topic||'').includes(key))continue;
+          const control=tick(label,false,on=>{
+            f[k]=(k==='topic'?topics.toggle(key,on,topicAvailable):split(csv(f[k]||''),key,on)).join(',');
+            sync();
+          });
+          inputs.set(key,control.firstChild);section.append(control);
+        }
+        sync();return section;
+      }
+      modal('Фильтры',field('Область поиска',select(scopes,f.scope||'',v=>f.scope=v,'Область поиска')),
+        ...Object.entries(fields).map(([k,field])=>group(k,field)),
+        bar(primary('Применить',()=>{activeFilters=f;dialog.close();showResults();}),
           button('Очистить',()=>{dialog.close();setFilter();})));
+    }
+    const importedEntries=h=>h.changes.filter(c=>c.entryId && ['accept','replace'].includes(c.decision)).map(c=>c.entryId);
+    function quickLists(){
+      const ids=new Set(state.dictionary.entries.map(e=>e.id));
+      const available=items=>items.filter(id=>ids.has(id));
+      const edited=Object.keys(state.edits).sort((a,b)=>state.edits[b].at.localeCompare(state.edits[a].at));
+      const last=state.history.find(h=>h.changes.some(c=>['accept','replace'].includes(c.decision)));
+      const imported=last?importedEntries(last):[];
+      return {favorite:available(favorites),recent:available(settings.recent??[]),
+        edited:available(edited).slice(0,20),imported:available([...new Set(imported)])};
+    }
+    function openSelection(filters,search='',order=''){
+      recentOrder=null;
+      activeFilters=copy(filters);query=search;sort=order;beforeSearch=null;collapsed.clear();
+      showResults();
+    }
+    function iconButton(icon,label,fn){
+      const node=button(icon,fn,'au-icon');
+      node.setAttribute('aria-label',label);node.title=label;return node;
+    }
+    function categoryLink(label,type,value,topics,description=label){
+      const key=String(value),item=categories.get(type+':'+key);
+      const entries=item?.entries.size??0,meanings=item?.meanings.size??0;
+      const {checked:selected,partial}=topics?topics.status(key):{checked:csv(activeFilters[type]||'').includes(key)};
+      const row=button('',()=>setFilter(type,key),'au-category'+(selected?' au-active':''));
+      row.append(el('span','',label),small(entries===meanings?entries:entries+' / '+meanings));
+      row.title='Словарные записи — '+entries+'. Значения — '+meanings+'.';
+      row.setAttribute('aria-label',description+'. '+row.title);
+      const id=type+':'+key;
+      const check=tick('',selected,on=>{
+        activeFilters[type]=(topics?topics.toggle(key,on,topicAvailable):
+          split(csv(activeFilters[type]||''),key,on)).join(',');
+        // На узком экране оставляем разделы открытыми для выбора следующих условий.
+        sidePos=check.closest('.au-side').scrollTop;
+        showResults('side');
+        root.querySelector('[data-category="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});
+      });
+      check.firstChild.dataset.category=id;
+      check.firstChild.indeterminate=!!partial;
+      check.firstChild.setAttribute('aria-label',description);
+      const choice=el('div','au-category-choice',check,row);
+      choice.classList.toggle('au-empty',entries===0);
+      return choice;
+    }
+    const expandedTopics=new Set(settings.expandedTopics);
+    // Поиск временно раскрывает ветки и сохраняет обычное расположение дерева.
+    let topicQuery='';
+    const searchFolds=new Set();
+    function topicBrowser(topics){
+      const selection=A.topicSelection(topics,csv(activeFilters.topic||''));
+      const topicLink=t=>categoryLink(t.name,'topic',t.id,selection,t.filterLabel);
+      const search=input(topicQuery,'Найти тему');
+      search.type='search';
+      const body=el('div','au-topic-tree');
+      const expand=button('Развернуть всё',()=>expandAll(true),'au-link');
+      const collapse=button('Свернуть всё',()=>expandAll(false),'au-link');
+      const panel=el('div','au-topic-browser',search,bar(expand,collapse),body);
+      let branches=[];
+      function setOpen(id,open){
+        if(D.norm(topicQuery)){
+          if(open)searchFolds.delete(id);else searchFolds.add(id);
+        }else if(open)expandedTopics.add(id);else expandedTopics.delete(id);
+      }
+      function saveExpansion(){
+        if(!D.norm(topicQuery)){settings.expandedTopics=[...expandedTopics];options();}
+      }
+      function expandAll(open){
+        for(const id of branches)setOpen(id,open);
+        saveExpansion();draw();
+      }
+      function draw(){
+        const q=D.norm(topicQuery),parents=[],children=new Map();
+        const ids=new Set(topics.map(t=>t.id));
+        for(const t of topics){
+          if(!topicAvailable(t.id))continue;
+          if(!t.parentId || !ids.has(t.parentId))parents.push(t);
+          else{
+            if(!children.has(t.parentId))children.set(t.parentId,[]);
+            children.get(t.parentId).push(t);
+          }
+        }
+        const matches=t=>D.norm(t.name).includes(q);
+        branches=[];body.replaceChildren();
+        panel.classList.toggle('au-empty',!parents.length);
+        for(const t of parents){
+          const all=children.get(t.id)??[],own=matches(t);
+          const items=own?all:all.filter(matches);
+          if(!own && !items.length)continue;
+          const row=el('div','au-topic-row',topicLink(t));
+          body.append(row);
+          if(!items.length)continue;
+          branches.push(t.id);
+          const open=q?!searchFolds.has(t.id):expandedTopics.has(t.id);
+          const arrow=iconButton(open?'▾':'▸','Подтемы · '+t.name,()=>{
+            setOpen(t.id,!open);saveExpansion();draw();
+            body.querySelectorAll('.au-icon')[branches.indexOf(t.id)]?.focus({preventScroll:true});
+          });
+          arrow.setAttribute('aria-expanded',String(open));row.prepend(arrow);
+          if(open)body.append(el('div','au-subtopics',...items.map(topicLink)));
+        }
+        expand.disabled=collapse.disabled=!branches.length;
+        if(!body.childElementCount)body.append(small('Темы не найдены'));
+      }
+      search.oninput=()=>{topicQuery=search.value;searchFolds.clear();draw();};
+      search.onkeydown=event=>{
+        if(event.key==='Escape' && search.value){
+          event.preventDefault();event.stopPropagation();search.value='';search.oninput();
+        }
+      };
+      draw();
+      return {panel,draw};
     }
     function sectionNav(){
       const d=state.dictionary;
       const nav=el('div','au-side');
+      const tree=topicBrowser(filterTopics);
+      nav.classList.toggle('au-show-empty',!!settings.showEmptyCategories);
+      const showEmpty=tick('Показывать пустые',!!settings.showEmptyCategories,enabled=>{
+        settings.showEmptyCategories=enabled;
+        nav.classList.toggle('au-show-empty',enabled);
+        tree.draw();
+        themes.classList.toggle('au-empty',tree.panel.classList.contains('au-empty'));
+        options();
+      });
       function link(label,key,value,count){
-        return button(label+(count!=null?'   '+count:''),()=>setFilter(key,value),activeFilters[key]===value?'au-active':'');
+        return button(label+(count!=null?'   '+count:''),()=>setFilter(key,value),csv(activeFilters[key]||'').includes(value)?'au-active':'');
       }
+      function category(key,label,items){
+        const node=details(label,settings.open?.[key]??false,...items);
+        node.classList.toggle('au-empty',items.every(row=>row.classList.contains('au-empty')));
+        node.ontoggle=()=>{if(node.isConnected){settings.open??={};settings.open[key]=node.open;options();}};
+        return node;
+      }
+      const themes=category('themes','По темам',[tree.panel]);
+      const lists=quickLists();
       const groups={
-        quick:['Быстрый доступ',button('Все записи   '+d.entries.length,()=>setFilter()),
-          ...Object.entries(kinds).map(([k,label])=>link(label,'kind',k,d.entries.filter(e=>e.kind===k).length)),
-          ...Object.keys(settings.pinned??{}).map(name=>button('★ '+name,()=>restore(name)))],
-        topics:['Категории',...d.topics.map(t=>link((t.parentId?'· ':'')+t.name,'topic',t.id,d.meanings.filter(m=>m.topicIds.includes(t.id)).length))],
+        quick:['Быстрый доступ',...Object.entries(quickNames).map(([key,name])=>{
+          const row=button(name,()=>openSelection({quick:key}),'au-quick'+(activeFilters.quick===key?' au-active':''));
+          const count=small(lists[key].length);count.dataset.quick=key;row.append(count);return row;
+        })],
+        dictionary:['Словарь',button('Все записи   '+d.entries.length,()=>setFilter()),
+          ...Object.entries(kinds).map(([k,label])=>link(label,'kind',k,d.entries.filter(e=>e.kind===k).length))],
+        topics:['Категории',showEmpty,
+          themes,
+          category('roles','По частям речи',Object.entries(R.roles).map(([id,name])=>categoryLink(name,'role',id))),
+          category('stories','По историям',state.town.groups.map(g=>categoryLink(g.name,'story',g.id))),
+          category('levels','По уровню английского',Object.entries(categoryLevels).map(([id,name])=>categoryLink(name,'level',id)))],
         state:['Состояние',...Object.entries(phases).map(([k,label])=>link(label,'status',k))],
         checks:['Проверка',...Object.entries(levels).map(([k,label])=>link(label,'issue',k,issues.filter(i=>i.level===k).length))],
         refs:['Справочники',button('Темы и подтемы',topics),button('Формы en-US ↗',()=>window.open('reference.html','_blank','noopener')),
@@ -287,24 +541,24 @@ const AuthorStudio=(()=>{
         filters:['Мои фильтры',button('+ Сохранить фильтр',()=>{
           const name=prompt('Название фильтра')?.trim();if(!name)return;
           settings.saved={...settings.saved,[name]:{f:copy(activeFilters),query,sort}};options();render();
-        }),...Object.keys(settings.saved??{}).map(name=>bar(button(name,()=>restore(name)),button('★',()=>{
-          settings.pinned??={};if(settings.pinned[name])delete settings.pinned[name];else settings.pinned[name]=true;options();render();
-        }),button('×',()=>{delete settings.saved[name];if(settings.pinned)delete settings.pinned[name];options();render();})))]};
-      function restore(name){
-        const saved=settings.saved[name];activeFilters=copy(saved.f);query=saved.query;sort=saved.sort;showResults();
-      }
+        }),...Object.entries(settings.saved??{}).map(([name,saved])=>el('div','au-saved-filter',
+          button(name,()=>openSelection(saved.f,saved.query,saved.sort)),
+          iconButton('×','Удалить фильтр '+name,()=>{delete settings.saved[name];options();render();})))]};
       const order=settings.order??=Object.keys(groups);
+      if(!order.includes('dictionary'))order.splice(order.indexOf('quick')+1,0,'dictionary');
       for(const [i,key] of order.entries()){
         const [label,...body]=groups[key];
-        const node=details(label,settings.open?.[key]??['quick','refs','filters'].includes(key),...body);
-        node.ontoggle=()=>{settings.open??={};settings.open[key]=node.open;options();};
+        const node=details(label,settings.open?.[key]??['quick','dictionary','filters'].includes(key),...body);
+        node.ontoggle=()=>{if(node.isConnected){settings.open??={};settings.open[key]=node.open;options();}};
         if(i)node.append(button('↑ Выше',()=>{[order[i],order[i-1]]=[order[i-1],order[i]];options();render();},'au-light'));
         nav.append(node);
       }
       return nav;
     }
-    let full,real;
+    let full,real,categories,filterTopics;
     function prepareViews(){
+      categories=A.categoryIndex(state,lines);
+      filterTopics=A.filterTopics(state.dictionary.topics);
       full=real=null;
       try{
         const catalog=LearningCatalog.create(preview());
@@ -317,7 +571,15 @@ const AuthorStudio=(()=>{
       }catch(e){notice('Проверьте связи · '+e.message,true);}
     }
     function results(){
-      const d=state.dictionary,q=D.norm(query),filters=Object.entries(activeFilters).filter(([,v])=>v).map(([k,v])=>[k,csv(v)]);
+      const d=state.dictionary,q=D.norm(query),scope=activeFilters.scope;
+      const filters=Object.entries(activeFilters).filter(([k,v])=>k!=='scope' && v).map(([k,v])=>[k,csv(v)]);
+      const packages=new Set(csv(activeFilters.pack||''));
+      const imported=new Set(state.history.filter(h=>packages.has(h.id)).flatMap(importedEntries));
+      const quick=quickLists()[activeFilters.quick]??[];
+      // Пока просматриваем «Недавно открытые», переход не должен менять порядок обхода.
+      if(activeFilters.quick==='recent')recentOrder??=quick;
+      else recentOrder=null;
+      const quickOrder=recentOrder??quick;
       const rows=new Map();
       for(const m of d.meanings){
         const e=get(d.entries,m.entryId);if(!e)continue;
@@ -325,7 +587,9 @@ const AuthorStudio=(()=>{
         const ex=d.examples.filter(x=>x.meaningId===m.id);
         const problems=issues.filter(x=>x.entryId===e.id && (!x.meaningId||x.meaningId===m.id) && A.issueState(state,x)==='active');
         const status=state.edits[e.id]&&!state.edits[e.id].published?state.phase:'published';
-        const terms=[['Заголовок',e.en],['ID',e.id],['ID',m.id],...m.translations.map(t=>['Перевод',t.ru]),
+        const terms=!q?[]:scope==='id'?[e.id,m.id,m.groupId,m.voiceId,...m.formIds,...m.translations.map(t=>t.id),
+          ...ex.map(x=>x.id)].filter(Boolean).map(id=>['ID',id]):
+          [['Заголовок',e.en],['ID',e.id],['ID',m.id],...m.translations.map(t=>['Перевод',t.ru]),
           ...group.forms.filter(f=>m.formIds.includes(f.id)).flatMap(f=>[f.en,...(f.alternatives??[])].map(v=>['Форма',v])),
           ...(m.spellings??[]).map(v=>['Написание',v]),...ex.flatMap(x=>{
             const line=x.source && lines.get(A.sourceId(x.source));
@@ -333,28 +597,54 @@ const AuthorStudio=(()=>{
           })];
         let rank=q?4:0,reason='';
         if(q)for(const [kind,value] of terms){
+          if(scope==='examples' && kind!=='Пример')continue;
+          if(scope==='id' && value!==query.trim())continue;
           const v=D.norm(value||''),score=v===q?0:v.startsWith(q)?1:v.includes(q)?2:4;
           if(score<rank){rank=score;reason=kind+' · '+value;}
         }
         if(rank===4)continue;
-        const match=(k,x)=>({
-          kind:()=>e.kind===x,role:()=>group.role===x,level:()=>m.level===x,status:()=>status===x,
-          issue:()=>problems.some(i=>x==='any'||i.level===x),topic:()=>m.topicIds.some(id=>id===x || get(d.topics,id)?.parentId===x),
-          story:()=>ex.some(v=>v.source && String(lines.get(A.sourceId(v.source))?.group)===x),
-          pack:()=>state.edits[e.id]?.source===x,exercise:()=>full?.eligible(m.id,x).ready,
-          gap:()=>x==='level'?!m.level:x==='examples'?!ex.length:e.voices.some(v=>!v.ipa)
+        const match=(k,x)=>categories.get(k+':'+x)?.meanings.has(m.id) ?? ({
+          quick:()=>quick.includes(e.id),kind:()=>e.kind===x,status:()=>status===x,
+          issue:()=>problems.some(i=>x==='any'||i.level===x),
+          pack:()=>imported.has(e.id),exercise:()=>full?.eligible(m.id,x).ready,
+          gap:()=>x==='level'?!m.level:x==='examples'?!ex.length:
+            [m.voiceId,...group.forms.filter(f=>m.formIds.includes(f.id)).map(f=>f.voiceId)]
+              .some(id=>!get(e.voices,id)?.ipa?.trim())
         })[k]?.();
         if(!filters.every(([key,values])=>values.some(v=>match(key,v))))continue;
         if(!rows.has(e.id))rows.set(e.id,{e,items:[],rank});
         const row=rows.get(e.id);row.rank=Math.min(rank,row.rank);
         row.items.push({m,group,rank,reason,ex,problems,status});
       }
-      return [...rows.values()].sort((a,b)=>(!sort?a.rank-b.rank:0) ||
-        (sort==='ru'?(R.primary(a.items[0].m)?.ru||'').localeCompare(R.primary(b.items[0].m)?.ru||'','ru'):
-          (sort==='desc'?-1:1)*a.e.en.localeCompare(b.e.en,'en')) || a.e.id.localeCompare(b.e.id));
+      for(const row of rows.values()){
+        row.items.sort((a,b)=>a.rank-b.rank);
+        if(sort==='level')row.level=Math.min(...row.items.map(i=>levelOrder.get(i.m.level)??Infinity));
+        if(sort==='issues')row.issues=new Set(row.items.flatMap(i=>i.problems)).size;
+      }
+      function compare(a,b){
+        if(!sort)return a.rank-b.rank || quickOrder.indexOf(a.e.id)-quickOrder.indexOf(b.e.id);
+        if(sort==='ru'||sort==='ruDesc'){
+          const x=R.primary(a.items[0].m)?.ru||'',y=R.primary(b.items[0].m)?.ru||'';
+          return Number(!x)-Number(!y) || (sort==='ru'?1:-1)*russian.compare(x,y);
+        }
+        if(sort==='level')return a.level===b.level?0:a.level-b.level;
+        if(sort==='edited')return (state.edits[b.e.id]?.at||'').localeCompare(state.edits[a.e.id]?.at||'');
+        if(sort==='issues')return b.issues-a.issues;
+        return 0;
+      }
+      return [...rows.values()].sort((a,b)=>compare(a,b) ||
+        (sort==='desc'?-1:1)*english.compare(a.e.en,b.e.en) || a.e.id.localeCompare(b.e.id,'en'));
+    }
+    function rememberMeaning(id){
+      const m=get(state.dictionary.meanings,id);
+      if(m)lastMeaning[m.entryId]=id;
+      return m?.entryId;
     }
     function choose(id,remember=false){
+      if(settings.focus==='list')translationView=null;
       if(remember && current)back.push([current,listPos,cardPos]);
+      const entryId=rememberMeaning(id);
+      if(entryId)settings.recent=[entryId,...(settings.recent??[]).filter(x=>x!==entryId)].slice(0,20);
       if(settings.wide==='list')settings.wide='';
       current=id;cardPos=0;settings.focus='card';settings.current=id;settings.filters=activeFilters;options();
       if(mode==='dictionary')render();else switchTo('dictionary');
@@ -374,35 +664,188 @@ const AuthorStudio=(()=>{
     }
     function bulk(){
       const d=state.dictionary,ids=[...checked];
-      const topic=select(Object.fromEntries(d.topics.map(t=>[t.id,t.name])),d.topics[0].id);
+      const topic=select(Object.fromEntries(d.topics.map(t=>[t.id,t.name])),d.topics[0]?.id);
       const exercise=select(exercises,'1');
-      function apply(action){
-        if(!confirm('Изменить значения ('+ids.length+')? Действие можно отменить целиком.'))return;
-        dialog.close();mutate(()=>{for(const id of ids){const m=get(d.meanings,id);if(m){action(m);state.edits[m.entryId]={at:when(),source:'Массовая правка'};}}});
+      function previewBulk(isTopic,on){
+        const key=isTopic?'topicIds':'disabled',value=isTopic?topic.value:exercise.value;
+        if(!value)throw Error('Сначала выберите тему или упражнение');
+        const label=isTopic?get(d.topics,value).name:exercises[value];
+        const version=serial,changes=[],skipped=[];
+        const describe=values=>isTopic?values.map(id=>get(d.topics,id)?.name??id).join(', ')||'Без темы':
+          values.includes(value)?'Отключено':'Разрешено';
+        for(const id of ids){
+          const m=get(d.meanings,id);
+          if(!m){skipped.push(small('Значение недоступно · '+id));continue;}
+          const before=m[key]??[],next=split(before,value,isTopic?on:!on);
+          if(A.same(before,next)||isTopic&&!next.length){
+            skipped.push(small(meaningName(m)+' · '+(isTopic&&!next.length?'последняя тема':'без изменений')));
+          }else changes.push({m,before,next});
+        }
+        const confirm=primary('Применить · '+changes.length,()=>{
+          if(serial!==version || !A.same(ids,[...checked])){
+            bulk();throw Error('Выбор или данные изменились. Проверьте состав правки ещё раз.');
+          }
+          dialog.close();
+          mutate(()=>{for(const {m,next} of changes){
+            m[key]=next;state.edits[m.entryId]={at:when(),source:'Массовая правка'};
+          }});
+        });
+        confirm.disabled=!changes.length;
+        modal('Проверка массовой правки',text(label),small('Пропущено · '+skipped.length+' · Изменения можно отменить одним действием.'),
+          box(...changes.map(({m,before,next})=>el('div','',el('strong','',meaningName(m)),text(describe(before)+' → '+describe(next)))),
+            ...skipped),bar(button('Назад',bulk),confirm));
       }
-      modal('Выбрано значений · '+ids.length,field('Тема',topic),bar(primary('Добавить тему',()=>apply(m=>{if(!m.topicIds.includes(topic.value))m.topicIds.push(topic.value);})),
-        button('Снять тему',()=>apply(m=>m.topicIds=m.topicIds.filter(x=>x!==topic.value)))),
-        field('Упражнение',exercise),bar(button('Разрешить',()=>apply(m=>m.disabled=(m.disabled??[]).filter(x=>x!==exercise.value))),
-          button('Отключить',()=>apply(m=>m.disabled=[...new Set([...(m.disabled??[]),exercise.value])]))),
+      modal('Выбрано значений · '+ids.length,field('Тема',topic),bar(primary('Добавить тему',()=>previewBulk(true,true)),
+        button('Снять тему',()=>previewBulk(true,false))),
+        field('Упражнение',exercise),bar(button('Разрешить',()=>previewBulk(false,true)),
+          button('Отключить',()=>previewBulk(false,false))),
         ...ids.map(id=>get(d.meanings,id)&&small(meaningName(get(d.meanings,id)))));
+    }
+    const issueTip=el('div','au-issue-tip');
+    issueTip.hidden=true;issueTip.setAttribute('role','tooltip');document.body.append(issueTip);
+    const hideTip=()=>{issueTip.hidden=true;};
+    document.addEventListener('scroll',hideTip,true);
+    window.addEventListener('resize',hideTip);
+    function showTip(anchor,lines){
+      issueTip.replaceChildren(...lines.map(label=>el('div','',label)));
+      issueTip.hidden=false;
+      const r=anchor.getBoundingClientRect();
+      issueTip.style.left=Math.max(6,Math.min(innerWidth-issueTip.offsetWidth-6,r.right-issueTip.offsetWidth))+'px';
+      issueTip.style.top=(r.top>=issueTip.offsetHeight+8?r.top-issueTip.offsetHeight-6:r.bottom+6)+'px';
+    }
+    function markChanges(link){
+      const fields=unsaved.get(link.dataset.entryId);
+      const old=link.querySelector('.au-change-dot');
+      if(!fields){old?.remove();link.onfocus=link.onblur=null;return;}
+      const dot=old||el('span','au-change-dot');
+      dot.title='';dot.setAttribute('role','img');
+      dot.setAttribute('aria-label','Несохранённые изменения, '+[...fields].join(', '));
+      dot.onmouseenter=()=>showTip(dot,['Несохранённые изменения',...[...fields].map(f=>'• '+f)]);
+      dot.onmouseleave=link.onblur=hideTip;
+      link.onfocus=()=>{if(link.matches(':focus-visible'))dot.onmouseenter();};
+      if(!old)link.querySelector('strong').prepend(dot);
+    }
+    function issueBadges(entry,problems,mode,{meaningIds,meaningId}={}){
+      const box=el('div','au-badges');
+      if(!problems.length)return box;
+      const counts=Object.keys(levels).map(key=>[key,problems.filter(p=>p.level===key).length]).filter(([,n])=>n);
+      const compact=mode==='compact';
+      for(const [severity,n] of compact?counts.slice(0,1):counts){
+        const total=compact?problems.length:n;
+        const lines=meaningId?counts.flatMap(([k])=>problems.filter(p=>p.level===k).map(p=>levels[k]+' · '+p.message)):
+          (compact?counts:[[severity,n]]).map(([k,count])=>levels[k]+' — '+count);
+        const badge=button('',()=>{
+          issueFilter={entryId:entry.id,meaningIds,meaningId,level:compact?'':severity};
+          switchTo('issues');
+        },'au-badge');
+        badge.dataset.severity=severity;
+        badge.append(el('b','',severityMarks[severity]),String(total));
+        const name=meaningId?meaningName(get(state.dictionary.meanings,meaningId)):
+          meaningId===null?entry.en+' · общие замечания':entry.en;
+        badge.setAttribute('aria-label',name+'. '+lines.join('. '));
+        badge.onmouseenter=()=>requestAnimationFrame(()=>{
+          if(badge.matches(':hover, :focus'))showTip(badge,lines);
+        });
+        badge.onfocus=badge.onmouseenter;
+        badge.onmouseleave=badge.onblur=hideTip;
+        badge.onkeydown=event=>{
+          if(event.key==='Escape'){event.stopPropagation();hideTip();}
+        };
+        box.append(badge);
+      }
+      return box;
+    }
+    function cardBadges(entry,meaningId=null){
+      // null — только общие замечания, конкретный ID — только это значение.
+      const active=issues.filter(x=>x.entryId===entry.id && (x.meaningId??null)===meaningId && A.issueState(state,x)==='active');
+      return issueBadges(entry,active,'compact',{meaningId});
     }
     function library(){
       const d=state.dictionary,center=el('div','au-center'),entries=el('div','au-entries');
+      let neighbors,visibleRows;
+      function moveTo(target,direction){
+        choose(target.id);
+        const same=root.querySelector('.au-step [data-direction="'+direction+'"]:enabled');
+        (same??root.querySelector('.au-step button:enabled'))?.focus({preventScroll:true});
+      }
+      function arrow(symbol,direction){
+        const node=button(symbol,()=>{
+          hideTip();
+          if(neighbors[direction])moveTo(neighbors[direction],direction);
+          else if(direction==='next')showEnd();
+        });
+        node.dataset.direction=direction;
+        node.onmouseenter=()=>showTip(node,[node.getAttribute('aria-label')]);
+        node.onfocus=()=>{if(node.matches(':focus-visible'))node.onmouseenter();};
+        node.onmouseleave=node.onblur=hideTip;
+        node.onkeydown=event=>{
+          if(event.key==='Escape' && !issueTip.hidden){event.stopPropagation();hideTip();}
+        };
+        return node;
+      }
+      const previous=arrow('←','previous'),next=arrow('→','next');
+      function showEnd(){
+        const first=visibleRows[0];
+        if(!first)return;
+        const heading=title('Достигнут конец списка');
+        heading.id='au-review-end-title';
+        const stay=button('Остаться на текущей записи',()=>end.close());
+        stay.autofocus=true;
+        const restart=primary('Начать сначала',()=>{
+          end.close();
+          moveTo(step.value==='meanings'?first.items[0].m:rowMeaning(first),'next');
+        });
+        const end=el('dialog','au-dialog au-review-end',heading,bar(restart,stay));
+        end.setAttribute('aria-labelledby',heading.id);
+        end.onclose=()=>end.remove();
+        document.body.append(end);
+        end.showModal();
+      }
+      const step=select({entries:'По записям',meanings:'По значениям'},settings.stepMode??'entries',value=>{
+        settings.stepMode=value;options();updateStep();
+        navigation.querySelector('button:hover')?.onmouseenter();
+      },'Режим перехода');
+      const navigation=el('div','au-step',previous,next,step);
+      function updateStep(){
+        const meanings=step.value==='meanings';
+        previous.setAttribute('aria-label',meanings?'Предыдущее значение':'Предыдущая запись');
+        next.setAttribute('aria-label',meanings?'Следующее значение':'Следующая запись');
+        neighbors=A.reviewNeighbors(visibleRows,get(d.meanings,current),step.value,lastMeaning,reviewOrder);
+        previous.disabled=!neighbors.previous;
+        next.disabled=!visibleRows.length;
+      }
       const search=input(query,'Поиск по словарю');search.type='search';search.id='dictionary-search';
       const count=el('div','au-summary');
       const view=select({compact:'Список',detail:'Подробно',table:'Таблица'},settings.view??'compact',v=>{settings.view=v;options();render();},'Вид');
-      const sorting=select({'':'По совпадению',asc:'А–Я / A–Z',desc:'Z–A',ru:'По переводу'},sort,v=>{sort=v;draw();},'Сортировка');
+      const sorting=select(sortingOptions,sort,v=>{sort=v;draw();revealSelection();},'Сортировка');
       function draw(searching=false){
-        const rows=results(),ids=rows.flatMap(r=>r.items.map(x=>x.m.id));
+        hideTip();
+        const rows=results(),itemsInOrder=rows.flatMap(r=>r.items),ids=itemsInOrder.map(i=>i.m.id);
         if(searching && query && rows.length){
-          const exact=rows.flatMap(r=>r.items).filter(x=>x.rank===0);
+          const exact=itemsInOrder.filter(x=>x.rank===0);
           if(exact.length===1){current=exact[0].m.id;cardPos=0;}
         }
-        if(!current && ids.length)current=ids[0];
+        if(ids.length && (!get(d.meanings,current) || (searching && query && !ids.includes(current)))){
+          current=rowMeaning(rows[0]).id;cardPos=0;
+        }
+        visibleRows=rows;
+        const context=JSON.stringify([current,query,activeFilters,sort]);
+        if(context!==reviewContext || ids.includes(current)){
+          reviewContext=context;
+          reviewOrder=itemsInOrder.map(({m})=>({id:m.id,entryId:m.entryId}));
+        }
+        updateStep();
         const filters=Object.entries(activeFilters).filter(([,v])=>v);
+        const fields=filterFields();
+        const chips=filters.flatMap(([key,selection])=>{
+          const values=csv(selection);
+          return values.map(value=>button(filterName(fields,key,value)+' ×',()=>{
+            setFilter(key,values.filter(v=>v!==value).join(','));
+          },'au-chip'));
+        });
         count.replaceChildren(bar(small('Записи · '+rows.length+'   Значения · '+ids.length),
           button('Фильтры',filterMenu),view,sorting,view.value==='table' && button('Столбцы',columns)),
-          bar(...filters.map(([k,v])=>button(v+' ×',()=>setFilter(k,''),'au-chip')),
+          bar(...chips,
             button('Развернуть всё',()=>{expanded=new Set(rows.map(r=>r.e.id));collapsed.clear();draw();},'au-link'),
             button('Свернуть всё',()=>{expanded.clear();collapsed=new Set(rows.map(r=>r.e.id));draw();},'au-link'),
             button('Все результаты',()=>{ids.forEach(id=>checked.add(id));draw();},'au-link'),
@@ -415,11 +858,13 @@ const AuthorStudio=(()=>{
           ...(checked.size?[bar(primary('Изменить · '+checked.size,bulk),small('Скрыто · '+[...checked].filter(id=>!ids.includes(id)).length),
             button('Снять выбор',()=>{checked.clear();draw();}))]:[]));
         entries.replaceChildren();
+        entries.classList.toggle('au-compact',view.value==='compact');
         const table=view.value==='table';
         const cols=settings.columns??['ru','role','level','status'];
-        if(table)entries.append(el('div','au-row au-head',...['Запись',...cols.map(c=>({ru:'Перевод',role:'Часть речи',level:'Уровень',status:'Статус',id:'ID',count:'Примеры',topic:'Темы',source:'Источник'})[c])].map(v=>el('span','au-col',v))));
-        for(const {e,items} of rows){
-          items.sort((a,b)=>a.rank-b.rank);
+        if(table)entries.append(el('div','au-row au-head',el('span','au-entry-cell','Запись'),el('span','au-badges','Замечания'),
+          ...cols.map(c=>el('span','au-col',({ru:'Перевод',role:'Часть речи',level:'Уровень',status:'Статус',id:'ID',count:'Примеры',topic:'Темы',source:'Источник'})[c]))));
+        for(const result of rows){
+          const {e,items}=result;
           const total=d.meanings.filter(m=>m.entryId===e.id).length,opened=(expanded.has(e.id)||(query||filters.length)&&!collapsed.has(e.id));
           const selected=items.some(i=>i.m.id===current);
           const check=tick('',items.every(i=>checked.has(i.m.id)),on=>{for(const {m} of items)on?checked.add(m.id):checked.delete(m.id);draw();});
@@ -429,9 +874,12 @@ const AuthorStudio=(()=>{
           toggle.setAttribute('aria-label','Значения '+e.en);toggle.setAttribute('aria-expanded',!!opened);
           const ru=items.map(x=>R.primary(x.m)?.ru).join(' · ');
           const first=items[0],problems=[...new Set(items.flatMap(i=>i.problems))];
-          const link=button('',()=>choose(first.m.id),'au-row-link');
-          link.title=e.en+' · '+ru;
-          link.append(el('strong','',e.en+(total>1?'  · '+total:'')+(dirty && state.edits[e.id]?' *':'')));
+          const openRow=()=>choose(rowMeaning(result).id);
+          const link=button('',openRow,'au-row-link');
+          link.title=e.en+' · '+(ru||'Без перевода');
+          link.append(el('strong','',e.en+(total>1?'  · '+total:'')));
+          link.dataset.entryId=e.id;
+          if(unsaved.has(e.id))markChanges(link);
           if(!table)link.append(el('span','',ru||'Без перевода'));
           if(view.value==='detail')link.append(small(items.map(i=>R.roles[i.group.role]+' · '+(i.m.level||'Уровень не указан')).join(', ')+' · '+phases[first.status]));
           if(query){
@@ -442,8 +890,11 @@ const AuthorStudio=(()=>{
             }
             link.append(reason);
           }
-          const row=el('div','au-row'+(selected?' au-active':''),check,total>1?toggle:null,link,
-            problems.length?button('! '+problems.length,()=>{issueFilter={entryId:e.id};switchTo('issues');},'au-alert'):null);
+          const badges=issueBadges(e,problems,view.value,{meaningIds:items.length<total?items.map(i=>i.m.id):undefined});
+          const row=el('div','au-row'+(selected?' au-active':''),check,total>1?toggle:null,link);
+          if(table)row.append(el('div','au-entry-cell',...row.children));
+          if(table || problems.length)row.append(badges);
+          if(view.value==='detail')row.classList.add('au-detail');
           row.dataset.ids=items.map(i=>i.m.id).join(',');
           if(table){
             row.classList.add('au-table');
@@ -456,63 +907,85 @@ const AuthorStudio=(()=>{
           if(opened && total>1){
             for(const {m,group} of items)entries.append(bar(tick(' ',checked.has(m.id),v=>{v?checked.add(m.id):checked.delete(m.id);draw();}),
               button(R.roles[group.role]+' · '+(R.primary(m)?.ru||'—'),()=>choose(m.id),current===m.id?'au-active':'au-link')));
-            if(items.length<total)entries.append(button('Показать все значения',()=>{choose(first.m.id);setFilter();},'au-link'));
+            if(items.length<total)entries.append(button('Показать все значения',()=>{openRow();setFilter();},'au-link'));
           }
         }
         if(table)for(const row of entries.querySelectorAll('.au-head,.au-table')){
           const cells=[...row.querySelectorAll('.au-col')].slice(-cols.length);
           cols.forEach((key,i)=>cells[i].style.width=(settings.widths?.[key]||147)+'px');
         }
-        if(!rows.length)entries.append(box(title('Нет совпадений'),button('Сбросить условия',()=>setFilter()),button('Создать запись',()=>createEntry(query))));
+        if(!rows.length)entries.append(box(title('Нет совпадений'),
+          query && filters.length?button('Искать во всём проекте',()=>openSelection({},query,sort)):null,
+          button('Сбросить условия',()=>setFilter()),button('Создать запись',()=>createEntry(query))));
         const outside=$('au-outside');if(outside)outside.hidden=ids.includes(current);
+        schedulePlace();
       }
       search.oninput=()=>{
         const old=current;
-        if(!query && search.value)beforeSearch={current,listPos,cardPos,expanded:new Set(expanded)};
+        if(!query && search.value)beforeSearch={current,listPos,cardPos,expanded:[...expanded]};
         query=search.value;collapsed.clear();listPos=0;
         if(!query && beforeSearch){
-          ({current,listPos,cardPos,expanded}=beforeSearch);beforeSearch=null;
+          ({current,listPos,cardPos}=beforeSearch);expanded=new Set(beforeSearch.expanded);beforeSearch=null;
         }
-        draw(true);entries.scrollTop=listPos;
+        draw(true);entries.scrollTop=listPos;revealSelection();
         if(old!==current){
-          const card=cardPanel();root.querySelector('.au-card').replaceWith(card);card.scrollTop=cardPos;
-          root.dataset.current=current;
+          // При быстром поиске карточка меняется до отложенного сохранения разделов.
+          rememberSections();
+          const card=cardPanel(navigation);root.querySelector('.au-card').replaceWith(card);restoreCardScroll(card);
           if($('au-outside'))$('au-outside').hidden=!!entries.querySelector('.au-active');
         }
       };
-      entries.onscroll=()=>listPos=entries.scrollTop;
+      entries.onscroll=()=>{
+        if(!entries.clientHeight)return;
+        listPos=entries.scrollTop;listX=entries.scrollLeft;schedulePlace();
+      };
       center.append(bar(search,primary('+ Добавить',()=>createEntry(query))),count,entries);
       redraw=draw;draw();
-      const card=cardPanel();const layout=el('div','au-layout',sectionNav(),center,card);
+      const card=cardPanel(navigation),side=sectionNav();
+      const layout=el('div','au-layout',side,divider('left',side),center,divider('middle',center),card);
       layout.dataset.focus=settings.focus??'list';layout.dataset.wide=settings.wide??'';
       if(settings.fold)layout.classList.add('au-fold');
-      for(const [k,v] of [['left',210],['middle',395]])layout.style.setProperty('--'+k,(settings[k]||v)+'px');
-      root.append(layout);entries.scrollTop=listPos;card.scrollTop=cardPos;
+      for(const [key,panel] of Object.entries(panels))layout.style.setProperty('--'+key,(settings[key]||panel.width)+'px');
+      root.append(layout);entries.scrollTop=listPos;entries.scrollLeft=listX;restoreCardScroll(card);
+      side.scrollTop=sidePos;
+      side.onscroll=()=>{if(side.clientHeight){sidePos=side.scrollTop;schedulePlace();}};
+      revealSelection();
+      // Если данные или высота окна изменились, сдвигаем только список и только до выбранной строки.
+      function revealSelection(){
+        const selected=entries.querySelector('.au-row.au-active');
+        if(!selected || !entries.clientHeight)return;
+        const area=entries.getBoundingClientRect(),row=selected.getBoundingClientRect();
+        const meaning=entries.querySelector('.au-bar button.au-active')?.getBoundingClientRect();
+        const bottom=meaning && meaning.bottom-row.top<=area.height?meaning.bottom:row.bottom;
+        const top=area.top+(entries.querySelector('.au-head')?.offsetHeight??0);
+        if(row.top<top)entries.scrollTop-=Math.ceil(top-row.top);
+        else if(bottom>area.bottom)entries.scrollTop+=Math.ceil(bottom-area.bottom);
+        listPos=entries.scrollTop;
+      }
       if($('au-outside'))$('au-outside').hidden=!!entries.querySelector('.au-active');
     }
 
     const split=(a,id,on)=>on?[...new Set([...(a||[]),id])]:(a||[]).filter(x=>x!==id);
     function edit(label,obj,key,entry,kind='text'){
-      const i=input(kind==='csv'?(obj[key]||[]).join(', '):obj[key],label);
+      const i=input(kind==='csv'?(obj[key]||[]).join(', '):obj[key],label,kind==='multiline');
       if(kind==='number'){i.type='number';i.min=1;}
       i.dataset.field=key;
       i.onfocus=()=>editing=false;
       i.oninput=()=>{
         if(!editing){snapshot();editing=true;}
-        if(!i.value && ['say','ipa','note','ruOccurrence','occurrence'].includes(key))delete obj[key];
+        if((key==='note' && !i.value.trim()) || (!i.value && ['say','ipa','ruOccurrence','occurrence'].includes(key)))delete obj[key];
         else obj[key]=kind==='csv'?csv(i.value):kind==='number'?Number(i.value):i.value;
         touch(entry);
+        if(entry){
+          const link=root.querySelector('.au-row-link[data-entry-id="'+CSS.escape(entry)+'"]');
+          if(link)markChanges(link);
+        }
       };
-      i.onchange=()=>{editing=false;A.sync(state);updateIndex();};
+      i.onchange=()=>{
+        editing=false;A.sync(state);comparedSerial=-1;updateIndex();
+        if(entry && !dialog.open && (key==='en'||key==='ru'))resolveEdits();
+      };
       return field(label,i);
-    }
-    function jsonEdit(label,obj,key,entry){
-      const area=el('textarea','');area.rows=10;area.value=str(obj[key]??[]);
-      modal(label,area,primary('Применить',()=>{
-        const value=JSON.parse(area.value);
-        if(Array.isArray(obj[key]??[])&&!Array.isArray(value))throw Error('Нужен список');
-        dialog.close();mutate(()=>obj[key]=value,entry);
-      }));
     }
     function topics(){
       const d=state.dictionary;
@@ -521,18 +994,59 @@ const AuthorStudio=(()=>{
       function draw(){
         body.replaceChildren(...d.topics.filter(t=>D.norm(t.name).includes(D.norm(search.value))).map(t=>{
           const count=d.meanings.filter(m=>m.topicIds.includes(t.id)).length;
+          const patterns=d.entries.filter(e=>e.slots?.some(slot=>slot.topicIds?.includes(t.id)));
           const possible={...top};delete possible[t.id];
-          return bar(edit('Тема',t,'name'),field('Подтема',select(possible,t.parentId,v=>{
+          return bar(edit('Тема',t,'name'),field('Родительская тема',select(possible,t.parentId??'',v=>{
             if(v && d.topics.some(x=>x.parentId===t.id)){topics();throw Error('Сначала перенесите подтемы');}
             mutate(()=>{if(v)t.parentId=v;else delete t.parentId;});topics();
           })),button('Используется · '+count,()=>{dialog.close();setFilter('topic',t.id);}),
-          !count && !d.topics.some(x=>x.parentId===t.id) && button('Удалить',()=>{mutate(()=>d.topics.splice(d.topics.indexOf(t),1));topics();}));
+          patterns.length?button('Конструкции · '+patterns.length,()=>modal(t.name,...patterns.map(e=>button(e.en,()=>{
+            dialog.close();openEntry(e.id);
+          })),button('Назад',topics))):null,
+          !count && !patterns.length && !get(live.dictionary.topics,t.id) && !d.topics.some(x=>x.parentId===t.id) &&
+            button('Удалить',()=>{mutate(()=>d.topics.splice(d.topics.indexOf(t),1));topics();}));
         }));
       }
       search.oninput=draw;draw();
       modal('Темы и подтемы',bar(search,button('+ Новая тема',()=>{const name=prompt('Название темы')?.trim();if(name){
         mutate(()=>d.topics.unshift({id:uid('topic'),name}));topics();
       }})),body);
+    }
+    function reviewDuplicates(candidate,finish,decisions=[]){
+      const d=candidate.dictionary,match=A.duplicates(d)[0];
+      if(!match)return finish(candidate,decisions);
+      const {keep,other,exception}=match;
+      const a=get(d.meanings,keep),b=get(d.meanings,other);
+      const label=get(d.entries,a.entryId).en+' · '+R.roles[exception.role]+' · '+R.primary(a).ru;
+      const describe=(m,name)=>box(el('strong','',name),small(m.id),
+        text(m.translations.map(t=>t.ru).join(' · ')),m.note && text(m.note),
+        small('Темы · '+(m.topicIds.map(id=>get(d.topics,id)?.name??id).join(', ')||'—')),
+        small('Примеры · '+d.examples.filter(x=>x.meaningId===m.id).length));
+      const decide=decision=>{
+        const resolved=A.resolveDuplicate(candidate,match,decision);
+        reviewDuplicates(resolved,finish,[...decisions,{keep,other,decision,label}]);
+      };
+      const show=()=>modal('Совпадение значений',title(label),
+        text('Совпали английский заголовок, часть речи и основной перевод.'),
+        el('div','au-grid',describe(a,'Сохраняемое значение'),describe(b,'Присоединяемое значение')),
+        text('Объединение перенесёт переводы, примеры, темы и связи. При разных настройках одного задания сохранятся настройки первого значения.'),
+        bar(primary('Объединить',()=>decide('merge')),
+          button('Оставить отдельно…',()=>modal('Подтвердите исключение',title(label),
+            text('Появятся два отдельных значения с одинаковым переводом и раздельным прогрессом.'),
+            bar(button('Вернуться',show),button('Подтвердить исключение',()=>decide('exception')))))));
+      show();
+    }
+    const resolvedId=(d,id)=>d.mergedMeanings?.find(x=>x.from===id)?.to??id;
+    function resolveEdits(){
+      if(!A.duplicates(state.dictionary).length)return false;
+      reviewDuplicates(state,(next,decisions)=>{
+        snapshot();current=resolvedId(next.dictionary,current);
+        applyState(next);dialog.close();checked.clear();
+        for(const x of decisions)touch(get(state.dictionary.meanings,resolvedId(state.dictionary,x.keep))?.entryId);
+        if(current)rememberMeaning(current);
+        render();notice('Совпадения обработаны. Сохраните рабочую редакцию.');
+      });
+      return true;
     }
     function createEntry(value='',existing){
       const d=state.dictionary,en=input(existing?.en??value,'Английский заголовок'),ru=input('','Основной перевод');
@@ -559,19 +1073,32 @@ const AuthorStudio=(()=>{
           const name=en.value.trim();if(!name)throw Error('Введите английский заголовок');
           const q=D.norm(name);
           const same=d.entries.find(x=>x.kind===kind.value && D.norm(x.en)===q);
-          if(!existing && same)return createEntry('',same);
-          const draft=R.manual(name,role.value,existing),{entry,m}=draft;
+          if(!existing && same && !ru.value.trim())return createEntry('',same);
+          const base=existing??same;
+          const draft=R.manual(name,role.value,base),{entry,m}=draft;
           entry.kind=kind.value;m.translations[0].ru=ru.value.trim();
           if(entry.kind==='pattern'){
             entry.slots??=[...new Set(Array.from(name.matchAll(/\{([^{}]+)\}/g),x=>x[1]))].map(id=>({id,label:id}));
-            if(!existing){entry.groups[0].forms=[];entry.voices=[];m.formIds=[];delete m.voiceId;}
+            if(!base){entry.groups[0].forms=[];entry.voices=[];m.formIds=[];delete m.voiceId;}
           }
-          snapshot();if(existing)d.entries[d.entries.indexOf(existing)]=entry;else d.entries.push(entry);
-          d.meanings.push(m);touch(entry.id);dialog.close();query='';activeFilters={};choose(m.id);
+          const suggested=ref.matchMeaning(entry,draft.group,m)?.m.grammar;
+          if(suggested?.length)R.setGrammar(draft.group,m,suggested);
+          const draftState=copy(state),draftDictionary=draftState.dictionary;
+          if(base)draftDictionary.entries[d.entries.indexOf(base)]=entry;else draftDictionary.entries.push(entry);
+          draftDictionary.meanings.push(m);
+          reviewDuplicates(draftState,(next,decisions)=>{
+            const id=resolvedId(next.dictionary,m.id);
+            dialog.close();
+            if(id!==m.id && decisions.length===1){
+              choose(id);notice('Открыто существующее значение. Повторная запись не создана.');
+              return;
+            }
+            snapshot();applyState(next);touch(entry.id);query='';activeFilters={};choose(id);
+          });
         }));
     }
     function confirmForms(e,m,g){
-      const refRow=ref.search(e.en,g.role).find(r=>D.norm(r.entry.en)===D.norm(e.en));
+      const refRow=ref.matchMeaning(e,g,m)??ref.search(e.en,g.role).find(r=>r.entry.kind===e.kind && D.norm(r.entry.en)===D.norm(e.en));
       if(!refRow)throw Error('Справочник не содержит подходящей группы. Заполните формы вручную.');
       modal('Предложения en-US',...refRow.group.forms.map(f=>text(f.en+' · '+(R.labels[f.features.join(' ')]||f.features.join(' '))+' · '+(get(refRow.entry.voices,f.voiceId)?.ipa||'—'))),
         text('Будут добавлены недостающие формы и заполнены пустые поля. Заполненные поля сохранятся.'),
@@ -587,50 +1114,485 @@ const AuthorStudio=(()=>{
                 cur.en||=f.en;const v=get(e.voices,cur.voiceId);
                 if(v && voice){v.ipa||=voice.ipa;if(!v.say && voice.say)v.say=voice.say;}
               }
-              if(refRow.m.formIds.includes(f.id))m.formIds=split(m.formIds,cur.id,true);
+              if(refRow.m.formIds.includes(f.id) && R.fitsGrammar(cur,m.grammar))
+                m.formIds=split(m.formIds,cur.id,true);
             }
           },e.id);
         }));
     }
-    function cardPanel(){
+    function revealSection(panel,section,field){
+      section.open=true;
+      const head=panel.querySelector('.au-card-head'),summary=section.querySelector('summary');
+      panel.scrollTop+=summary.getBoundingClientRect().top-head.getBoundingClientRect().bottom-8;
+      const target=field??summary;
+      target.focus({preventScroll:true});
+      const rect=target.getBoundingClientRect();
+      if(rect.bottom>panel.getBoundingClientRect().bottom || rect.top<0 || rect.bottom>innerHeight)
+        target.scrollIntoView({block:'nearest'});
+      cardPos=panel.scrollTop;schedulePlace();
+    }
+    function cardContents(panel,meaning,sections){
+      const trigger=el('button','au-toc-trigger','Оглавление');
+      trigger.type='button';
+      const menu=el('div','au-toc');
+      menu.id='au-card-contents';menu.popover='auto';
+      trigger.popoverTargetElement=menu;
+      trigger.setAttribute('aria-controls',menu.id);
+      trigger.setAttribute('aria-expanded','false');
+      function toggleAll(open){
+        menu.hidePopover();
+        for(const node of panel.querySelectorAll('details'))node.open=open;
+        panel.scrollTop=cardPos=0;
+        trigger.focus({preventScroll:true});schedulePlace();
+      }
+      menu.addEventListener('beforetoggle',event=>{
+        const opening=event.newState==='open';
+        trigger.setAttribute('aria-expanded',String(opening));
+        if(!opening)return;
+        hideTip();
+        const active=issues.filter(i=>i.entryId===meaning.entryId && (!i.meaningId||i.meaningId===meaning.id) &&
+          A.issueState(state,i)==='active');
+        const targets=active.map(i=>sections[A.cardSection(i)]??sections.properties);
+        menu.replaceChildren();
+        for(const section of Object.values(sections)){
+          if(!section)continue;
+          const count=targets.filter(t=>t===section).length;
+          const item=button(sectionName(section),()=>{
+            menu.hidePopover();revealSection(panel,section);
+          },'au-toc-item');
+          const counter=el('span',count?'au-toc-count au-pending':'au-toc-count',String(count));
+          counter.setAttribute('aria-hidden','true');
+          counter.title='Активных замечаний · '+count;
+          item.setAttribute('aria-description',counter.title);
+          item.append(counter);menu.append(item);
+        }
+        menu.append(bar(button('Развернуть всё',()=>toggleAll(true)),button('Свернуть всё',()=>toggleAll(false))));
+        const r=trigger.getBoundingClientRect(),below=innerHeight-r.bottom-12,above=r.top-12;
+        const up=below<380 && above>below;
+        menu.style.left=Math.max(6,Math.min(r.left,innerWidth-326))+'px';
+        menu.style.top=up?'auto':(r.bottom+5)+'px';
+        menu.style.bottom=up?(innerHeight-r.top+5)+'px':'auto';
+        menu.style.maxHeight=Math.max(90,up?above:below)+'px';
+      });
+      return el('div','au-toc-wrap',trigger,menu);
+    }
+    function levelPicker(m,change){
+      const current=m.level??'';
+      function option(level){
+        const label=level||'Не указан';
+        const hint=level?level+' · '+levelDescriptions[level[0]]:'Убрать уровень у выбранного значения';
+        const choice=button(label,()=>{
+          if(level===current)return;
+          change(()=>{if(level)m.level=level;else delete m.level;});
+          root.querySelector('.au-levels [aria-pressed="true"]')?.focus({preventScroll:true});
+        });
+        choice.dataset.band=level[0]??'';
+        choice.setAttribute('aria-pressed',String(level===current));
+        choice.setAttribute('aria-description',hint);
+        choice.onmouseenter=choice.onfocus=()=>showTip(choice,[hint]);
+        choice.onmouseleave=choice.onblur=hideTip;
+        choice.onkeydown=event=>{
+          if(event.key==='Escape' && !issueTip.hidden){event.stopPropagation();hideTip();}
+        };
+        return choice;
+      }
+      const choices=el('div','au-levels',option(''),el('div','au-level-scale',...Object.keys(levelsCEFR).map(option)));
+      choices.setAttribute('role','group');
+      choices.setAttribute('aria-label','Уровень CEFR');
+      return el('div','au-field',el('span','','Уровень CEFR'),choices);
+    }
+    function cardPanel(navigation){
       const d=state.dictionary,m=get(d.meanings,current),panel=el('div','au-card');
-      panel.onscroll=()=>cardPos=panel.scrollTop;
+      panel.onscroll=()=>{if(panel.clientHeight){cardPos=panel.scrollTop;schedulePlace();}};
+      translationView=m?A.cardTranslations(m,translationView):null;
       if(!m){panel.append(title('Выберите запись'));return panel;}
+      panel.dataset.meaning=m.id;
       const e=get(d.entries,m.entryId),g=get(e.groups,m.groupId);
       const change=fn=>mutate(fn,e.id);
       const fieldEdit=(label,obj,key,kind)=>edit(label,obj,key,e.id,kind);
       const all=d.meanings.filter(x=>x.entryId===e.id);
       const ex=d.examples.filter(x=>x.meaningId===m.id);
-      const alerts=issues.filter(x=>x.entryId===e.id);
-      const voiceLabels=Object.fromEntries(e.voices.map(v=>[v.id,v.ipa||v.say||v.id]));
+      const voiceLabels=Object.fromEntries(e.voices.map((v,i)=>[v.id,(i+1)+' · '+(v.ipa||v.say||'Без транскрипции')]));
       const voicePick=(owner)=>field('Произношение',select(voiceLabels,owner.voiceId,v=>change(()=>owner.voiceId=v)));
       const outside=small('Вне фильтра');outside.id='au-outside';
       const nav=bar(button('← К результатам',()=>{
         settings.focus='list';settings.wide='';render();root.querySelector('#dictionary-search')?.focus();
-      }),'',back.length?button('Назад',()=>{[current,listPos,cardPos]=back.pop();render();}):null,
-        button('Следующая',()=>{const ids=results().flatMap(r=>r.items.map(x=>x.m.id));if(ids.length)choose(ids[(ids.indexOf(current)+1)%ids.length]);}),outside);
-      const head=el('div','au-card-head',nav,bar(title(e.en),button('▶',()=>speak(D.voice(D.lexeme(e,m),null,ex[0])?.say)),
-        button('Предпросмотр',()=>simulate(m.id)),alerts.length?button('! '+alerts.length,()=>{issueFilter={entryId:e.id};switchTo('issues');},'au-alert'):null),
+      }),'',back.length?button('Назад',()=>{[current,listPos,cardPos]=back.pop();rememberMeaning(current);render();}):null,
+        navigation,outside);
+      const favorite=favorites.includes(e.id);
+      const translationText=x=>R.primary(x)?.ru?.trim()||'без перевода';
+      const headline=title(e.en),subtitle=el('div','au-card-translation',translationText(m));
+      const heading=el('div','au-card-heading',headline,subtitle);
+      for(const line of [headline,subtitle]){
+        line.tabIndex=0;
+        line.onmouseenter=()=>{
+          if(line.scrollWidth>line.clientWidth)showTip(line,[line.textContent]);
+          else hideTip();
+        };
+        // Сначала браузер прокручивает карточку к строке, получившей фокус.
+        line.onfocus=()=>requestAnimationFrame(()=>{
+          if(document.activeElement===line)line.onmouseenter();
+        });
+        line.onmouseleave=line.onblur=hideTip;
+        line.onkeydown=event=>{
+          if(event.key==='Escape' && !issueTip.hidden){event.stopPropagation();hideTip();}
+        };
+      }
+      function updateHeading(line,value){
+        line.textContent=value;
+        if(line.matches(':hover'))line.onmouseenter();
+      }
+      const listen=rate=>speak(D.voice(D.lexeme(e,m),null,ex[0])?.say,rate);
+      const playback=el('div','au-playback',
+        iconButton('▶ 1×','Прослушать с обычной скоростью',()=>listen(1)),
+        iconButton('▶ 0,75×','Прослушать замедленно',()=>listen(0.75)));
+      const actions=bar(
+        iconButton(favorite?'★':'☆',favorite?'Убрать из избранного':'В избранное',()=>{
+          if(favorite)favorites.splice(favorites.indexOf(e.id),1);else favorites.unshift(e.id);
+          options();render();
+        }),
+        playback,
+        button('Предпросмотр',()=>simulate(m.id)),cardBadges(e));
+      const head=el('div','au-card-head',nav,bar(heading,actions),
         small(norms[e.kind]+' · '+(state.edits[e.id]&&!state.edits[e.id].published?phases[state.phase]:phases.published)));
-      const meaningBar=bar(...all.map(x=>button(R.roles[get(e.groups,x.groupId)?.role]+' · '+(R.primary(x)?.ru||'без перевода'),()=>choose(x.id),x===m?'au-active':'')),
-        button('+ Значение',()=>createEntry('',e)));
-      const translations=m.translations.map(tr=>box(fieldEdit('Перевод',tr,'ru'),
-        bar(tick('Основной',tr.primary,()=>change(()=>m.translations.forEach(v=>v.primary=v===tr))),
-          tick('Показывать',tr.display,v=>change(()=>tr.display=v)),tick('В упражнениях',tr.practice,v=>change(()=>tr.practice=v)),
-          !tr.primary && button('Удалить',()=>{
-            if(state.training.options.some(o=>o.translationId===tr.id) || state.training.pairs.some(p=>p.translationIds.includes(tr.id)))
-              throw Error('Перевод используется в заданиях. Сначала переназначьте связь.');
-            change(()=>m.translations.splice(m.translations.indexOf(tr),1));
-          })),fieldEdit('Примечание',tr,'note')));
-      const properties=details('Значения и переводы',true,fieldEdit('Заголовок · вся запись',e,'en'),
-        el('div','au-grid',field('Роль · общая группа',select(R.roles,g.role,v=>change(()=>g.role=v))),
-          field('Уровень',select({'':'Не указан',...levelsCEFR},m.level,v=>change(()=>{if(v)m.level=v;else delete m.level;})))),
-        fieldEdit('Грамматика · через запятую',m,'grammar','csv'),fieldEdit('Пометка значения',m,'note'),...translations,
-        button('+ Перевод',()=>change(()=>m.translations.push({id:uid('tr'),ru:'',display:true,practice:true,primary:false}))));
+      const grouped=all.length>3;
+      const roleName=x=>R.roles[get(e.groups,x.groupId)?.role]||'Часть речи не указана';
+      const meaningLabel=x=>grouped?translationText(x):roleName(x)+' · '+translationText(x);
+      function updateMeaningButton(option,x){
+        const extra=x.translations.filter(t=>!t.primary && t.ru.trim()).map(t=>t.ru.trim());
+        option.replaceChildren(el('span','au-meaning-label',meaningLabel(x)));
+        if(!extra.length){
+          option.removeAttribute('aria-description');
+          option.onfocus=option.onblur=option.onkeydown=null;
+          return;
+        }
+        const counter=el('span','au-translation-count','+'+extra.length);
+        counter.setAttribute('aria-hidden','true');
+        option.setAttribute('aria-description','Дополнительные переводы · '+extra.join(', '));
+        const showTranslations=()=>showTip(counter,['Дополнительные переводы',...extra.map(value=>'• '+value)]);
+        counter.onmouseenter=()=>requestAnimationFrame(()=>{
+          if(counter.matches(':hover'))showTranslations();
+        });
+        counter.onmouseleave=option.onblur=hideTip;
+        option.onfocus=()=>requestAnimationFrame(()=>{
+          if(option.matches(':focus-visible'))showTranslations();
+        });
+        option.onkeydown=event=>{
+          if(event.key==='Escape' && !issueTip.hidden){event.stopPropagation();hideTip();}
+        };
+        option.append(counter);
+      }
+      const meaningBar=el('div',grouped?'au-meanings au-meanings-grouped':'au-meanings au-bar');
+      meaningBar.setAttribute('role','group');
+      meaningBar.setAttribute('aria-label','Значения записи');
+      const sections=new Map();
+      for(const x of all){
+        const role=roleName(x);
+        if(grouped && !sections.has(role)){
+          const section=el('div','au-meaning-group',el('div','au-meaning-role',role));
+          section.setAttribute('role','group');
+          section.setAttribute('aria-label',role);
+          sections.set(role,section);
+          meaningBar.append(section);
+        }
+        const option=button('',()=>choose(x.id),x===m?'au-meaning au-active':'au-meaning');
+        updateMeaningButton(option,x);
+        option.setAttribute('aria-pressed',String(x===m));
+        const choice=el('div','au-meaning-choice',option,cardBadges(e,x.id));
+        choice.dataset.meaningId=x.id;
+        (sections.get(role)??meaningBar).append(choice);
+      }
+      meaningBar.append(button('+ Значение',()=>createEntry('',e)));
+      const grammar=el('div','au-grammar');
+      grammar.setAttribute('role','group');
+      grammar.setAttribute('aria-label','Грамматические признаки');
+      function showGrammar(){
+        const options=R.grammarOptions[g.role]??[],values=m.grammar??[];
+        const extra=values.filter(x=>!options.includes(x));
+        const suggested=ref.matchMeaning(e,g,m)?.m.grammar?.filter(x=>options.includes(x))??[];
+        const apply=next=>change(()=>R.setGrammar(g,m,next));
+        const label=x=>Object.hasOwn(R.grammarLabels,x)?R.grammarLabels[x]:x;
+        const choices=options.map(x=>tick(label(x),values.includes(x),on=>
+          apply(on?[...extra,x]:values.filter(v=>v!==x))));
+        const suggestion=suggested.length && !A.same(suggested,values.filter(x=>options.includes(x)))
+          ? button('Из справочника · '+suggested.map(label).join(', '),()=>apply([...extra,...suggested]),'au-link') : null;
+        const custom=button('+ Свой признак',()=>{
+          const value=input('','Название признака');
+          modal('Дополнительный признак',field('Название признака',value),primary('Добавить',()=>{
+            const tag=value.value.trim();
+            if(!tag || tag.includes(','))throw Error('Введите один признак.');
+            if(values.some(x=>D.norm(x)===D.norm(tag)))throw Error('Этот признак уже указан.');
+            if(Object.entries(R.grammarLabels).some(([key,name])=>[D.norm(key),D.norm(name)].includes(D.norm(tag))))
+              throw Error('Это стандартный признак. Проверьте часть речи и выберите его в списке.');
+            dialog.close();apply([...values,tag]);
+          }));
+          value.focus();
+        },'au-link');
+        grammar.replaceChildren(bar(small('Грамматические признаки'),custom),
+          choices.length?bar(...choices):small('Для этой роли нет стандартных признаков.'));
+        if(extra.length)grammar.append(small('Другие признаки записи'),bar(...extra.map(x=>
+          tick(label(x),true,()=>apply(values.filter(v=>v!==x))))));
+        if(suggestion)grammar.append(suggestion);
+      }
+      showGrammar();
+      const addTranslation=button('+ Перевод',()=>change(()=>{
+        m.translations.push({id:uid('tr'),ru:'',display:true,practice:false,primary:false});
+      }));
+      const translationFields=new Map();
+      function updateTranslations(){
+        addTranslation.disabled=m.translations.some(t=>!t.ru.trim());
+        addTranslation.title=addTranslation.disabled?'Сначала заполните пустое поле перевода':'';
+        const repeats=new Set(A.duplicateTranslations(m).flat());
+        for(const [tr,{input,warning}] of translationFields){
+          const invalid=repeats.has(tr);
+          warning.hidden=!invalid;
+          input.setAttribute('aria-invalid',String(invalid));
+          if(invalid)input.setAttribute('aria-describedby',warning.id);
+          else input.removeAttribute('aria-describedby');
+        }
+      }
+      function translationField(tr){
+        const control=fieldEdit('Перевод',tr,'ru');
+        const warning=el('span','au-duplicate-note','Повтор перевода');
+        warning.id='au-duplicate-translation-'+translationFields.size;
+        control.firstChild.append(warning);
+        translationFields.set(tr,{input:control.control,warning});
+        control.oninput=()=>{
+          updateTranslations();
+          if(tr===R.primary(m)){updateHeading(subtitle,translationText(m));showGrammar();}
+          updateMeaningButton(meaningBar.querySelector('.au-active'),m);
+        };
+        return control;
+      }
+      function optionalNote(owner){
+        const isMeaning=owner===m;
+        const add=button(isMeaning?'+ Пометка':'+ Примечание',()=>{
+          const field=editor();
+          add.replaceWith(field);
+          field.querySelector('textarea').focus();
+        },'au-link au-add-note');
+        function editor(){
+          const field=fieldEdit(isMeaning?'Пометка значения':'Примечание к переводу',owner,'note','multiline');
+          field.classList.add('au-note');
+          if(!CSS.supports('field-sizing','content')){
+            // Скрытый текст задаёт высоту той же ячейки при вводе и изменении ширины.
+            const area=field.querySelector('textarea'),measure=el('span','au-note-measure');
+            const sync=()=>measure.textContent=area.value+'\u200b';
+            area.addEventListener('input',sync);
+            sync();
+            field.append(el('span','au-note-grid',measure,area));
+          }
+          field.addEventListener('focusout',()=>{
+            if(owner.note?.trim())return;
+            const collapse=()=>{
+              if(!field.matches(':focus-within') && !owner.note?.trim())field.replaceWith(add);
+            };
+            // Не сдвигаем нажатую кнопку до завершения щелчка.
+            if(panel.matches(':active'))window.addEventListener('pointerup',()=>setTimeout(collapse,0),{once:true});
+            else collapse();
+          });
+          return field;
+        }
+        return owner.note?.trim()?editor():add;
+      }
+      function deleteTranslation(tr){
+        if(d.synonyms.some(link=>link.directions.some(dir=>dir.translationIds?.includes(tr.id))))
+          throw Error('Перевод выбран для синонима. Сначала измените ограничение в разделе «Связи и использование».');
+        if(A.translationInTraining(state.training,tr.id))
+          throw Error('Перевод используется в заданиях. Сначала переназначьте связь.');
+        const remove=()=>change(()=>m.translations.splice(m.translations.indexOf(tr),1));
+        const ru=tr.ru.trim();
+        if(!ru)return remove();
+        const heading=title('Удалить перевод «'+ru+'»?');
+        heading.id='au-delete-translation-title';
+        const cancel=button('Отмена',()=>prompt.close());
+        cancel.autofocus=true;
+        const confirmDelete=button('Удалить',()=>{prompt.close();remove();},'au-delete');
+        const prompt=el('dialog','au-dialog au-delete-translation',heading,bar(cancel,confirmDelete));
+        prompt.setAttribute('aria-labelledby',heading.id);
+        prompt.onclose=()=>prompt.remove();
+        document.body.append(prompt);
+        prompt.showModal();
+      }
+      function translationAction(tr){
+        const links=A.translationLinks(state.training,tr.id);
+        if(!links.length)return tr.primary?null:button('Удалить',()=>deleteTranslation(tr));
+        const show=button('Где используется',()=>translationUsage(m,tr,links,change),'au-usage');
+        show.append(el('span','au-translation-count',String(links.length)));
+        return show;
+      }
+      function renderExample(node,x){
+        const line=x.source && lines.get(A.sourceId(x.source));
+        const hits=A.exampleHighlights(e,x,line);
+        const values={en:line?.en||x.en||'Новый пример',ru:line?.ru||x.ru||'Без перевода'};
+        const fragments=[];
+        let hovered,focused;
+        function highlight(){
+          const active=hovered??focused;
+          for(const {mark,pairs} of fragments)
+            mark.classList.toggle('au-pair-active',!!active && pairs.some(pair=>active.includes(pair)));
+        }
+        function fragment(value,lang,links){
+          const mark=el('mark','',value);
+          // Нажатие внутри подписи флажка не должно менять применимость перевода.
+          mark.onclick=event=>{
+            event.preventDefault();
+            if(mark.tabIndex===0)mark.focus({preventScroll:true});
+          };
+          const pairs=links.filter(h=>h.ru);
+          if(!pairs.length)return mark;
+          fragments.push({mark,pairs});
+          const other=lang==='en'?'ru':'en';
+          const translations=pairs.map(h=>values[other].slice(h[other].start,h[other].end));
+          mark.tabIndex=0;
+          mark.setAttribute('role','button');
+          mark.setAttribute('aria-label',value+' → '+translations.join(', '));
+          mark.onpointerenter=event=>{
+            if(event.pointerType!=='touch'){hovered=pairs;highlight();}
+          };
+          mark.onpointerleave=()=>{hovered=null;highlight();};
+          mark.onfocus=()=>{focused=pairs;hovered=null;highlight();};
+          mark.onblur=()=>{focused=null;highlight();};
+          mark.onkeydown=event=>{
+            if(event.key==='Escape'){
+              event.stopPropagation();hovered=null;mark.blur();
+            }else if(event.key==='Enter'||event.key===' '){
+              event.preventDefault();hovered=null;highlight();
+            }
+          };
+          return mark;
+        }
+        function marked(lang){
+          const value=values[lang];
+          const links=hits.filter(h=>h[lang]);
+          // При общем или пересекающемся переводе печатаем каждый участок текста один раз.
+          const bounds=[...new Set(links.flatMap(h=>[h[lang].start,h[lang].end]))].sort((a,b)=>a-b);
+          const parts=[];
+          let cursor=0;
+          for(const end of bounds){
+            const matches=links.filter(h=>h[lang].start<=cursor && h[lang].end>=end);
+            const text=value.slice(cursor,end);
+            if(text)parts.push(matches.length?fragment(text,lang,matches):text);
+            cursor=end;
+          }
+          return [...parts,value.slice(cursor)];
+        }
+        node.replaceChildren(el('span','',marked('en')),small(marked('ru')));
+        if(node.tagName==='SPAN')node.append(small(line?.title||'Учебный пример'));
+      }
+      function exampleText(x,tag='span'){
+        const node=el(tag,'au-example-text');
+        node.dataset.exampleText=x.id;
+        renderExample(node,x);
+        return node;
+      }
+      function refreshExample(x){
+        for(const node of panel.querySelectorAll('[data-example-text="'+CSS.escape(x.id)+'"]'))renderExample(node,x);
+      }
+      function editAnnotation(x,tr){
+        const line=x.source && lines.get(A.sourceId(x.source));
+        const key=tr?tr.id:'';
+        function save(update){
+          dialog.close();
+          change(update);
+          root.querySelector('[data-edit-example="'+CSS.escape(x.id)+'"][data-from-translation="'+CSS.escape(key)+'"]')?.focus({preventScroll:true});
+        }
+        if(!x.source)return practiceAnnotation(e,x,save);
+        if(!line)throw Error('Источник не найден');
+        const pick=fragmentPicker(line,x);
+        const form=select({'':'Без формы',...Object.fromEntries(g.forms.filter(f=>m.formIds.includes(f.id)).map(f=>[f.id,f.en]))},x.formId??'');
+        modal('Разметка сюжетного примера',small(line.title+' · '+line.id),...pick.texts,...pick.controls,
+          field('Форма',form),primary('Сохранить разметку',()=>{
+            const mark=pick.read();
+            A.checkSourceMark(d,line,x,mark);
+            save(()=>{
+              delete x.ru;delete x.ruOccurrence;delete x.formId;
+              Object.assign(x,mark);
+              if(form.value)x.formId=form.value;
+            });
+          }));
+      }
+      function annotationButton(x,tr){
+        const open=()=>editAnnotation(x,tr);
+        const b=tr?iconButton('✎','Изменить разметку · '+x.en+' · '+(x.occurrence??1),open):button('Разметить',open);
+        b.dataset.editExample=x.id;
+        b.dataset.fromTranslation=tr?.id??'';
+        return b;
+      }
+      function translationExamples(tr){
+        const selected=new Set(tr.exampleIds??ex.map(x=>x.id));
+        const count=ex.filter(x=>selected.has(x.id)).length;
+        const summary=!ex.length?'нет примеров':tr.exampleIds?count+' из '+ex.length:'все '+ex.length;
+        const list=details('Примеры · '+summary,false);
+        list.classList.add('au-translation-examples');
+        list.dataset.sectionKey='translation-examples:'+tr.id;
+        const rows=el('div','au-example-scroll');
+        rows.onscroll=schedulePlace;
+        list.append(rows);
+        function option(id,label,x){
+          const node=tick(label,selected.has(id),enabled=>{
+            change(()=>A.setTranslationExample(tr,ex,id,enabled));
+            const key=CSS.escape(list.dataset.sectionKey);
+            root.querySelector('[data-section-key="'+key+'"] [data-example="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});
+          });
+          node.firstChild.dataset.example=id;
+          rows.append(el('div','au-example-option',node,x?annotationButton(x,tr):null));
+        }
+        if(!ex.length)rows.append(small('Добавьте пример в разделе «Примеры» этой карточки.'));
+        for(const x of ex)option(x.id,exampleText(x),x);
+        for(const id of selected)if(!get(ex,id))option(id,el('span','au-error','Пример недоступен · '+id));
+        // Высоту задают первые пять строк с учётом переносов на текущей ширине.
+        if(rows.childElementCount>5)rows.append(el('div','au-example-rest',...[...rows.children].slice(5)));
+        return list;
+      }
+      const translations=translationView.rows.map(tr=>{
+        const status=tr.primary?el('span','au-primary-label','Основной'):button('Сделать основным',()=>{
+          change(()=>m.translations.forEach(v=>v.primary=v===tr));
+          if(!dialog.open)root.querySelector('.au-card .au-primary-label')?.focus({preventScroll:true});
+        },'au-make-primary');
+        if(tr.primary)status.tabIndex=-1;
+        const row=box(translationField(tr),bar(status,
+          tick('Показывать в словаре',tr.display,v=>change(()=>tr.display=v)),
+          tick('Использовать в упражнениях',tr.practice,v=>change(()=>tr.practice=v)),
+          translationAction(tr),optionalNote(tr)),translationExamples(tr));
+        row.classList.toggle('au-primary-translation',tr.primary);
+        row.setAttribute('role','group');
+        row.setAttribute('aria-label',tr.primary?'Основной перевод':'Дополнительный перевод');
+        return row;
+      });
+      updateTranslations();
+      const scope=(name,...fields)=>el('fieldset','au-scope',el('legend','',name),...fields);
+      const titleField=fieldEdit('Английский заголовок',e,'en');
+      titleField.oninput=()=>{
+        updateHeading(headline,e.en);showGrammar();
+        ex.filter(x=>!x.source && !x.formId).forEach(refreshExample);
+      };
+      const properties=details('Значения и переводы',true,
+        el('div','au-grid au-shared-fields',
+          scope('Вся запись',titleField),
+          scope('Грамматическая группа',field(e.kind==='word'?'Часть речи':'Грамматическая роль',
+            select(R.roles,g.role,v=>change(()=>g.role=v))))),
+        scope('Выбранное значение',
+          el('div','au-value-fields',levelPicker(m,change),optionalNote(m)),
+          grammar,...translations,addTranslation));
+      function voiceRow(v,i){
+        const sample=small('');
+        function spoken(){
+          const form=e.groups.flatMap(group=>group.forms).find(f=>f.voiceId===v.id);
+          return v.say?.trim() || (e.kind==='pattern'?ex.find(x=>x.en&&!/[{}]/.test(x.en))?.en:form?.en||e.en);
+        }
+        function describe(){
+          sample.textContent='№ '+(i+1)+' · '+(spoken()||'Нужен заполненный пример')+(v.ipa?.trim()?'':' · Нет транскрипции');
+        }
+        describe();
+        panel.addEventListener('input',describe);
+        return box(sample,el('div','au-grid',fieldEdit('Транскрипция',v,'ipa'),fieldEdit('Текст для синтеза',v,'say')),
+          button('▶ Прослушать',()=>speak(spoken())));
+      }
       const forms=details('Формы и произношение · en-US',e.kind==='word',
         small('Написание и голос формы общие для группы. Флажки относятся только к этому значению.'),
         bar(button('Из справочника',()=>confirmForms(e,m,g)),button('Вернуть автовыбор',()=>change(()=>{
-          m.formIds=R.autoForms({m,group:g,defaults:g.forms.map(f=>f.id),originalGrammar:m.grammar||[]});
+          m.formIds=g.forms.filter(f=>R.fitsGrammar(f,m.grammar)).map(f=>f.id);
         }))),e.voices.length?voicePick(m):null,
         ...g.forms.map(f=>box(tick(R.labels[f.features.join(' ')]??f.features.join(' '),m.formIds.includes(f.id),on=>change(()=>m.formIds=split(m.formIds,f.id,on))),
           el('div','au-grid',fieldEdit('Форма',f,'en'),voicePick(f)),fieldEdit('Варианты написания',f,'alternatives','csv'))),
@@ -639,16 +1601,71 @@ const AuthorStudio=(()=>{
           modal('Добавить форму',field('Грамматическая форма',type),primary('Добавить',()=>{
             dialog.close();change(()=>R.addForm({entry:e,group:g,m},type.value));
           }));
-        }),...e.voices.map(v=>box(el('div','au-grid',fieldEdit('Транскрипция',v,'ipa'),fieldEdit('Текст для синтеза',v,'say')),
-          button('▶ Прослушать',()=>speak(v.say||g.forms.find(f=>f.voiceId===v.id)?.en||e.en)))),
+        }),...e.voices.map(voiceRow),
         button('+ Произношение',()=>change(()=>e.voices.push({id:uid('voice')}))));
       const topicsBody=el('div','au-choices'),searchTopic=input('','Поиск темы');
-      searchTopic.oninput=()=>{for(const n of topicsBody.children)n.hidden=!D.norm(n.textContent).includes(D.norm(searchTopic.value));};
-      for(const t of d.topics)topicsBody.append(tick(t.name,m.topicIds.includes(t.id),v=>change(()=>m.topicIds=split(m.topicIds,t.id,v))));
+      const topicNames=Object.fromEntries(d.topics.map(t=>[t.id,[get(d.topics,t.parentId)?.name,t.name].filter(Boolean).join(' › ')]));
+      function filterTopics(){
+        for(const n of topicsBody.children)n.hidden=!D.norm(n.textContent).includes(D.norm(searchTopic.value));
+      }
+      searchTopic.oninput=filterTopics;
+      for(const t of d.topics){
+        const option=tick(topicNames[t.id],m.topicIds.includes(t.id),v=>{
+          const query=searchTopic.value;
+          change(()=>m.topicIds=split(m.topicIds,t.id,v));
+          const section=root.querySelector('[data-section="topics"]'),search=section?.querySelector('[aria-label="Поиск темы"]');
+          if(search){
+            search.value=query;search.oninput();
+            section.querySelector('[data-topic="'+CSS.escape(t.id)+'"]')?.focus({preventScroll:true});
+          }
+        });
+        option.firstChild.dataset.topic=t.id;
+        topicsBody.append(option);
+      }
+      function restriction(label,owner,key,choices){
+        const ids=owner[key]??[];
+        return button(label+' · '+(ids.length||'без ограничений'),()=>{
+          const selected=new Set(ids),search=input('','Поиск'),body=el('div','au-restrictions');
+          for(const id of new Set([...ids,...Object.keys(choices)])){
+            const option=tick(choices[id]||'Недоступно · '+id,selected.has(id),on=>on?selected.add(id):selected.delete(id));
+            if(!choices[id])option.classList.add('au-error');
+            body.append(option);
+          }
+          search.oninput=()=>{for(const n of body.children)n.hidden=!D.norm(n.textContent).includes(D.norm(search.value));};
+          modal(label,small('Без отметок ограничение не действует.'),search,body.childElementCount?body:small('Нет подходящих вариантов'),
+            primary('Применить',()=>{
+              dialog.close();
+              change(()=>{if(selected.size)owner[key]=[...selected];else delete owner[key];});
+            }));
+        });
+      }
+      function allowedFeatures(slot){
+        const sets=copy(slot.allowedFeatures??[]);
+        const features=new Set([...sets.flat(),...d.meanings.flatMap(x=>x.grammar??[]),
+          ...d.entries.flatMap(x=>x.groups.flatMap(group=>group.forms.flatMap(f=>f.features)))]);
+        const labels={...R.grammarLabels,...R.labels,present:'Настоящее время',third:'Третье лицо',first:'Первое лицо',
+          firstOrThird:'Первое или третье лицо',nonThirdExceptI:'Кроме третьего лица и I',pluralOrSecond:'Множественное число или второе лицо',
+          pronounObject:'С местоимением',mass:'Неисчисляемая форма'};
+        const body=el('div','au-restrictions');
+        function draw(){
+          body.replaceChildren(...sets.map((set,i)=>box(bar(small('Набор '+(i+1)),button('Убрать набор',()=>{
+            sets.splice(i,1);draw();
+          })),el('div','au-choices',...[...features].map(tag=>tick(labels[tag]??tag,set.includes(tag),v=>{
+            sets[i]=split(sets[i],tag,v);
+          }))))));
+        }
+        draw();
+        modal('Допустимые признаки · '+slot.label,small('Внутри набора нужны все отмеченные признаки. Достаточно одного подходящего набора. Без наборов подходят любые признаки.'),
+          body,bar(button('+ Набор',()=>{sets.push([]);draw();body.scrollTop=body.scrollHeight;}),
+            primary('Применить',()=>{
+              if(sets.some(set=>!set.length))throw Error('Выберите признаки или уберите пустой набор');
+              dialog.close();change(()=>{if(sets.length)slot.allowedFeatures=sets;else delete slot.allowedFeatures;});
+            })));
+      }
       const special=e.kind==='pattern'?details('Позиции конструкции',true,
         ...e.slots.map(slot=>box(small('{'+slot.id+'}'),fieldEdit('Название',slot,'label'),
-          fieldEdit('ID значений',slot,'meaningIds','csv'),fieldEdit('ID тем',slot,'topicIds','csv'),
-          button('Допустимые признаки',()=>jsonEdit('Наборы признаков',slot,'allowedFeatures',e.id)))),
+          restriction('Допустимые значения',slot,'meaningIds',meaningList()),restriction('Допустимые темы',slot,'topicIds',topicNames),
+          button('Допустимые признаки · '+(slot.allowedFeatures?.length||'без ограничений'),()=>allowedFeatures(slot)))),
         button('+ Позиция',()=>{
           const id=prompt('Код позиции, например product');if(!id)return;
           if(!/^[a-z][a-zA-Z0-9._-]*$/.test(id)||get(e.slots,id))throw Error('Проверьте код позиции');
@@ -658,23 +1675,51 @@ const AuthorStudio=(()=>{
           tick('Предлагать разметку',part.suggest,v=>change(()=>part.suggest=v)),
           button('Открыть',()=>choose(part.meaningId,true)),button('Убрать',()=>change(()=>m.parts.splice(m.parts.indexOf(part),1))))),
           button('+ Компонент',()=>change(()=>(m.parts??=[]).push({en:'',meaningId:d.meanings[0].id,suggest:true})))):null;
-      const examples=details('Примеры · '+ex.length,false,bar(button('+ Учебный пример',()=>change(()=>d.examples.push({id:uid('example'),meaningId:m.id,en:'',ru:''}))),
+      forms.addEventListener('input',event=>{
+        if(event.target.dataset.field==='en')ex.filter(x=>!x.source && x.formId).forEach(refreshExample);
+      });
+      const examples=details('Примеры · '+ex.length,false,bar(button('+ Учебный пример',()=>{
+        const x={id:uid('example'),meaningId:m.id,en:'',ru:''};
+        change(()=>d.examples.push(x));
+        const field=root.querySelector('[data-example-row="'+CSS.escape(x.id)+'"] [data-field="en"]');
+        field?.scrollIntoView({block:'center'});field?.focus({preventScroll:true});
+      }),
         button('+ Из реплики',()=>pickLine(m))),...ex.map(x=>{
           const l=x.source && lines.get(A.sourceId(x.source));
-          return box(l?bar(button(l.title+' · '+l.id,()=>goLine(x.source)),button('Разметить',()=>annotation(l,m.id))):small('Учебный пример'),
-            l?text(l.en+' / '+l.ru):null,fieldEdit('Английский фрагмент',x,'en'),fieldEdit('Русский фрагмент',x,'ru'),
+          const row=box(l?bar(button(l.title+' · '+l.id,()=>goLine(x.source)),annotationButton(x)):
+            x.source?small('Источник не найден'):bar(small('Учебный пример'),annotationButton(x)),
+            exampleText(x,'p'),fieldEdit(x.source?'Английский фрагмент':'Английский пример',x,'en'),
+            fieldEdit(x.source?'Русский фрагмент':'Русский перевод',x,'ru'),
             l?bar(fieldEdit('Вхождение EN',x,'occurrence','number'),fieldEdit('Вхождение RU',x,'ruOccurrence','number'),
               button('Без отдельного перевода',()=>change(()=>{delete x.ru;delete x.ruOccurrence;}))):null,
             e.kind==='pattern'?button('Подстановки',()=>bindings(e,m,x)):null,
             tick('В упражнениях',x.practice!==false,v=>change(()=>x.practice=v)),
-            button('Удалить привязку',()=>change(()=>d.examples.splice(d.examples.indexOf(x),1))));
+            button(x.source?'Удалить привязку':'Удалить пример',()=>removeExample(x)));
+          row.dataset.exampleRow=x.id;
+          row.oninput=()=>refreshExample(x);
+          return row;
         }));
-      const links=details('Связи и использование',false,fieldEdit('Другие написания',m,'spellings','csv'),
+      function contextName(x){
+        const line=x.source && lines.get(A.sourceId(x.source));
+        return (line?.en||x.en)+' · '+(line?.ru||x.ru||'Без перевода')+(line?' · '+line.id+' · '+x.en+' № '+(x.occurrence??1):'');
+      }
+      function direction(dir){
+        const from=get(d.meanings,dir.from);
+        if(!from)return small('Значение не найдено · '+dir.from);
+        const contexts=d.examples.filter(x=>x.source && x.meaningId===from.id);
+        return box(small('От '+meaningName(from)),tick('Показывать',dir.show,v=>change(()=>dir.show=v)),
+          tick('Принимать в № 8',dir.accept8,v=>change(()=>dir.accept8=v)),
+          restriction('Контексты',dir,'contextIds',Object.fromEntries(contexts.map(x=>[x.id,contextName(x)]))),
+          restriction('Переводы',dir,'translationIds',Object.fromEntries(from.translations.map(t=>[t.id,t.ru]))));
+      }
+      const links=details('Связи и использование',false,fieldEdit('Другие написания',m,'spellings','csv'),small('Синонимы'),
         ...d.synonyms.filter(x=>x.ends.includes(m.id)).map(x=>box(
-          button(meaningName(get(d.meanings,x.ends.find(k=>k!==m.id))),()=>choose(x.ends.find(k=>k!==m.id),true)),
-          ...x.directions.map(dir=>box(small('От '+dir.from),tick('Показывать',dir.show,v=>change(()=>dir.show=v)),tick('Принимать в № 8',dir.accept8,v=>change(()=>dir.accept8=v)),
-            fieldEdit('ID контекстов',dir,'contextIds','csv'),fieldEdit('ID переводов',dir,'translationIds','csv'))),
-          tick('Связь подтверждена',x.confirmed,v=>change(()=>x.confirmed=v)),button('Удалить связь',()=>change(()=>d.synonyms.splice(d.synonyms.indexOf(x),1))))),
+          get(d.meanings,x.ends.find(k=>k!==m.id))?
+            button(meaningName(get(d.meanings,x.ends.find(k=>k!==m.id))),()=>choose(x.ends.find(k=>k!==m.id),true)):small('Второе значение недоступно'),
+          ...x.directions.map(direction),
+          tick('Связь подтверждена',x.confirmed,v=>change(()=>x.confirmed=v)),button('Удалить связь',()=>{
+            if(confirm('Удалить связь синонимов в обоих направлениях?'))change(()=>d.synonyms.splice(d.synonyms.indexOf(x),1));
+          }))),
         button('+ Синоним',()=>{
           const names=meaningList();delete names[m.id];const sel=select(names,Object.keys(names)[0]);
           modal('Добавить синоним',sel,primary('Связать',()=>{
@@ -683,18 +1728,46 @@ const AuthorStudio=(()=>{
             dialog.close();change(()=>d.synonyms.push({id:uid('syn'),ends,confirmed:false,directions:ends.map(from=>({from,show:true,accept8:false}))}));
           }));
         }),
-        ...d.homophones.filter(x=>x.meaningId===m.id).map(x=>box(fieldEdit('Омофон',x,'answer'),tick('Подтверждён',x.confirmed,v=>change(()=>x.confirmed=v)))),
+        small('Омофоны'),
+        ...d.homophones.filter(x=>x.meaningId===m.id).map(x=>box(fieldEdit('Омофон',x,'answer'),
+          field('Форма',select({'':'Все формы',...Object.fromEntries(g.forms.filter(f=>m.formIds.includes(f.id)).map(f=>[f.id,f.en+' · '+(R.labels[f.features.join(' ')]||f.features.join(' '))]))},x.formId??'',id=>change(()=>{if(id)x.formId=id;else delete x.formId;}))),
+          field('Контекст',select({'':'Все примеры',...Object.fromEntries(ex.map(v=>[v.id,contextName(v)]))},x.exampleId??'',id=>change(()=>{if(id)x.exampleId=id;else delete x.exampleId;}))),
+          tick('Подтверждён',x.confirmed,v=>change(()=>x.confirmed=v)),button('Удалить омофон',()=>{
+            if(!x.answer||confirm('Удалить омофон «'+x.answer+'»?'))change(()=>d.homophones.splice(d.homophones.indexOf(x),1));
+          }))),
         button('+ Омофон',()=>change(()=>d.homophones.push({id:uid('sound'),meaningId:m.id,answer:'',confirmed:false}))),
+        small('Где используется'),
         ...d.meanings.filter(x=>x.parts?.some(part=>part.meaningId===m.id)).map(x=>button(meaningName(x),()=>choose(x.id,true))),
-        ...ex.filter(x=>x.source).map(x=>button(A.sourceId(x.source),()=>goLine(x.source))));
-      panel.append(head,meaningBar,properties);
-      if(special)panel.append(special);
-      panel.append(forms,details('Темы · '+m.topicIds.length,false,searchTopic,topicsBody),examples,links,training(m,change),
-        details('Сведения',false,small(e.id+' / '+m.id),button('Копировать ID',()=>navigator.clipboard.writeText(m.id)),
-          text('Источник · '+(state.edits[e.id]?.source||'Проект')),small(state.edits[e.id]?.at||'')));
+        ...[...new Map(ex.filter(x=>x.source).map(x=>[A.sourceId(x.source),x.source]))].map(([id,source])=>button((lines.get(id)?.title||'Источник')+' · '+id,()=>goLine(source))));
+      const cardSections={properties,special,forms,topics:details('Темы · '+m.topicIds.length,false,searchTopic,topicsBody),
+        examples,links,training:training(m,change),
+        info:details('Сведения',false,small(e.id+' / '+m.id),button('Копировать ID',()=>navigator.clipboard.writeText(m.id)),
+          text('Источник · '+(state.edits[e.id]?.source||'Проект')),small(state.edits[e.id]?.at||''))};
+      nav.insertBefore(cardContents(panel,m,cardSections),navigation);
+      panel.append(head,meaningBar);
+      for(const [key,section] of Object.entries(cardSections))if(section){
+        section.dataset.section=key;panel.append(section);
+      }
+      const saved=settings.sections;
+      if(saved?.meaning===m.id)for(const node of panel.querySelectorAll('details')){
+        const name=sectionName(node);
+        if(Object.hasOwn(saved.open,name))node.open=saved.open[name];
+      }
+      panel.addEventListener('toggle',schedulePlace,true);
       return panel;
     }
 
+    function removeExample(x,after){
+      const {dictionary:d,training:h}=state;
+      if(d.synonyms.some(link=>link.directions.some(dir=>dir.contextIds?.includes(x.id))) ||
+        d.homophones.some(link=>link.exampleId===x.id))
+        throw Error('Пример выбран для синонима или омофона. Сначала измените контекст в разделе «Связи и использование».');
+      if(h.materials?.some(r=>r.exampleId===x.id || r.exampleIds?.includes(x.id) || r.settings?.exampleIds?.includes(x.id)))
+        throw Error('Пример используется в материале упражнения. Сначала замените его в материале.');
+      if((x.source||x.en||x.ru) && !confirm(x.source?'Удалить привязку «'+x.en+'»? Сама реплика сохранится.':'Удалить учебный пример «'+(x.en||x.ru)+'»?'))return;
+      mutate(()=>A.removeExample(d,x),get(d.meanings,x.meaningId).entryId);
+      after?.();
+    }
     function bindings(entry,m,ex){
       const picks=[],tables=LearningCatalog.create(preview()).tables;
       for(const slot of entry.slots){
@@ -710,21 +1783,103 @@ const AuthorStudio=(()=>{
           en.value=tables.forms.get(b.formId)?.en||tables.entries.get(target.entryId).en;ru.value=R.primary(target).ru;};
         picks.push({sel,en,ru,slot});
       }
-      modal('Подстановки',...picks.map(p=>box(field(p.slot.label,p.sel),bar(p.en,p.ru))),
-        primary('Заполнить пример',()=>{
-          const values={};
-          for(const {sel,en,ru,slot} of picks){
-            if(!sel.value||!en.value||!ru.value)throw Error('Заполните все позиции');
-            values[slot.id]={...JSON.parse(sel.value),en:en.value,ru:ru.value};
-          }
-          const fill=(s,k)=>s.replace(/\{([^{}]+)\}/g,(_,id)=>values[id][k]);
-          const en=fill(entry.en,'en'),ru=fill(R.primary(m).ru,'ru');
-          if(confirm(en+'\n'+ru)){dialog.close();mutate(()=>Object.assign(ex,{bindings:values,en,ru}),entry.id);}
-        }));
+      const result=box(),fields=el('div','',...picks.map(p=>box(field(p.slot.label,p.sel),bar(p.en,p.ru))));
+      const fill=(s,k)=>s.replace(/\{([^{}]+)\}/g,(token,id)=>picks.find(p=>p.slot.id===id)?.[k].value.trim()||token);
+      const tr=m.translations.find(t=>t.ru.replace(/\{([^{}]+)\}/g,(_,id)=>ex.bindings?.[id]?.ru??'')===ex.ru)??R.primary(m);
+      const update=()=>result.replaceChildren(text(fill(entry.en,'en')),small(fill(tr.ru,'ru')));
+      fields.oninput=fields.onchange=update;update();
+      modal('Подстановки',fields,result,primary('Подтвердить пример',()=>{
+        const values={};
+        for(const {sel,en,ru,slot} of picks){
+          if(!sel.value||!en.value.trim()||!ru.value.trim())throw Error('Заполните все позиции');
+          values[slot.id]={...JSON.parse(sel.value),en:en.value.trim(),ru:ru.value.trim()};
+        }
+        const next={bindings:values,en:fill(entry.en,'en'),ru:fill(tr.ru,'ru')};
+        if(/[{}]/.test(next.en+next.ru))throw Error('Проверьте позиции в обоих шаблонах');
+        if(ex.source)A.checkSourceMark(state.dictionary,lines.get(A.sourceId(ex.source)),ex,{...ex,...next});
+        dialog.close();mutate(()=>Object.assign(ex,next),entry.id);
+      }));
+    }
+    function translationUsage(m,tr,links,change){
+      const h=state.training;
+      const exerciseName=id=>exercises[id]??'№ '+id;
+      function jump(id,selector){
+        dialog.close();
+        if(id!==current)choose(id,true);
+        const panel=root.querySelector('.au-card'),section=panel.querySelector('[data-section="training"]');
+        const target=section.querySelector(selector);
+        if(target)target.closest('details').open=true;
+        // У основного перевода флажок заблокирован, поэтому фокусируем его подпись.
+        if(target?.disabled){
+          const label=target.closest('label');
+          label.tabIndex=-1;
+          revealSection(panel,section,label);
+        }else revealSection(panel,section,target);
+      }
+      function replace(row,name){
+        const alternatives=m.translations.filter(t=>t.id!==tr.id && t.practice && t.ru.trim());
+        const target=select(Object.fromEntries(alternatives.map(t=>[t.id,t.ru])),alternatives[0]?.id);
+        modal(name,text('Текущий перевод — «'+tr.ru+'».'),
+          alternatives.length?field('Новый перевод',target):text('Разрешите для упражнений другой перевод этого значения.'),
+          bar(button('Назад',show),alternatives.length>0 && primary('Заменить перевод',()=>{
+            dialog.close();
+            change(()=>A.replaceTranslationLink(row,tr.id,target.value));
+          })));
+      }
+      function describe({kind,row}){
+        if(kind==='item' || kind==='pair'){
+          const pair=kind==='pair';
+          const ids=pair?['4a','4b']:[...(row.cards.length?['1']:[]),...Object.keys(row.choices??{})];
+          const boards=pair?h.boards.filter(b=>b.meaningIds.includes(row.meaningId)):[];
+          return box(el('strong','',pair?'Переводы для пар':'Переводы в заданиях'),
+            ...ids.map(id=>button(exerciseName(id),()=>jump(row.meaningId,'[data-exercise="'+CSS.escape(id)+'"]'),'au-link')),
+            button('Изменить переводы',()=>jump(row.meaningId,'[data-usage="'+kind+'"] [data-translation="'+CSS.escape(tr.id)+'"]')),
+            ...boards.map(board=>button('Поле пар · '+board.title,()=>boardForm(m,board,change),'au-link')));
+        }
+        const option=kind==='option',name=option?'Неверный вариант ответа':exerciseName(row.exerciseId);
+        const usages=[];
+        if(option)for(const item of h.items)for(const [id,choices] of Object.entries(item.choices??{})){
+          const slot=choices.indexOf(row.id);
+          if(slot<0)continue;
+          const target=get(state.dictionary.meanings,item.meaningId);
+          if(target)usages.push(button(exerciseName(id)+' · '+meaningName(target)+' · вариант '+(slot+1),
+            ()=>jump(target.id,'[data-choice="'+CSS.escape(id)+'-'+slot+'"]'),'au-link'));
+        }
+        return box(el('strong','',name),...usages,
+          option && small('Замена действует на все задания с этим вариантом ответа.'),
+          button('Изменить перевод',()=>replace(row,name)));
+      }
+      function show(){
+        modal('Где используется «'+tr.ru+'»',small('Связей с материалами — '+links.length+
+          '. Один список переводов может использоваться в нескольких упражнениях.'),...links.map(describe));
+      }
+      show();
     }
     function training(m,change){
-      const h=state.training,item=h.items.find(i=>i.meaningId===m.id);
+      const h=state.training,item=h.items.find(i=>i.meaningId===m.id),pair=h.pairs.find(p=>p.meaningId===m.id);
+      function translationList(row,kind){
+        const isPair=kind==='pair';
+        const list=details(isPair?'Переводы для пар':'Переводы в заданиях',false,...m.translations.map(t=>{
+          const checked=row.translationIds.includes(t.id);
+          const node=tick(t.ru,checked,v=>change(()=>row.translationIds=split(row.translationIds,t.id,v)));
+          node.firstChild.dataset.translation=t.id;
+          node.firstChild.disabled=checked ? (t.primary || (isPair && row.translationIds.length===1)) :
+            !t.practice || (isPair && !item?.translationIds.includes(t.id));
+          return node;
+        }));
+        list.dataset.usage=kind;
+        if(isPair)list.append(small('Выберите хотя бы один перевод из раздела «Переводы в заданиях». Изменения действуют на все поля пар с этим значением.'));
+        list.append(button('К переводам',()=>{
+          const panel=list.closest('.au-card');
+          revealSection(panel,panel.querySelector('[data-section="properties"]'));
+        },'au-link'));
+        return list;
+      }
       const reasons={unseen:'Нет встречи',noExample:'Нужен сюжетный пример',disabledByAuthor:'Запрещено автором',
+        noStoryExample:'Нет сюжетного примера',primaryNotForPractice:'Основной перевод исключён из упражнений',
+        contextDependent:'Ответ зависит от контекста',contraction:'Для сокращения доступны только карточки',
+        noForm:'Форма недоступна',wrongForm:'Форма не совпадает с заданием',ambiguousBoard:'Есть неоднозначные пары',
+        invalidBoard:'Проверьте состав пятёрки',
         noMaterial:'Нет материала',invalidChoices:'Нужны три разных ответа',incompleteBoard:'Не собрана пятёрка',
         noDirection:'Нет доступного направления',noTranslation:'Проверьте переводы'};
       const describe=v=>v?.ready?'Доступно':reasons[v?.reason]||'Проверьте материал';
@@ -734,16 +1889,22 @@ const AuthorStudio=(()=>{
           h.items.push({meaningId:m.id,translationIds:[R.primary(m).id],formId:m.formIds[0],exampleIds:[],cards:['en-ru','ru-en'],
             ...(get(state.dictionary.entries,m.entryId).kind==='pattern'?{useFilledExample:true}:{})});
         })),
-        item && details('Переводы в заданиях',false,...m.translations.map(t=>{
-          const node=tick(t.ru,item.translationIds.includes(t.id),v=>change(()=>item.translationIds=split(item.translationIds,t.id,v)));
-          node.firstChild.disabled=t.primary || !t.practice;return node;
-        })),
+        item && translationList(item,'item'),
+        pair && translationList(pair,'pair'),
         ...data.exercises.map(x=>{
           const enabled=!m.disabled?.includes(x.id);
-          const body=box(tick(exercises[x.id],enabled,v=>change(()=>m.disabled=split(m.disabled,x.id,!v))));
-          if(!x.enabled){body.append(small('Позже · '+x.mode));return body;}
+          const toggle=tick(exercises[x.id],enabled,v=>change(()=>m.disabled=split(m.disabled,x.id,!v)));
+          toggle.firstChild.dataset.exercise=x.id;
+          const body=box(toggle);
+          if(!x.enabled){body.append(small('Запланировано · в текущей версии игры недоступно'));return body;}
           const eligibility=full?.eligible(m.id,x.id);
           body.append(small('В игре · Материал — '+describe(eligibility)+' · Тест — '+describe(real?.eligible(m.id,x.id))));
+          const targetSection={noStoryExample:'examples',noExample:'examples',unseen:'examples',noForm:'forms',wrongForm:'forms',
+            primaryNotForPractice:'properties',noTranslation:'properties'}[eligibility?.reason];
+          if(targetSection)body.append(button({examples:'К примерам',forms:'К формам',properties:'К переводам'}[targetSection],()=>{
+            const panel=body.closest('.au-card');
+            revealSection(panel,panel.querySelector('[data-section="'+targetSection+'"]'));
+          },'au-link'));
           if(item && x.mode==='card'){
             body.append(...Object.entries({'en-ru':'Английский → русский','ru-en':'Русский → английский','audio-ru':'Аудио → перевод'}).map(
               ([key,label])=>tick(label,item.cards.includes(key),v=>change(()=>item.cards=split(item.cards,key,v)))));
@@ -753,11 +1914,15 @@ const AuthorStudio=(()=>{
             const optionNames={'':'Выберите вариант'};
             for(const o of h.options){
               const other=get(state.dictionary.meanings,o.meaningId);
-              optionNames[o.id]=other?meaningName(other):o.en+' · '+o.ru;
+              optionNames[o.id]=other?get(state.dictionary.entries,other.entryId).en+' · '+(get(other.translations,o.translationId)?.ru||'без перевода'):o.en+' · '+o.ru;
             }
-            for(let n=0;n<3;n++)body.append(field('Неверный вариант '+(n+1),select(optionNames,wrong[n],v=>change(()=>{
-              item.choices??={};const ids=[...wrong];ids[n]=v;item.choices[x.id]=ids.filter(Boolean);
-            }))));
+            for(let n=0;n<3;n++){
+              const control=select(optionNames,wrong[n],v=>change(()=>{
+                item.choices??={};const ids=[...wrong];ids[n]=v;item.choices[x.id]=ids.filter(Boolean);
+              }));
+              control.dataset.choice=x.id+'-'+n;
+              body.append(field('Неверный вариант '+(n+1),control));
+            }
             body.append(button('+ Свой вариант',()=>{
               const en=input('','Английский'),ru=input('','Перевод'),slot=select({0:'Первый',1:'Второй',2:'Третий'},Math.min(wrong.length,2));
               modal('Неверный вариант № '+x.id,en,ru,field('Место',slot),primary('Сохранить вариант',()=>{
@@ -841,46 +2006,147 @@ const AuthorStudio=(()=>{
         .slice(0,40).map(l=>button(l.id+' · '+l.en,()=>annotation(l,m.id))));}
       q.oninput=draw;draw();modal('Выберите источник',q,body);
     }
+    function fragmentPicker(line,initial={},onEnglish=()=>{},onChange=()=>{}){
+      function picker(lang,value,fragment,number,changed){
+        const area=el('textarea',''),match=input(fragment,'Фрагмент '+lang),ordinal=input(number??1,'Вхождение '+lang),count=small('');
+        area.value=value??'';area.readOnly=true;
+        ordinal.type='number';ordinal.min=1;
+        function update(){
+          const total=match.value?area.value.split(match.value).length-1:0;
+          count.textContent=match.value?ordinal.value+' из '+total:'';
+          changed?.(match.value);
+          onChange();
+        }
+        function set(text,start){
+          match.value=text;
+          ordinal.value=text?area.value.slice(0,start).split(text).length:1;
+          update();
+        }
+        area.onselect=()=>{
+          const {selectionStart:start,selectionEnd:end}=area;
+          if(end>start)set(area.value.slice(start,end),start);
+        };
+        match.oninput=ordinal.oninput=update;
+        update();
+        return {area,match,ordinal,set,controls:bar(match,ordinal,count)};
+      }
+      const en=picker('EN',line.en,initial.en,initial.occurrence,onEnglish);
+      const ru=picker('RU',line.ru,initial.ru,initial.ruOccurrence);
+      ru.controls.append(button('Без отдельного перевода',()=>ru.set('',0)));
+      function value(){
+        const mark={en:en.match.value,occurrence:Number(en.ordinal.value)};
+        if(ru.match.value){mark.ru=ru.match.value;mark.ruOccurrence=Number(ru.ordinal.value);}
+        return mark;
+      }
+      function read(){
+        const mark=value();
+        if(!mark.en.trim() || (mark.ru && !mark.ru.trim()) || !D.highlights(line,mark))
+          throw Error('Проверьте точный фрагмент и вхождение');
+        return mark;
+      }
+      return {texts:[field('Выделите английский фрагмент',en.area),field('Русский перевод',ru.area)],
+        controls:[en.controls,ru.controls],value,read,set:en.set,match:en.match};
+    }
+    function practiceAnnotation(entry,x,commit){
+      if(!x.en?.trim() || !x.ru?.trim())throw Error('Сначала заполните пример и перевод');
+      const tabs=bar(),body=el('div',''),picks=[];
+      tabs.classList.add('au-occurrences');
+      function add(initial={}){
+        const tab=button('',()=>show(item));
+        const item={tab};
+        function label(){
+          if(!item.pick)return;
+          dialog.querySelector('.au-feedback')?.remove();
+          const mark=item.pick.value();
+          tab.textContent=mark.en?mark.en+' · '+mark.occurrence+(mark.ru?' → '+mark.ru+' · '+mark.ruOccurrence:''):'Новое вхождение';
+        }
+        item.pick=fragmentPicker(x,initial,undefined,label);
+        label();
+        picks.push(item);
+        return item;
+      }
+      function show(item){
+        dialog.querySelector('.au-feedback')?.remove();
+        const {pick}=item;
+        for(const row of picks){
+          row.tab.classList.toggle('au-active',row===item);
+          row.tab.setAttribute('aria-pressed',String(row===item));
+        }
+        tabs.replaceChildren(...picks.map(row=>row.tab));
+        body.replaceChildren(...pick.texts,...pick.controls);
+        if(picks.length>1)body.append(button('Удалить вхождение',()=>{
+          const index=picks.indexOf(item);
+          picks.splice(index,1);
+          show(picks[index]??picks.at(-1));
+        }));
+      }
+      function collect(){
+        const marks=[];
+        for(const item of picks){
+          let mark;
+          try{mark=item.pick.read();}
+          catch(error){show(item);throw error;}
+          if(marks.some(m=>m.en===mark.en && m.occurrence===mark.occurrence)){
+            show(item);
+            throw Error('Это английское вхождение уже выбрано');
+          }
+          marks.push(mark);
+        }
+        return marks;
+      }
+      if(Array.isArray(x.markup))x.markup.forEach(mark=>add(mark??{}));
+      else if(x.markup)add(x.markup);
+      if(!picks.length){
+        const {pick}=add();
+        const hit=A.exampleHighlights(entry,x)[0]?.en;
+        if(hit)pick.set(x.en.slice(hit.start,hit.end),hit.start);
+      }
+      show(picks[0]);
+      function save(mark){
+        commit(()=>{if(mark)x.markup=mark;else delete x.markup;});
+      }
+      modal('Разметка учебного примера',tabs,body,
+        bar(button('+ Вхождение',()=>{collect();show(add());}),
+          primary('Сохранить разметку',()=>{
+            const marks=collect();
+            save(marks.length===1?marks[0]:marks);
+          }),
+          x.markup?button('Убрать разметку',()=>save()):null));
+    }
     function annotation(line,preferred,selection){
       const d=state.dictionary;
-      const english=el('textarea',''),ru=el('textarea','');english.value=line.en;ru.value=line.ru;english.readOnly=ru.readOnly=true;
-      const match=input('','Фрагмент EN'),ordinal=input(1,'Вхождение EN'),translation=input('','Фрагмент RU'),rusNumber=input(1,'Вхождение RU');
-      ordinal.type=rusNumber.type='number';ordinal.min=rusNumber.min=1;
-      const meanings=select(meaningList(),preferred||current||d.meanings[0].id),forms=el('div',''),count=small('');
+      const meanings=select(meaningList(),preferred||current||d.meanings[0].id),forms=el('div','');
       let form;
-      function formList(){
+      function formList(fragment){
         const m=get(d.meanings,meanings.value),g=get(get(d.entries,m.entryId).groups,m.groupId);
         const fs=g.forms.filter(f=>m.formIds.includes(f.id));
-        form=select({'':'Без формы',...Object.fromEntries(fs.map(f=>[f.id,f.en]))},fs.find(f=>D.norm(f.en)===D.norm(match.value))?.id);
-        forms.replaceChildren(field('Форма',form));count.textContent=ordinal.value+' из '+(match.value?line.en.split(match.value).length-1:0);
+        form=select({'':'Без формы',...Object.fromEntries(fs.map(f=>[f.id,f.en]))},fs.find(f=>D.norm(f.en)===D.norm(fragment))?.id);
+        forms.replaceChildren(field('Форма',form));
       }
+      const pick=fragmentPicker(line,{},formList);
+      meanings.onchange=()=>formList(pick.match.value);
       function set(en,start,id){
-        match.value=en;ordinal.value=line.en.slice(0,start).split(en).length;
-        if(id)meanings.value=id;formList();
+        if(id)meanings.value=id;
+        pick.set(en,start);
       }
-      english.onselect=()=>{if(english.selectionEnd>english.selectionStart)set(line.en.slice(english.selectionStart,english.selectionEnd),english.selectionStart);};
-      ru.onselect=()=>{const t=line.ru.slice(ru.selectionStart,ru.selectionEnd);translation.value=t;if(t)rusNumber.value=line.ru.slice(0,ru.selectionStart).split(t).length;};
-      match.oninput=ordinal.oninput=meanings.onchange=formList;formList();
       if(selection?.text)set(selection.text,selection.start);
       const catalog=R.catalog({...d,projectIds:d.meanings.map(x=>x.id)},R.empty());
       const proposals=catalog.recognize(line.en),existing=d.examples.filter(e=>e.source && A.sourceId(e.source)===line.id);
       const suggestions=bar(...proposals.map(({row,en,start})=>button(en+' · '+R.primary(row.m).ru,()=>set(en,start,row.m.id),'au-chip')));
       const more=ref.recognize(line.en).filter(x=>!get(d.meanings,x.row.m.id));
-      modal('Разметка словаря',small(line.title+' · '+line.id),field('Выделите английский фрагмент',english),field('Русский перевод',ru),
+      modal('Разметка словаря',small(line.title+' · '+line.id),...pick.texts,
         details('Привязки · '+existing.length,true,...existing.map(e=>bar(button(e.en+' · '+(e.occurrence||1)+' · '+meaningName(get(d.meanings,e.meaningId)),()=>{
           dialog.close();switchTo('dictionary');choose(e.meaningId);
-        }),button('Убрать разметку',()=>{mutate(()=>d.examples.splice(d.examples.indexOf(e),1),get(d.meanings,e.meaningId).entryId);annotation(line);})))) ,
+        }),button('Убрать разметку',()=>removeExample(e,()=>annotation(line)))))) ,
         details('Из проекта',true,suggestions),details('Справочник en-US',false,...more.map(({row})=>button(meaningNameFromRef(row),()=>createEntry(row.entry.en)))),
-        bar(match,ordinal,count),bar(translation,rusNumber,button('Без отдельного перевода',()=>translation.value='')),
+        ...pick.controls,
         field('Значение',meanings),forms,bar(primary('Подтвердить привязку',()=>{
-          const e={id:uid('example'),source:copy(line.source),meaningId:meanings.value,en:match.value,occurrence:Number(ordinal.value)};
+          const e={id:uid('example'),source:copy(line.source),meaningId:meanings.value,...pick.read()};
           if(form.value)e.formId=form.value;
-          if(translation.value){e.ru=translation.value;e.ruOccurrence=Number(rusNumber.value);}
-          if(!D.highlights(line,e))throw Error('Проверьте точный фрагмент и вхождение');
-          if(existing.some(x=>x.meaningId===e.meaningId && x.en===e.en && (x.occurrence||1)===e.occurrence))throw Error('Эта привязка уже существует');
+          A.checkSourceMark(d,line,e,e);
           mutate(()=>d.examples.push(e),get(d.meanings,e.meaningId).entryId);annotation(line,e.meaningId);
         }),button('Открыть карточку',()=>{dialog.close();switchTo('dictionary');choose(meanings.value);}),
-        button('Создать запись',()=>createEntry(match.value)),button('Вернуться к реплике',()=>goLine(line.source))));
+        button('Создать запись',()=>createEntry(pick.match.value)),button('Вернуться к реплике',()=>goLine(line.source))));
       function meaningNameFromRef(row){return row.entry.en+' · '+R.primary(row.m).ru;}
     }
     function markup(source,english){
@@ -955,19 +2221,31 @@ const AuthorStudio=(()=>{
       return bar(button(folder?'Выбрать папку':'Открыть JSON или ZIP',()=>i.click(),folder?'':'primary'),i);
     }
     function approve(){
-      const {next,report,accepted}=A.apply(state,pack,choices);
+      const {next,report,accepted}=A.prepareImport(state,pack,choices);
+      reviewDuplicates(next,(resolved,decisions)=>confirmImport(resolved,report,accepted,decisions));
+    }
+    function confirmImport(next,report,accepted,decisions){
       const issuesNext=A.inspect(next);
       const before=new Set(issues.map(x=>x.id));
       const newIssues=issuesNext.filter(x=>!before.has(x.id));
       const problems=newIssues.map(i=>text(levels[i.level]+' · '+i.message));
       modal('Подтверждение импорта',text('Принять в рабочую редакцию · '+accepted+' из '+report.length),
+        ...decisions.map(x=>text((x.decision==='merge'?'Объединение':'Исключение')+' · '+x.label)),
         ...report.map(x=>small(labels[x.decision]+' · '+A.target(x.c))),...problems,
         primary(newIssues.some(i=>i.level==='critical')?'Принять в черновик':'Подтвердить импорт',()=>{
           const p=pack.p;
-        const history={id:p.id,title:p.title,author:p.author,at:when(),manifest:copy(p),changes:report.map(({c,status,current,decision})=>({
-            type:c.type,key:c.key,field:c.field,status,decision,entryId:A.owner(next,c),current,proposed:c.value})),issues:copy(issuesNext)};
+        const history={id:p.id,title:p.title,author:p.author,at:when(),manifest:copy(p),duplicates:decisions,changes:report.map(({c,status,current,decision})=>({
+            type:c.type,key:c.key,field:c.field,status,decision,entryId:A.owner(next,c.type==='meaning'?{...c,key:resolvedId(next.dictionary,c.key)}:c),current,proposed:c.value})),issues:copy(issuesNext)};
           next.history.unshift(history);
-          snapshot();applyState(next);touch();
+          snapshot();current=resolvedId(next.dictionary,current);
+          // В профиль переносим только прежние ID. Предложенные пакетом ID остаются в отчёте.
+          if(next.dictionary.mergedMeanings)next.dictionary.mergedMeanings=next.dictionary.mergedMeanings.filter(
+            x=>get(state.dictionary.meanings,x.from)||state.dictionary.mergedMeanings?.some(a=>a.from===x.from));
+          applyState(next);touch();
+          for(const x of decisions){
+            const m=get(state.dictionary.meanings,x.keep);
+            if(m)state.edits[m.entryId]={source:p.id,at:history.at};
+          }
           for(const row of history.changes)if(row.entryId && ['accept','replace'].includes(row.decision))
             state.edits[row.entryId]={source:p.id,at:history.at};
           checked.clear();dialog.close();reports=true;pack=null;choices.clear();render();notice('Принято · '+accepted+'. Сохраните рабочую редакцию.');
@@ -992,6 +2270,7 @@ const AuthorStudio=(()=>{
           const rows=h.changes.map(x=>details(statuses[x.status]+' · '+A.target(x)+' · '+labels[x.decision],false,
             compareBox(x.current,x.proposed),x.entryId?button('Открыть запись',()=>openEntry(x.entryId)):null));
           panel.append(details(h.title+' · '+new Date(h.at).toLocaleString('ru'),!i,small(h.id+' · '+h.author),
+            ...(h.duplicates??[]).map(x=>text((x.decision==='merge'?'Объединение':'Исключение')+' · '+x.label)),
             ...rows,details('Проблемы на момент проверки · '+h.issues.length,false,...h.issues.map(x=>text(x.message))),
             h.manifest && !h.manifest.files.length && button('Сравнить снова',()=>showPack({p:copy(h.manifest),assets:new Map()})),
             button('Скачать отчёт',()=>download('report.json',h))));
@@ -1042,9 +2321,9 @@ const AuthorStudio=(()=>{
       }
       draw();
     }
-    function openEntry(id,meaningId){
-      const m=get(state.dictionary.meanings,meaningId)??state.dictionary.meanings.find(m=>m.entryId===id);
-      if(m){switchTo('dictionary');choose(m.id,true);}
+    function openEntry(id,issue){
+      const m=A.entryMeaning(state.dictionary,id,lastMeaning[id],issue);
+      if(m)choose(m.id,true);
     }
     async function exportIssues(list){
       const result=[];
@@ -1075,6 +2354,8 @@ const AuthorStudio=(()=>{
     function issuePanel(){
       const status=issueFilter.state??'active';
       const visible=issues.filter(i=>(!issueFilter.entryId || i.entryId===issueFilter.entryId) &&
+        (issueFilter.meaningId===undefined || (i.meaningId??null)===issueFilter.meaningId) &&
+        (!issueFilter.meaningIds || !i.meaningId || issueFilter.meaningIds.includes(i.meaningId)) &&
         (!issueFilter.type || i.type===issueFilter.type) &&
         (!issueFilter.pack || state.edits[i.entryId]?.source===issueFilter.pack ||
           state.history.some(h=>h.id===issueFilter.pack && h.issues.some(x=>x.id===i.id) &&
@@ -1083,7 +2364,14 @@ const AuthorStudio=(()=>{
           state.dictionary.examples.some(e=>e.source && String(lines.get(A.sourceId(e.source))?.group)===issueFilter.story &&
           get(state.dictionary.meanings,e.meaningId)?.entryId===i.entryId)) &&
         (!issueFilter.level || issueFilter.level===i.level) && (!status || A.issueState(state,i)===status));
+      const selectedMeaning=get(state.dictionary.meanings,issueFilter.meaningId);
+      const scopeLabel=selectedMeaning?' · '+(R.primary(selectedMeaning)?.ru||'без перевода'):
+        issueFilter.meaningId===null?' · общие замечания':issueFilter.meaningIds?' · выбранные значения':'';
       const body=el('div','au-page'),side=el('div','au-side',title('Проблемы'),
+        issueFilter.entryId && button((get(state.dictionary.entries,issueFilter.entryId)?.en||'Запись')+
+          scopeLabel+' ×',()=>{
+            delete issueFilter.entryId;delete issueFilter.meaningIds;delete issueFilter.meaningId;render();
+          },'au-chip'),
         field('Уровень',select({'':'Все уровни',...levels},issueFilter.level,v=>{issueFilter.level=v;render();})),
         field('Состояние',select({'':'Все состояния',...flags},status,v=>{issueFilter.state=v;render();})),
         field('Материал',select({'':'Все типы',...A.names,project:'Проект'},issueFilter.type,v=>{issueFilter.type=v;render();})),
@@ -1110,10 +2398,21 @@ const AuthorStudio=(()=>{
           bar(button('Исправить',()=>{
             if(i.source)return goLine(i.source);
             if(!i.entryId)return switchTo(['photo','background'].includes(i.type)?'import':'project');
-            openEntry(i.entryId,i.meaningId);
-            const field=root.querySelector('.au-card [data-field="'+CSS.escape(i.field)+'"]');
-            const section=field?.closest('details') || [...root.querySelectorAll('.au-card details')].find(x=>x.firstChild.textContent.startsWith(i.type==='training'?'Упражнения':'Примеры'));
-            if(section){section.open=true;section.scrollIntoView();field?.focus();}
+            if(i.field==='duplicate')return resolveEdits();
+            openEntry(i.entryId,i);
+            const panel=root.querySelector('.au-card');
+            const section=panel.querySelector('[data-section="'+A.cardSection(i)+'"]')??panel.querySelector('[data-section="properties"]');
+            if(section){
+              if(i.type==='example'){
+                const row=section.querySelector('[data-example-row="'+CSS.escape(i.key)+'"]');
+                if(row)return revealSection(panel,section,row.querySelector('[data-field="'+CSS.escape(i.field)+'"]')??row.querySelector('input'));
+              }
+              if(i.field==='duplicateTranslations')
+                return revealSection(panel,section,section.querySelector('[data-field="ru"][aria-invalid="true"]'));
+              const key=i.field==='translations'?'ru':i.field;
+              const fields=[...section.querySelectorAll('[data-field="'+CSS.escape(key)+'"]')];
+              revealSection(panel,section,fields.find(f=>!f.value.trim())??fields[0]);
+            }
           }),button('Решение',()=>decision([i])),small(state.decisions[i.id]?.comment||''))));
       }
     }
@@ -1121,16 +2420,74 @@ const AuthorStudio=(()=>{
     function preview(){return A.learning(state,data.exercises,'draft-'+bridge.token+'-'+serial);}
     function test(){dialog.close();switchTo('project');bridge.test();}
     function updateIndex(){
-      issues=A.inspect(state);prepareViews();redraw?.();status();
+      issues=A.inspect(state);prepareViews();status();redraw?.();
+      const meaning=get(state.dictionary.meanings,current);
+      if(meaning){
+        const entry=get(state.dictionary.entries,meaning.entryId);
+        root.querySelector('.au-card-head .au-badges')?.replaceWith(cardBadges(entry));
+        for(const row of root.querySelectorAll('.au-meaning-choice'))
+          row.querySelector('.au-badges').replaceWith(cardBadges(entry,row.dataset.meaningId));
+      }
+      const lists=quickLists();
+      for(const count of root.querySelectorAll('[data-quick]'))count.textContent=lists[count.dataset.quick].length;
+    }
+    const panels={
+      left:{label:'Ширина разделов',min:160,max:320,width:210},
+      middle:{label:'Ширина списка',min:320,max:680,width:395}
+    };
+    function divider(key,panel){
+      const {label,min,max,width}=panels[key],handle=el('div','au-divider');
+      handle.tabIndex=0;
+      handle.title=label+' · потяните границу или используйте стрелки ← →';
+      handle.setAttribute('role','separator');
+      handle.setAttribute('aria-orientation','vertical');
+      handle.setAttribute('aria-label',label);
+      handle.setAttribute('aria-valuemin',min);
+      handle.setAttribute('aria-valuemax',max);
+      handle.setAttribute('aria-valuenow',Math.max(min,settings[key]||width));
+      let drag;
+      function resize(value){
+        const layout=handle.parentElement;
+        const limit=key==='middle'?Math.min(max,panel.offsetWidth+layout.querySelector('.au-card').offsetWidth-340):max;
+        const size=Math.max(min,Math.min(limit,Math.round(value)));
+        layout.style.setProperty('--'+key,size+'px');
+        handle.setAttribute('aria-valuenow',size);
+        return size;
+      }
+      handle.onpointerdown=e=>{
+        if(e.button!==0 || drag)return;
+        handle.setPointerCapture(e.pointerId);
+        drag={id:e.pointerId,x:e.clientX,width:panel.offsetWidth};
+        handle.classList.add('dragging');
+      };
+      handle.onpointermove=e=>{
+        if(drag?.id===e.pointerId)drag.size=resize(drag.width+e.clientX-drag.x);
+      };
+      handle.onlostpointercapture=e=>{
+        if(drag?.id!==e.pointerId)return;
+        if(drag.size!==undefined){settings[key]=drag.size;options();}
+        handle.classList.remove('dragging');drag=null;
+      };
+      handle.onkeydown=e=>{
+        if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+        e.preventDefault();
+        settings[key]=resize(panel.offsetWidth+(e.key==='ArrowRight'?10:-10));options();
+      };
+      return handle;
     }
     function layoutChoices(){
-      const left=input(settings.left||210,'Разделы'),middle=input(settings.middle||395,'Список');
-      left.type=middle.type='range';left.min=160;left.max=320;middle.min=300;middle.max=680;
+      function slider(key){
+        const {label,min,max,width}=panels[key],control=input('',label);
+        control.type='range';control.min=min;control.max=max;control.value=settings[key]||width;
+        return control;
+      }
+      const left=slider('left'),middle=slider('middle');
       modal('Рабочее пространство',field('Ширина разделов',left),field('Ширина списка',middle),
         bar(primary('Применить',()=>{settings.left=+left.value;settings.middle=+middle.value;options();dialog.close();render();}),
           button('Вернуть расположение',()=>{Object.assign(settings,{left:210,middle:395,wide:'',fold:false});options();dialog.close();render();})));
     }
     function switchTo(dest){
+      if(mode==='dictionary' && dest!==mode){rememberPlace();translationView=null;}
       if(mode==='project')previousScroll=window.scrollY;
       if(dest==='import' && !townStandalone && mode!=='import' && !pack)discover().catch(e=>notice(e.message,true));
       const hash=dest==='project'?'':'#'+dest;
@@ -1139,7 +2496,8 @@ const AuthorStudio=(()=>{
       render();
     }
     function render(){
-      const opened=new Map((root.dataset.current===current?[...root.querySelectorAll('.au-card details')]:[]).map(n=>[n.firstChild.textContent.split(' · ')[0],n.open]));
+      hideTip();
+      rememberSections();
       state.town=bridge.project();
       issues=A.inspect(state);lines=new Map(A.sources(state.town).map(l=>[l.id,l]));
       const project=mode==='project';
@@ -1147,9 +2505,9 @@ const AuthorStudio=(()=>{
       nav.replaceChildren(...Object.entries({project:'Проект',dictionary:'Словарь',import:'Импорт',issues:'Проблемы'}).map(([k,v])=>{
         const node=button(v,()=>switchTo(k),mode===k?'au-on':'');
         node.setAttribute('aria-pressed',mode===k);return node;
-      }),message);
+      }),summary);
       root.replaceChildren();redraw=null;
-      if(project){if(managed)status();else message.textContent='';return;}
+      if(project){if(managed)status();else{updateChanges();message.textContent='';}return;}
       status();
       const layout=mode==='dictionary';
       const toggleWide=key=>{settings.wide=settings.wide===key?'':key;settings.focus=key;options();render();};
@@ -1158,18 +2516,13 @@ const AuthorStudio=(()=>{
         layout && button('Вид панелей',layoutChoices),button('Отменить правку',revert),button('Повторить правку',repeat),
         pendingSource && button('К реплике',()=>goLine(pendingSource))),
         bar(button('Копии',copies),button('Проверить редакцию',publication,'primary'))));
-      if(layout){
-        prepareViews();library();root.dataset.current=current;
-        for(const node of root.querySelectorAll('.au-card details')){
-          const label=node.firstChild.textContent.split(' · ')[0];if(opened.has(label))node.open=opened.get(label);
-        }
-      }
+      if(layout){prepareViews();library();}
       if(mode==='import')importPanel();
       if(mode==='issues')issuePanel();
     }
     let redraw;
     try{storage=await cache();}catch{notice('Локальные копии недоступны',true);}
-    await refresh();current=settings.current??'ground-cinnamon.sense';
+    await refresh();current=get(state.dictionary.meanings,settings.current)?.id;
     render();
     function followLink(){
       const dest=location.hash.slice(1)||'project';
@@ -1177,13 +2530,15 @@ const AuthorStudio=(()=>{
     }
     window.addEventListener('hashchange',followLink);followLink();
     document.addEventListener('keydown',event=>{
-      if(mode==='project'||dialog.open)return;
+      if(mode==='project'||document.querySelector('.au-dialog[open],.au-toc-trigger[aria-expanded="true"]'))return;
       if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();save();}
       if(event.key==='/' && !/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)){event.preventDefault();$('dictionary-search')?.focus();}
       if(event.key==='Escape' && mode==='dictionary'){settings.wide='';settings.focus='list';render();$('dictionary-search')?.focus();}
     });
     window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
     window.addEventListener('pagehide',backup);
+    window.addEventListener('pagehide',rememberPlace);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberPlace();});
     if(await storage?.(recovery))notice('Есть локальные изменения. Сравните их в разделе «Копии».');
     return {markup,save,refresh,preview,manages:()=>managed || mode!=='project',
       projectChanged(){state.town=bridge.project();if(managed)touch();}};

@@ -51,6 +51,23 @@ const TownDictionary = (() => {
     const ru=e.ru ? span(line.ru,e.ru,e.ruOccurrence) : null;
     return en && (!e.ru || ru) ? {id:e.id,formId:e.formId,en,ru} : null;
   }
+  function practiceHighlights(e) {
+    const marks=Array.isArray(e.markup)?e.markup:[e.markup];
+    if(!marks.length)return null;
+    const hits=[],seen=new Set();
+    for(const mark of marks){
+      if(typeof mark?.en!=='string' || !mark.en.trim() ||
+        (mark.ruOccurrence!==undefined && mark.ru===undefined) ||
+        (mark.ru!==undefined && (typeof mark.ru!=='string' || !mark.ru.trim())))return null;
+      const hit=highlights(e,{...mark,id:e.id,formId:e.formId});
+      if(!hit)return null;
+      const key=hit.en.start+':'+hit.en.end;
+      if(seen.has(key))return null;
+      seen.add(key);
+      hits.push(hit);
+    }
+    return hits;
+  }
   function voice(row,formId,example) {
     const form=formId && row.forms.find(f=>f.id===formId);
     if (formId && !form) return null;
@@ -138,6 +155,7 @@ const TownDictionary = (() => {
       const translations=(material.translationIds ?? item?.translationIds ?? []).filter(id=>{
         const tr=t.translations.get(id);
         return tr?.meaningId===meaningId && tr.practice && (p.additional || tr.primary) &&
+          (!tr.exampleIds || tr.exampleIds.includes(example.id)) &&
           (!pairs || material.settings.translationIds.includes(id));
       });
       const translationId=request.translationId ?? translations[0];
@@ -268,7 +286,8 @@ const TownDictionary = (() => {
         const id=e.sourceId || e.id, line=t.lines.get(id);
         const group=groups.get(id) ?? {id,source:e.source,en:line?.en??e.en,ru:line?.ru??e.ru,
           speaker:line?.speaker,say:line?.say || line?.en || e.en,highlights:[]};
-        group.highlights.push(line?highlights(line,e):{id:e.id,formId:e.formId,en:null,ru:null});
+        if(line)group.highlights.push(highlights(line,e));
+        else group.highlights.push(...(practiceHighlights(e)??[{id:e.id,formId:e.formId,en:null,ru:null}]));
         groups.set(id,group);
       }
       for (const g of groups.values()) g.highlights.sort((a,b)=>a.en?.start-b.en?.start);
@@ -321,6 +340,6 @@ const TownDictionary = (() => {
     }
     return {search,sections,card,forSource,...practice(t,rows,seen,audio)};
   }
-  return {norm,primary,americanVoice,lexeme,score,highlights,voice,fitsSlot,filled,view};
+  return {norm,primary,americanVoice,lexeme,score,highlights,practiceHighlights,voice,fitsSlot,filled,view};
 })();
 if (typeof module!=='undefined') module.exports=TownDictionary;

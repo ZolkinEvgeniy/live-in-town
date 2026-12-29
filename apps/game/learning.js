@@ -28,6 +28,64 @@ const TownLearning = ((Catalog,Store,Dictionary) => {
         return action(tx);
       });
     }
+    // Учитываем только подтверждённые слияния в текущем словаре.
+    // Результаты отдельных попыток и завершённые занятия остаются историческими.
+    const merges=(data.dictionary.mergedMeanings??[]).filter(x=>!tables.meanings.has(x.from) && tables.meanings.has(x.to));
+    if(merges.length)await run(['progress','encounters','state','skills','mastery','sessions'],true,async tx=>{
+      for(const {from,to,translations,forms={}} of merges){
+        const old=await tx.get('progress',from);
+        if(!old)continue;
+        const prior=await tx.get('progress',to);
+        const [earlier,later]=[old,prior].filter(Boolean).sort((a,b)=>a.lastSeen-b.lastSeen);
+        const p={...old,id:to,translations:[]};
+        if(prior){
+          const marked=(prior.changedAt??0)>=(old.changedAt??0)?prior:old;
+          Object.assign(p,{status:marked.status,changedAt:marked.changedAt,savedExampleId:marked.savedExampleId,
+            firstSeen:Math.min(old.firstSeen,prior.firstSeen),lastSeen:later.lastSeen,lastExampleId:later.lastExampleId,
+            streak:Math.max(old.streak,prior.streak),additional:old.additional||prior.additional,
+            recent:[...earlier.recent,...later.recent].slice(-5)});
+        }
+        for(const t of [...earlier.translations,...(later?.translations??[])]){
+          const id=translations[t.id]??t.id,other=p.translations.find(x=>x.id===id);
+          if(other)other.recent=[...other.recent,...t.recent].slice(-3);
+          else p.translations.push({...t,id});
+        }
+        tx.put('progress',p);tx.remove('progress',from);
+        for(const e of await tx.rows('encounters','meaningId',from))
+          tx.put('encounters',{...e,meaningId:to});
+        const selection=await tx.get('state','selection');
+        if(selection?.ids.includes(from))tx.put('state',{id:'selection',ids:[...new Set(selection.ids.map(id=>id===from?to:id))]});
+        for(const table of ['skills','mastery'])for(const row of await tx.rows(table,'meaningId',from)){
+          tx.remove(table,row.id);
+          row.meaningId=to;
+          if(row.translationId)row.translationId=translations[row.translationId]??row.translationId;
+          if(row.formId)row.formId=forms[row.formId]??row.formId;
+          row.id=table==='skills'?skillKey(row,row):Catalog.materialId(row.exerciseId,to);
+          const other=await tx.get(table,row.id);
+          if(other){
+            if(table==='skills')for(const [k,v] of Object.entries(other.counts))row.counts[k]=(row.counts[k]??0)+v;
+            else row.total+=other.total;
+            if(other.last.at>row.last.at){
+              row.last=other.last;
+              if(table==='mastery')Object.assign(row,{successes:other.successes,failures:other.failures,level:other.level});
+            }
+          }
+          tx.put(table,row);
+        }
+        const activeId=(await tx.get('state','current'))?.sessionId;
+        const session=activeId && await tx.get('sessions',activeId);
+        if(session?.credits.some(c=>c.meaningId===from)){
+          const credit=session.credits.find(c=>c.meaningId===from);
+          const other=session.credits.find(c=>c.meaningId===to);
+          if(!other)credit.meaningId=to;
+          else{
+            other.success||=credit.success;other.failure||=credit.failure;
+            session.credits=session.credits.filter(c=>c!==credit);
+          }
+          tx.put('sessions',session);
+        }
+      }
+    });
     function encounter(lines) {
       const examples = lines.flatMap(({source,phrase})=>catalog.examplesFor(source,phrase));
       if (!examples.length) return Promise.resolve([]);

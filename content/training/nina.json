@@ -711,12 +711,12 @@
     },
     {
       "meaningId": "work.verb.sense",
-      "translationIds": ["work.verb.ru"],
-      "exampleIds": ["nina.12.50.work.verb","nina.12.58.work.verb"],
+      "translationIds": ["work.verb.ru","work.properties.ru.1"],
+      "exampleIds": ["nina.12.48.work.properties","nina.12.50.work.verb","nina.12.58.work.verb"],
       "formId": "work.verb.base",
-      "context": {"en":"О том, чем занят человек","ruFallback":"О том, чем занят человек"},
+      "context": {"en":"О работе человека или техники","ruFallback":"О работе человека или техники"},
       "cards": ["en-ru","ru-en"],
-      "choices": {"2":["alt.verb.rest","alt.verb.sleep","alt.verb.travel"],"3":["alt.verb.rest","alt.verb.sleep","alt.verb.travel"]}
+      "choices": {"2":["alt.verb.rest","alt.verb.sleep","alt.verb.travel"],"3":["alt.verb.break","alt.verb.overheat","alt.verb.stop"]}
     },
     {
       "meaningId": "do.sense",
@@ -1646,15 +1646,6 @@
       "context": {"en":"О читательском билете","ruFallback":"О читательском билете"},
       "cards": ["en-ru","ru-en"],
       "choices": {"2":["alt.verb.cancel","alt.verb.lose","alt.verb.return.get.sense"],"3":["alt.verb.cancel","alt.verb.lose","alt.verb.return.get.sense"]}
-    },
-    {
-      "meaningId": "work.properties.sense",
-      "translationIds": ["work.properties.ru","work.properties.ru.1"],
-      "exampleIds": ["nina.12.48.work.properties"],
-      "formId": "work.verb.base",
-      "context": {"en":"О состоянии техники","ruFallback":"О состоянии техники"},
-      "cards": ["en-ru","ru-en"],
-      "choices": {"2":["alt.verb.break","alt.verb.overheat","alt.verb.stop"],"3":["alt.verb.break","alt.verb.overheat","alt.verb.stop"]}
     },
     {
       "meaningId": "some.pronoun.sense",

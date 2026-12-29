@@ -67,6 +67,41 @@ const bird = R.draft(chicken.find(r=>r.m.grammar.includes('countable')),referenc
 const meat = R.draft(chicken.find(r=>r.m.grammar.includes('uncountable')),reference);
 assert.equal(R.autoForms(bird).length,2);
 assert.equal(R.autoForms(meat).length,1);
+// Одного совпадения заголовка недостаточно для переноса грамматики.
+const fresh=R.manual('Chicken','noun');
+const lookup=()=>catalog.matchMeaning(fresh.entry,fresh.group,fresh.m);
+assert.equal(lookup(),undefined);
+fresh.m.translations[0].ru='  КУРЯТИНА ';
+assert.equal(lookup().m.id,meat.m.id);
+R.setGrammar(fresh.group,fresh.m,lookup().m.grammar);
+const [single,multiple]=fresh.group.forms;
+assert.deepEqual(fresh.m.formIds,[single.id]);
+fresh.m.translations[0].ru='курица';
+assert.equal(lookup().m.id,bird.m.id);
+R.setGrammar(fresh.group,fresh.m,lookup().m.grammar);
+assert.deepEqual(fresh.m.formIds,[single.id,multiple.id]);
+R.setGrammar(fresh.group,fresh.m,['plural']);
+assert.deepEqual(fresh.m.formIds,[multiple.id]);
+fresh.group.role='verb';
+assert.equal(lookup(),undefined);
+fresh.group.role='noun';
+fresh.entry.kind='phrase';
+assert.equal(lookup(),undefined);
+fresh.entry.kind='word';
+fresh.m.translations[0].ru='другой перевод';
+assert.equal(lookup(),undefined);
+const ambiguous=R.catalog(reference,empty);
+ambiguous.rows.push({...bird,m:{...bird.m,id:'other.chicken'}});
+assert.equal(ambiguous.matchMeaning(bird.entry,bird.group,bird.m),undefined);
+const adjective=R.manual('new','adjective');
+adjective.m.formIds.shift();
+R.setGrammar(adjective.group,adjective.m,['nonGradable']);
+assert.deepEqual(adjective.m.formIds,[]);
+R.setGrammar(adjective.group,adjective.m,[]);
+assert.deepEqual(adjective.m.formIds,adjective.defaults.slice(1));
+for(const {group,m,origin} of catalog.rows)if(origin==='reference')for(const tag of m.grammar??[]){
+  assert(R.grammarOptions[group.role]?.includes(tag) && R.grammarLabels[tag],m.id+' · '+tag);
+}
 assert.equal(matched('chickens').length,1);
 bird.m.formIds.pop();
 let saved = R.confirmEntry(empty,bird,reference.topics);

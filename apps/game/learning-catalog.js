@@ -48,6 +48,9 @@ const LearningCatalog = (Dictionary => {
       items:index(h.items,'meaningId'),options:index(h.options),pairs:index(h.pairs,'meaningId'),
       boards:index(h.boards),excluded:index(h.ineligible,'meaningId'),materials:materials(h)
     };
+    for (const tr of tables.translations.values())if(tr.exampleIds!=null)
+      check(Array.isArray(tr.exampleIds) && tr.exampleIds.every(id=>tables.examples.get(id)?.meaningId===tr.meaningId),
+        'Примеры перевода '+tr.id);
     for (const row of tables.materials.values()) {
       check(tables.exercises.has(row.exerciseId) && tables.meanings.has(row.meaningId) &&
         row.settings && typeof row.settings==='object','Материал '+row.id);
@@ -104,6 +107,8 @@ const LearningCatalog = (Dictionary => {
         if (translationId || pairs || exercise.translationCredit || exercise.mode==='card') {
           check(translations?.includes(translationId) && tables.translations.get(translationId)?.meaningId===meaningId,
             'Чужой перевод '+translationId);
+          const contexts=tables.translations.get(translationId).exampleIds;
+          check(!contexts || contexts.includes(exampleId),'Перевод не подходит к примеру '+exampleId);
         }
         check((!formId && !item?.formId) || m.formIds.includes(formId),'Чужая форма '+formId);
         if (target.formIds) check(target.formIds.every(f=>m.formIds.includes(f)),'Группа форм');

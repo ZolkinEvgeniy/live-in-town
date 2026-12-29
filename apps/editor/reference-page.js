@@ -153,17 +153,13 @@
     if (m.translations.length>1) box.append(node('p','Дополнительные переводы · ' +
       m.translations.filter(t=>!t.primary).map(t=>t.ru).join(', '),'muted'));
     if (m.note) box.append(node('p',m.note,'sound-note'));
-    if (m.grammar?.includes('contraction')) box.append(node('p','Сокращённая форма','muted'));
-    if (group.role==='noun' || ['adjective','adverb'].includes(group.role)) {
-      const choices = group.role==='noun' ?
-        [['','Без ограничения'],['countable','Исчисляемое'],['uncountable','Неисчисляемое']] :
-        [['','Сравнение допустимо'],['nonGradable','Без степеней сравнения']];
-      const keys = choices.map(([k])=>k);
+    const keys = R.grammarOptions[group.role] || [];
+    if (keys.length) {
+      const choices = [['','Без ограничения'],...keys.map(k=>[k,R.grammarLabels[k]])];
       const grammar = (m.grammar || []).find(g=>keys.includes(g));
       box.append(label('Грамматика значения',select(choices,grammar || '',value=>{
-        m.grammar=(m.grammar || []).filter(g=>!keys.includes(g));
-        if (value) m.grammar.push(value);
-        m.formIds=R.autoForms(current);
+        const other=(m.grammar || []).filter(g=>!keys.includes(g));
+        R.setGrammar(group,m,value?[...other,value]:other);
         renderForms();
       })));
     }

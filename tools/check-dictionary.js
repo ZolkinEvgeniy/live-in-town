@@ -95,6 +95,51 @@ async function checkDictionary() {
     encounters:[...t.examples.values()].filter(e=>e.source)
   };
   const all=Dictionary.view(catalog,fullProfile,true);
+  {
+    const id='work.verb.sense',old='work.properties.sense';
+    assert.deepEqual(all.search('work',{role:'verb'}).find(g=>g.id==='work').meanings.map(m=>m.id),[id]);
+    assert.equal(t.meanings.has(old),false);
+    assert.equal([...t.examples.values()].filter(e=>e.meaningId===id).length,5);
+    // Даже при открытых дополнительных переводах пустой список исключает все примеры.
+    const restricted=structuredClone(data);
+    const practice=restricted.dictionary.examples.find(e=>e.id==='practice.nina.work-person');
+    practice.en='I work with people who work from home.';
+    practice.ru='Я работаю с людьми, которые работают из дома.';
+    practice.markup=[{en:'work',occurrence:2,ru:'работают'},{en:'work',occurrence:1}];
+    const card=Dictionary.view(Catalog.create(restricted),fullProfile,true).card(id);
+    const examples=card.examples.filter(e=>e.id===practice.id);
+    assert.equal(examples.length,1);
+    const highlights=examples[0].highlights;
+    assert.deepEqual(highlights.map(h=>h.en.start),[practice.en.indexOf('work'),practice.en.lastIndexOf('work')]);
+    assert.equal(highlights[0].ru,null);
+    assert.equal(highlights[1].ru.start,practice.ru.indexOf('работают'));
+    const device=restricted.dictionary.meanings.find(m=>m.id===id).translations.find(tr=>tr.id==='work.properties.ru.1');
+    const profile={...fullProfile,progress:[{id,status:'seen',additional:true}]};
+    const allowed=()=>Dictionary.view(Catalog.create(restricted),profile,true)
+      .eligible(id,'1',{exampleId:'nina.12.48.work.properties'}).translationIds;
+    device.exampleIds=[];
+    assert.deepEqual(allowed(),['work.verb.ru']);
+    delete device.exampleIds;
+    assert.deepEqual(allowed(),['work.verb.ru','work.properties.ru.1']);
+    const saved=Store.temporary(storage,'work-profile');
+    await saved.run(['progress','encounters','state'],true,tx=>{
+      for(const [key,ex,time] of [[id,'nina.12.50.work.verb',2],[old,'nina.12.48.work.properties',1]]){
+        tx.put('progress',{id:key,status:key===old?'studying':'seen',firstSeen:time,lastSeen:time,
+          changedAt:key===old?3:0,lastExampleId:ex,additional:key===old,streak:1,recent:[],translations:[]});
+        tx.put('encounters',{...t.examples.get(ex),meaningId:key,lastSeen:time});
+      }
+      tx.put('state',{id:'selection',ids:[old,id]});
+    });
+    for(let i=0;i<2;i++){
+      const session=await Learning.connect(data,saved);
+      const view=await session.dictionary();
+      assert.equal((await session.rows('progress')).length,1);
+      assert.equal(view.card(id).status,'studying');
+      assert.equal(view.card(id).selected,true);
+      assert.deepEqual(view.eligible(id,'1',{exampleId:'nina.12.50.work.verb'}).translationIds,['work.verb.ru']);
+      assert.deepEqual(view.eligible(id,'1',{exampleId:'nina.12.48.work.properties'}).translationIds,['work.verb.ru','work.properties.ru.1']);
+    }
+  }
   assert.equal(all.search('SAW')[0].id,'see');
   assert.deepEqual(all.search('read')[0].meanings[0].formIds,['read.base','read.past','read.participle']);
   assert.equal(all.search('фотография')[0].id,'photo');
@@ -102,7 +147,7 @@ async function checkDictionary() {
   assert.equal(all.card('read.sense').forms.find(f=>f.id==='read.base').voice.say,'reed');
   assert.equal(all.card('two.sense'),null);
   const count=id=>[...t.meanings.keys()].filter(m=>all.eligible(m,id).ready).length;
-  assert.deepEqual(['1','2','3','4a','4b'].map(count),[284,244,244,101,101]);
+  assert.deepEqual(['1','2','3','4a','4b'].map(count),[283,243,243,101,101]);
   assert.equal([...t.meanings.keys()].filter(m=>all.eligible(m,'1').directions?.includes('audio-ru')).length,110);
   for (const b of t.boards.keys()) for (const id of ['4a','4b']) assert(all.board(b,id).ready,b);
   const short=structuredClone(data);

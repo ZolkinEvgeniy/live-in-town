@@ -15,8 +15,8 @@ const AuthorModel=((M,D)=>{
   const world={group:'groups',address:'addresses',scene:'scenes',person:'people',quest:'quests',sms:'sms',mail:'mail',flag:'flags'};
   const fields={
     entry:'en groups voices slots',meaning:'voiceId formIds translations grammar topicIds level note parts disabled spellings',
-    voice:'ipa say',translation:'ru display practice primary note',form:'en voiceId alternatives features',
-    topic:'name parentId',example:'en ru formId practice occurrence ruOccurrence bindings source',
+    voice:'ipa say',translation:'ru display practice primary note exampleIds',form:'en voiceId alternatives features',
+    topic:'name parentId',example:'en ru formId practice occurrence ruOccurrence bindings source markup',
     training:'choices.2 choices.3 cards translationIds exampleIds context formId',pair:'translationIds',board:'meaningIds title',
     option:'en ru',photo:'sha256 name',background:'sha256',node:'phrase.en phrase.ru phrase.hint phrase.say to photo',
     answer:'phrase.en phrase.ru phrase.say phrase.hint to',quest:'name journal when dialog',group:'name',
@@ -37,6 +37,90 @@ const AuthorModel=((M,D)=>{
     return rows;
   }
   const sourceId=s=>[s.kind,s.id,s.node,s.answer].filter(x=>x!=null).join('/');
+  // Виртуальная строка существует только в фильтрах редактора.
+  const directTopic=id=>'@direct:'+id;
+  function filterTopics(topics){
+    const children=new Map();
+    for(const t of topics)if(t.parentId){
+      if(!children.has(t.parentId))children.set(t.parentId,[]);
+      children.get(t.parentId).push(t);
+    }
+    return topics.flatMap(t=>{
+      if(t.parentId)return [];
+      const branch=[t,...(children.get(t.id)??[])];
+      const id=directTopic(t.id);
+      if(children.has(t.id))branch.push({id,parentId:t.id,name:'Без подтемы',filterLabel:t.name+' · Без подтемы'});
+      return branch;
+    });
+  }
+  // Одно значение может встретиться в нескольких репликах истории или в двух подтемах.
+  // Счётчики и фильтрация используют одни и те же множества идентификаторов.
+  function categoryIndex(state,lines){
+    const d=state.dictionary,index=new Map(),valid=new Map();
+    const entries=new Map(d.entries.map(e=>[e.id,e]));
+    const parents=new Map(d.topics.map(t=>[t.id,t.parentId]));
+    const branches=new Set(d.topics.map(t=>t.parentId).filter(Boolean));
+    function include(type,key,m){
+      const id=type+':'+key;
+      if(!index.has(id))index.set(id,{entries:new Set(),meanings:new Set()});
+      const category=index.get(id);
+      category.entries.add(m.entryId);category.meanings.add(m.id);
+    }
+    for(const m of d.meanings){
+      const entry=entries.get(m.entryId),group=entry && get(entry.groups,m.groupId);
+      if(!group)continue;
+      valid.set(m.id,m);
+      include('role',group.role,m);
+      include('level',m.level||'unknown',m);
+      for(const id of m.topicIds){
+        include('topic',id,m);
+        const parent=parents.get(id);
+        if(parent)include('topic',parent,m);
+        else if(branches.has(id) && !m.topicIds.some(child=>parents.get(child)===id))include('topic',directTopic(id),m);
+      }
+    }
+    for(const example of d.examples){
+      const m=valid.get(example.meaningId);
+      const line=example.source && lines.get(sourceId(example.source));
+      if(m && line?.group!=null)include('story',line.group,m);
+    }
+    return index;
+  }
+  // Полный выбор ветки храним одним ID родителя. Поиск по названиям
+  // и сворачивание веток не меняют состав выбора.
+  function topicSelection(topics,values){
+    const parents=new Map(),children=new Map(),selected=new Set(values);
+    for(const t of topics)if(t.parentId){
+      parents.set(t.id,t.parentId);
+      if(!children.has(t.parentId))children.set(t.parentId,[]);
+      children.get(t.parentId).push(t.id);
+    }
+    for(const [id,parent] of parents)if(selected.has(parent))selected.delete(id);
+    function status(id){
+      const checked=selected.has(id)||selected.has(parents.get(id));
+      const partial=!checked && (children.get(id)??[]).some(child=>selected.has(child));
+      return {checked,partial};
+    }
+    function toggle(id,on,available=()=>true){
+      const parent=parents.get(id);
+      if(!parent){
+        for(const child of children.get(id)??[])selected.delete(child);
+        if(on)selected.add(id);else selected.delete(id);
+      }else{
+        const siblings=children.get(parent);
+        if(selected.delete(parent)){
+          for(const child of siblings)if(available(child))selected.add(child);
+        }
+        if(on)selected.add(id);else selected.delete(id);
+        if(on && siblings.every(child=>selected.has(child)||!available(child))){
+          for(const child of siblings)selected.delete(child);
+          selected.add(parent);
+        }
+      }
+      return [...selected];
+    }
+    return {status,toggle};
+  }
   function tables(state){
     const {dictionary:d,training:h,town:t}=state;
     const node=[...t.quests,...t.sms,...t.mail].flatMap(q=>q.dialog?.nodes??[]);
@@ -131,7 +215,7 @@ const AuthorModel=((M,D)=>{
       }else assert(row.path,'Укажите путь изображения');
     }
   }
-  function apply(state,pack,choices){
+  function prepareImport(state,pack,choices){
     const report=compare(state,pack),next=copy(state),done=new Set(),pending=[];
     for(const item of report){
       const {c,status}=item;
@@ -160,6 +244,151 @@ const AuthorModel=((M,D)=>{
     }
     return {next,report,accepted};
   }
+  function apply(state,pack,choices){
+    const result=prepareImport(state,pack,choices);
+    assert(!duplicates(result.next.dictionary).length,'Сначала разрешите совпадения значений');
+    return result;
+  }
+  // Пунктуация может менять смысл фразы. Сравниваем только заполненные поля.
+  const normalize=s=>s?.normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase();
+  function duplicateTranslations(m){
+    const groups=new Map();
+    for(const tr of m.translations){
+      const key=normalize(tr.ru);
+      if(!key)continue;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(tr);
+    }
+    return [...groups.values()].filter(group=>group.length>1);
+  }
+  function duplicates(d){
+    const entries=new Map(d.entries.map(e=>[e.id,e])),seen=new Map(),matches=[];
+    const exceptions=new Set((d.meaningExceptions??[]).map(stable));
+    for(const m of d.meanings){
+      const e=entries.get(m.entryId),role=e && get(e.groups,m.groupId)?.role;
+      const en=normalize(e?.en),ru=normalize(D.primary(m)?.ru);
+      if(!en||!role||!ru)continue;
+      const key=JSON.stringify([en,role,ru]);
+      if(!seen.has(key))seen.set(key,[]);
+      const prior=seen.get(key);
+      for(const id of prior){
+        if(id===m.id)continue;
+        const exception={ids:[id,m.id].sort(),en,role,ru};
+        if(!exceptions.has(stable(exception)))matches.push({keep:id,other:m.id,exception});
+      }
+      prior.push(m.id);
+    }
+    return matches;
+  }
+  // Решения принимает автор на копии. Пакет не может сам подтвердить исключение.
+  function resolveDuplicate(state,match,decision){
+    const next=copy(state),{dictionary:d,training:h}=next;
+    const {keep,other,exception}=match;
+    assert(duplicates(d).some(x=>same(x.exception,exception)) && same([keep,other].sort(),exception.ids),
+      'Состав совпадения изменился');
+    if(decision==='exception'){
+      (d.meaningExceptions??=[]).push(copy(exception));
+      return next;
+    }
+    assert(decision==='merge','Выберите способ обработки совпадения');
+    const a=get(d.meanings,keep),b=get(d.meanings,other);
+    const entry=get(d.entries,a.entryId),source=get(d.entries,b.entryId);
+    assert(entry.kind===source.kind && same(entry.slots,source.slots),'Разные типы или позиции конструкций. Проверьте записи вручную.');
+    const group=get(entry.groups,a.groupId),origin=get(source.groups,b.groupId);
+    const union=(x=[],y=[])=>[...new Set([...x,...y])];
+    const translations=new Map(),forms=new Map();
+    const joinNotes=(x,y)=>{if(y.note && x.note!==y.note)x.note=[x.note,y.note].filter(Boolean).join('\n');};
+    for(const tr of b.translations){
+      const old=tr.primary?D.primary(a):a.translations.find(t=>normalize(t.ru)===normalize(tr.ru));
+      if(!old){a.translations.push({...tr,primary:false});continue;}
+      translations.set(tr.id,old.id);
+      old.display||=tr.display;old.practice||=tr.practice;
+      if(old.exampleIds && tr.exampleIds)old.exampleIds=union(old.exampleIds,tr.exampleIds);
+      else delete old.exampleIds;
+      joinNotes(old,tr);
+    }
+    const voice=id=>{
+      if(!id || entry===source)return id;
+      const v=get(source.voices,id);
+      if(!v)return id;
+      const prior=entry.voices.find(x=>x.ipa===v.ipa && x.say===v.say);
+      if(prior)return prior.id;
+      const added={...v,id:uid('voice')};entry.voices.push(added);return added.id;
+    };
+    if(!a.voiceId && b.voiceId)a.voiceId=voice(b.voiceId);
+    for(const id of b.formIds){
+      const f=get(origin.forms,id);
+      assert(f,'Отсутствует форма '+id);
+      let existing=group===origin?f:group.forms.find(x=>normalize(x.en)===normalize(f.en) && same(x.features,f.features));
+      if(!existing){
+        existing={...f,id:uid('form'),voiceId:voice(f.voiceId)};
+        group.forms.push(existing);
+      }else if(f.alternatives)existing.alternatives=union(existing.alternatives,f.alternatives);
+      forms.set(id,existing.id);
+    }
+    a.formIds=union(a.formIds,forms.values());
+    for(const k of ['topicIds','grammar','spellings'])if(b[k])a[k]=union(a[k],b[k]);
+    if(!a.level && b.level)a.level=b.level;
+    joinNotes(a,b);
+    const redirect=row=>{
+      if(row.meaningId!==other)return;
+      row.meaningId=keep;
+      if(row.formId)row.formId=forms.get(row.formId)??row.formId;
+      if(row.translationId)row.translationId=translations.get(row.translationId)??row.translationId;
+    };
+    const ids=list=>[...new Set(list.map(id=>translations.get(id)??id))];
+    for(const m of d.meanings)for(const part of m.parts??[])redirect(part);
+    if(b.parts)a.parts=[...new Map([...(a.parts??[]),...b.parts].map(p=>[stable(p),p])).values()];
+    for(const ex of d.examples){
+      redirect(ex);
+      for(const binding of Object.values(ex.bindings??{}))redirect(binding);
+    }
+    for(const row of [...d.homophones,...h.options])redirect(row);
+    for(const link of d.synonyms){
+      link.ends=link.ends.map(id=>id===other?keep:id);
+      for(const dir of link.directions){
+        if(dir.from===other)dir.from=keep;
+        if(dir.translationIds)dir.translationIds=ids(dir.translationIds);
+      }
+    }
+    d.synonyms=d.synonyms.filter(s=>s.ends[0]!==s.ends[1]);
+    for(const list of [h.items,h.pairs]){
+      const from=list.find(x=>x.meaningId===other),to=list.find(x=>x.meaningId===keep);
+      if(!from)continue;
+      from.translationIds=ids(from.translationIds);
+      if(!to){redirect(from);continue;}
+      to.translationIds=union(to.translationIds,from.translationIds);
+      if(from.cards){
+        to.cards=union(to.cards,from.cards);
+        if(from.choices)to.choices={...from.choices,...to.choices};
+        if(!to.context && from.context)to.context=from.context;
+        if(to.choices)delete to.cardsOnlyReason;
+      }
+      list.splice(list.indexOf(from),1);
+    }
+    for(const board of h.boards){
+      assert(!(board.meaningIds.includes(other)&&board.meaningIds.includes(keep)),
+        'Оба значения входят в поле «'+board.title+'». Сначала замените одну пару.');
+      board.meaningIds=board.meaningIds.map(id=>id===other?keep:id);
+    }
+    for(const row of h.materials??[])if(row.meaningId===other){
+      assert(!h.materials.some(t=>t.meaningId===keep && t.exerciseId===row.exerciseId),'Сначала согласуйте материалы упражнения '+row.exerciseId);
+      redirect(row);
+      if(row.translationIds)row.translationIds=ids(row.translationIds);
+    }
+    h.ineligible=h.ineligible.filter(x=>x.meaningId!==other && !(x.meaningId===keep && h.items.some(t=>t.meaningId===keep)));
+    d.meanings=d.meanings.filter(x=>x!==b);
+    if(entry!==source && !d.meanings.some(m=>m.entryId===source.id))d.entries=d.entries.filter(e=>e!==source);
+    if(d.meaningExceptions)d.meaningExceptions=d.meaningExceptions.filter(x=>!x.ids.includes(other));
+    for(const alias of d.mergedMeanings??[])if(alias.to===other){
+      alias.to=keep;
+      for(const [id,value] of Object.entries(alias.translations))alias.translations[id]=translations.get(value)??value;
+      for(const [id,value] of Object.entries(alias.forms??{}))alias.forms[id]=forms.get(value)??value;
+    }
+    (d.mergedMeanings??=[]).push({from:other,to:keep,translations:Object.fromEntries(translations),forms:Object.fromEntries(forms)});
+    sync(next);
+    return next;
+  }
   // Ошибки содержимого можно разбирать в черновике. Неверный тип поля
   // отсекаем до замены состояния, чтобы карточка оставалась редактируемой.
   function checkShape({dictionary:d,training:h}){
@@ -168,13 +397,16 @@ const AuthorModel=((M,D)=>{
     for(const e of d.entries){
       assert(typeof e.en==='string' && ['word','phrase','pattern'].includes(e.kind) &&
         array(e.voices) && array(e.groups) && array(e.slots??[]),'Проверьте структуру записи '+e.id);
+      for(const slot of e.slots??[])assert(strings(slot.meaningIds??[]) && strings(slot.topicIds??[]) &&
+        array(slot.allowedFeatures??[]) && (slot.allowedFeatures??[]).every(strings),'Проверьте ограничения позиции '+slot.id);
       for(const g of e.groups)assert(array(g.forms) && g.forms.every(f=>typeof f.en==='string' &&
         strings(f.features) && strings(f.alternatives??[])),'Проверьте формы '+e.id);
     }
     for(const m of d.meanings)assert(strings(m.formIds) && strings(m.topicIds) && strings(m.grammar??[]) &&
       strings(m.spellings??[]) && strings(m.disabled??[]) && array(m.parts??[]) && array(m.translations) &&
-      m.translations.every(t=>typeof t.ru==='string'),'Проверьте структуру значения '+m.id);
-    for(const s of d.synonyms)assert(strings(s.ends) && s.ends.length===2 && array(s.directions),'Проверьте связь '+s.id);
+      m.translations.every(t=>typeof t.ru==='string' && strings(t.exampleIds??[])),'Проверьте структуру значения '+m.id);
+    for(const s of d.synonyms)assert(strings(s.ends) && s.ends.length===2 && array(s.directions) &&
+      s.directions.every(dir=>strings(dir.translationIds??[]) && strings(dir.contextIds??[])),'Проверьте связь '+s.id);
     for(const item of h.items)assert(strings(item.translationIds) && strings(item.cards) &&
       Object.values(item.choices??{}).every(strings),'Проверьте материал '+item.meaningId);
     for(const pair of h.pairs)assert(strings(pair.translationIds),'Проверьте пару '+pair.meaningId);
@@ -215,6 +447,11 @@ const AuthorModel=((M,D)=>{
         ids.add(id);
       }
     }
+    for(const {other,exception} of duplicates(d)){
+      const m=get(d.meanings,other);
+      add('critical','meaning',other,'duplicate','Совпадают заголовок, часть речи и перевод «'+exception.ru+'». Объедините значения или подтвердите исключение.',m.entryId,other);
+    }
+    const markedSources=new Set();
     const examples=new Map(),addEx=e=>{
       if(!examples.has(e.meaningId))examples.set(e.meaningId,[]);
       examples.get(e.meaningId).push(e);
@@ -224,8 +461,14 @@ const AuthorModel=((M,D)=>{
       addEx(e);
       if(!m || e.formId && !m.formIds.includes(e.formId))add('critical','example',e.id,'meaningId','Не найдены значение или форма',m?.entryId,m?.id);
       const line=e.source && lines.get(sourceId(e.source));
-      if(!e.en || (e.source? !line || !D.highlights(line,e):!e.ru))
+      const invalidMarkup=e.markup!==undefined && (e.source || !D.practiceHighlights(e));
+      if(!e.en || invalidMarkup || (e.source? !line || !D.highlights(line,e):!e.ru))
         add('critical','example',e.id,'en','Проверьте пример и номер вхождения в исходном тексте',m?.entryId,m?.id);
+      if(e.source){
+        const key=sourceMarkKey(e);
+        if(markedSources.has(key))add('critical','example',e.id,'occurrence','Вхождение уже связано с этим значением',m?.entryId,m?.id);
+        markedSources.add(key);
+      }
     }
     for(const e of d.entries){
       if(!e.en?.trim() || !d.meanings.some(m=>m.entryId===e.id))add('critical','entry',e.id,'en','Заполните заголовок и добавьте значение');
@@ -241,12 +484,35 @@ const AuthorModel=((M,D)=>{
       if(!g || m.formIds.some(id=>!get(g.forms,id)) || m.voiceId && !get(e.voices,m.voiceId))problem('groupId','Проверьте грамматическую группу, формы и голос');
       if(!m.topicIds.length || m.topicIds.some(id=>!get(d.topics,id)))problem('topicIds','Выберите существующую тему');
       if(m.translations.filter(tr=>tr.primary).length!==1 || m.translations.some(tr=>!tr.ru?.trim()))problem('translations','Нужны переводы и один основной вариант');
+      const repeats=duplicateTranslations(m);
+      if(repeats.length){
+        const words=repeats.map(([tr])=>'«'+tr.ru.trim()+'»').join(', ');
+        problem('duplicateTranslations','В значении «'+(e?.en||m.id)+'» '+(repeats.length===1?'повторяется перевод ':'повторяются переводы ')+words+'. Исправьте или удалите повторы.');
+      }
+      if(m.translations.some(tr=>tr.exampleIds?.some(id=>get(d.examples,id)?.meaningId!==m.id)))
+        problem('translations','Проверьте привязку перевода к примерам');
       if(!examples.has(m.id))problem('examples','Добавьте пример употребления','recommendation');
       if(m.parts?.some(part=>!get(d.meanings,part.meaningId)||!e?.en.includes(part.en)))problem('parts','Проверьте состав выражения');
-      if(e?.kind==='pattern' && (!e.slots?.length || examples.get(m.id)?.some(x=>!D.filled(slotTables,e,m,x))))problem('slots','Проверьте позиции и подстановки');
+      if(e?.kind==='pattern' && (!e.slots?.length || e.slots.some(slot=>
+        slot.topicIds?.some(id=>!slotTables.topics.has(id)) || slot.meaningIds?.some(id=>!slotTables.meanings.has(id))) ||
+        examples.get(m.id)?.some(x=>!D.filled(slotTables,e,m,x))))problem('slots','Проверьте позиции, темы и подстановки');
     }
-    for(const link of d.synonyms)if(link.ends.some(id=>!get(d.meanings,id)) || link.ends[0]===link.ends[1])
-      add('critical','synonym',link.id,'ends','Проверьте значения синонимов',get(d.meanings,link.ends[0])?.entryId);
+    for(const link of d.synonyms){
+      const m=get(d.meanings,link.ends[0])??get(d.meanings,link.ends[1]);
+      if(link.ends.some(id=>!get(d.meanings,id)) || link.ends[0]===link.ends[1])
+        add('critical','synonym',link.id,'ends','Проверьте значения синонимов',m?.entryId,m?.id);
+      const seen=new Set();
+      for(const dir of link.directions){
+        const from=get(d.meanings,dir.from);
+        if(!from || !link.ends.includes(dir.from) || seen.has(dir.from) ||
+          dir.translationIds?.some(id=>!get(from.translations,id)) ||
+          dir.contextIds?.some(id=>!examples.get(from.id)?.some(x=>x.source && x.id===id))){
+          add('critical','synonym',link.id,'directions','Проверьте направления, контексты и переводы синонимов',m?.entryId,m?.id);
+          break;
+        }
+        seen.add(dir.from);
+      }
+    }
     for(const item of h.items){
       const m=get(d.meanings,item.meaningId);
       if(!m){add('critical','training',item.meaningId,'meaningId','Не найдено значение');continue;}
@@ -265,8 +531,12 @@ const AuthorModel=((M,D)=>{
         if(bad)add('error','training',m.id,'choices.'+id,'№ '+id+' · нужны три разных неверных варианта',m.entryId,m.id);
       }
     }
-    for(const link of d.homophones)if(!get(d.meanings,link.meaningId) || !link.answer?.trim())
-      add('critical','homophone',link.id,'answer','Проверьте значение и написание омофона',get(d.meanings,link.meaningId)?.entryId);
+    for(const link of d.homophones){
+      const m=get(d.meanings,link.meaningId);
+      if(!m || !link.answer?.trim() || link.formId && !m.formIds.includes(link.formId) ||
+        link.exampleId && get(d.examples,link.exampleId)?.meaningId!==m.id)
+        add('critical','homophone',link.id,'answer','Проверьте значение, написание, форму и контекст омофона',m?.entryId,link.meaningId);
+    }
     for(const pair of h.pairs){
       const m=get(d.meanings,pair.meaningId);
       if(!m || !pair.translationIds.length || pair.translationIds.some(id=>!get(m.translations,id)?.practice))
@@ -301,6 +571,16 @@ const AuthorModel=((M,D)=>{
     try{M.validate(check,undefined,true);}catch(error){add('critical','project','town','dialog',error.message);}
     return issues;
   }
+  function cardSection({type,field}){
+    if(field==='id')return 'info';
+    if(type==='voice'||type==='form'||field==='groupId')return 'forms';
+    if(type==='example'||field==='examples')return 'examples';
+    if(type==='synonym'||type==='homophone')return 'links';
+    if(type==='training'||type==='pair'||type==='board')return 'training';
+    if(field==='topicIds')return 'topics';
+    if(field==='slots'||field==='parts')return 'special';
+    return 'properties';
+  }
   function issueState(state,issue){
     const choice=state.decisions?.[issue.id];
     if(!choice)return 'active';
@@ -310,6 +590,200 @@ const AuthorModel=((M,D)=>{
   function current(state,issue){
     const row=tables(state)[issue.type]?.find(x=>indexKey(x)===issue.key);
     return clean(row,issue.type);
+  }
+  function exampleHighlights(entry,example,line){
+    if(example.source)return line?[D.highlights(line,example)].filter(Boolean):[];
+    if(example.markup!=null)return D.practiceHighlights(example)??[];
+    // У учебного примера поля en и ru содержат целые предложения.
+    // Выделяем только однозначное вхождение связанной формы или выражения.
+    const form=example.formId && get(entry.groups.flatMap(g=>g.forms),example.formId);
+    let fragment=example.formId?form?.en:entry.en;
+    if(entry.kind==='pattern'){
+      if(!example.bindings || !entry.slots.every(s=>example.bindings[s.id]?.en))return [];
+      fragment=entry.en.replace(/\{([^{}]+)\}/g,(_,id)=>example.bindings[id]?.en??'');
+    }
+    if(!fragment?.trim() || !example.en)return [];
+    const literal=fragment.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&');
+    const word=String.raw`[\p{L}\p{M}\p{N}'’\-]`;
+    const pattern=new RegExp('(?<!'+word+')'+literal+'(?!'+word+')','giu');
+    const hit=pattern.exec(example.en);
+    if(!hit || pattern.exec(example.en))return [];
+    return [{en:{start:hit.index,end:hit.index+hit[0].length},ru:null}];
+  }
+  function setTranslationExample(tr,examples,id,enabled){
+    const ids=examples.map(x=>x.id);
+    const selected=new Set(tr.exampleIds??ids);
+    if(enabled)selected.add(id);else selected.delete(id);
+    // Отсутствие ограничения распространяется и на будущие примеры.
+    // Пустой список, напротив, не разрешает ни одного примера.
+    if(ids.length && selected.size===ids.length && ids.every(key=>selected.has(key)))delete tr.exampleIds;
+    else tr.exampleIds=[...selected];
+  }
+  function sourceMarkKey(e){
+    return JSON.stringify([sourceId(e.source),e.meaningId,e.en,e.occurrence??1]);
+  }
+  function checkSourceMark(d,line,example,mark){
+    assert(line && D.highlights(line,mark),'Проверьте фрагменты и номера вхождений');
+    const key=sourceMarkKey({...example,...mark});
+    assert(!d.examples.some(x=>x.source && x.id!==example.id && sourceMarkKey(x)===key),
+      'Это вхождение уже связано с выбранным значением');
+  }
+  function removeExample(d,example){
+    const index=d.examples.indexOf(example);
+    if(index<0)return;
+    const m=get(d.meanings,example.meaningId);
+    for(const tr of m?.translations??[])if(tr.exampleIds)
+      tr.exampleIds=tr.exampleIds.filter(id=>id!==example.id);
+    d.examples.splice(index,1);
+  }
+  // Считаем прямые ссылки. Один список переводов может обслуживать несколько упражнений.
+  function translationLinks(training,id){
+    const links=[];
+    const uses=row=>row.translationIds?.includes(id);
+    for(const row of training.items)if(uses(row))links.push({kind:'item',row});
+    for(const row of training.pairs)if(uses(row))links.push({kind:'pair',row});
+    for(const row of training.options)if(row.translationId===id)links.push({kind:'option',row});
+    for(const row of training.materials??[])if(row.translationId===id || uses(row) || row.settings?.translationIds?.includes(id))
+      links.push({kind:'material',row});
+    return links;
+  }
+  function translationInTraining(training,id){
+    return translationLinks(training,id).length>0;
+  }
+  function replaceTranslationLink(row,from,to){
+    if(row.translationId===from)row.translationId=to;
+    for(const target of [row,row.settings])if(target?.translationIds?.includes(from))
+      target.translationIds=[...new Set(target.translationIds.map(id=>id===from?to:id))];
+  }
+  // До следующего открытия значения держим сверху тот перевод, который был
+  // основным при входе. После отмены правок объекты могут замениться, ID остаются.
+  function cardTranslations(m,previous){
+    const firstId=previous?.meaningId===m.id?previous.firstId:D.primary(m)?.id;
+    const rows=m.translations.slice();
+    const index=rows.findIndex(t=>t.id===firstId);
+    if(index>0)rows.unshift(...rows.splice(index,1));
+    return {meaningId:m.id,firstId,rows};
+  }
+  // Запомненный выбор учитываем только среди одинаково точных совпадений.
+  function preferredMeaning(items,previous){
+    let best;
+    for(const item of items){
+      if(!best || item.rank<best.rank || (item.rank===best.rank && item.m.id===previous))best=item;
+    }
+    return best?.m;
+  }
+  function reviewNeighbors(rows,current,mode,lastMeaning={},previousOrder=[]){
+    if(!rows.length || !current)return {};
+    const byMeaning=mode==='meanings';
+    const targets=byMeaning?rows.flatMap(row=>row.items.map(i=>i.m)):
+      rows.map(row=>preferredMeaning(row.items,lastMeaning[row.e.id]));
+    const key=m=>byMeaning?m.id:m.entryId;
+    const index=targets.findIndex(m=>key(m)===key(current));
+    if(index<0){
+      // После правки текущее значение могло исчезнуть из выборки.
+      const old=previousOrder.findIndex(m=>key(m)===key(current));
+      if(old>=0){
+        const available=new Map(targets.map(m=>[key(m),m]));
+        function nearest(direction){
+          for(let i=old+direction;i>=0 && i<previousOrder.length;i+=direction){
+            const found=available.get(key(previousOrder[i]));
+            if(found)return found;
+          }
+        }
+        return {previous:nearest(-1),next:nearest(1)};
+      }
+      return {next:targets[0]};
+    }
+    return {previous:targets[index-1],next:targets[index+1]};
+  }
+  function entryMeaning(d,id,previous,issue){
+    const entry=get(d.entries,id);
+    if(!entry)return;
+    const meanings=d.meanings.filter(m=>m.entryId===id);
+    const related=m=>{
+      if(issue?.meaningId)return m.id===issue.meaningId;
+      if(issue?.type==='form')return m.formIds.includes(issue.key);
+      if(issue?.type==='voice')return m.voiceId===issue.key || get(entry.groups,m.groupId)?.forms
+        .some(f=>m.formIds.includes(f.id) && f.voiceId===issue.key);
+      if(issue?.type==='homophone')return m.id===get(d.homophones,issue.key)?.meaningId;
+      if(issue?.type==='synonym')return get(d.synonyms,issue.key)?.ends.includes(m.id);
+      return false;
+    };
+    return preferredMeaning(meanings.map(m=>({m,rank:related(m)?0:1})),previous);
+  }
+  // Сравниваем содержимое записей с сохранённой редакцией. История, статусы и
+  // время последнего редактирования остаются в проекте, но не меняют счётчик.
+  function entryChanges(base,state){
+    const changes=new Map();
+    const mark=(id,label)=>{
+      if(!id)return;
+      if(!changes.has(id))changes.set(id,new Set());
+      changes.get(id).add(label);
+    };
+    const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b)||same(a,b);
+    function compare(before,after,visit){
+      const old=new Map(before.map(r=>[indexKey(r),r]));
+      for(const row of after){
+        const previous=old.get(indexKey(row));
+        if(!equal(previous,row))visit(previous,row);
+        old.delete(indexKey(row));
+      }
+      for(const previous of old.values())visit(previous,undefined);
+    }
+    function fields(id,a,b,labels,fallback){
+      for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
+        if(!equal(a[k],b[k]))mark(id,labels[k]||fallback);
+      }
+    }
+    const d=state.dictionary,prior=base.dictionary;
+    compare(prior.entries,d.entries,(a,b)=>{
+      if(!a||!b)return mark((a||b).id,a?'Удаление записи':'Новая запись');
+      const {voices:oldVoices,...before}=a,{voices,...after}=b;
+      fields(b.id,before,after,{en:'Заголовок',kind:'Тип записи',groups:'Грамматические группы и формы',
+        slots:'Позиции конструкции'},'Свойства записи');
+      compare(oldVoices,voices,(v,w)=>{
+        if(!v||!w)mark(b.id,'Произношение');
+        else fields(b.id,v,w,{ipa:'Транскрипция',say:'Текст для синтеза'},'Произношение');
+      });
+    });
+    compare(prior.meanings,d.meanings,(a,b)=>{
+      if(!a||!b)return mark((a||b).entryId,a?'Удаление значения':'Новое значение');
+      if(a.entryId!==b.entryId)mark(a.entryId,'Перенос значения');
+      fields(b.entryId,a,b,{groupId:'Часть речи',voiceId:'Произношение',formIds:'Формы',grammar:'Грамматика',
+        translations:'Переводы',topicIds:'Темы',parts:'Состав выражения',note:'Пометка значения',
+        spellings:'Другие написания',disabled:'Доступность упражнений',level:'Уровень'},'Свойства значения');
+    });
+    const owners=new Map([...prior.meanings,...d.meanings].map(m=>[m.id,m.entryId]));
+    const byMeaning=(a,b,name)=>compare(a,b,(before,after)=>{
+      for(const row of [before,after])if(row)mark(owners.get(row.meaningId),name);
+    });
+    byMeaning(prior.examples,d.examples,'Примеры и разметка');
+    byMeaning(prior.homophones,d.homophones,'Омофоны');
+    compare(prior.synonyms,d.synonyms,(a,b)=>{
+      for(const id of [...(a?.ends??[]),...(b?.ends??[])])mark(owners.get(id),'Синонимы');
+    });
+    const h=state.training,old=base.training;
+    compare(old.items,h.items,(a,b)=>{
+      const id=owners.get((a||b).meaningId);
+      if(!a||!b)return mark(id,'Материалы упражнений');
+      fields(id,a,b,{choices:'Неверные варианты',cards:'Направления карточек',context:'Контекст задания',
+        translationIds:'Переводы в заданиях',exampleIds:'Примеры в заданиях'},'Материалы упражнений');
+    });
+    byMeaning(old.pairs,h.pairs,'Пары');
+    compare(old.boards,h.boards,(a,b)=>{
+      for(const id of [...(a?.meaningIds??[]),...(b?.meaningIds??[])])mark(owners.get(id),'Поля пар');
+    });
+    const options=new Set();
+    compare(old.options,h.options,(a,b)=>{
+      options.add((a||b).id);
+      for(const row of [a,b])if(row)mark(owners.get(row.meaningId),'Неверные варианты');
+    });
+    const materials=rows=>(rows??[]).map(r=>({...r,id:r.exerciseId+'/'+r.meaningId}));
+    byMeaning(materials(old.materials),materials(h.materials),'Материалы упражнений');
+    if(options.size)for(const item of [...old.items,...h.items]){
+      if(Object.values(item.choices??{}).flat().some(id=>options.has(id)))mark(owners.get(item.meaningId),'Неверные варианты');
+    }
+    return changes;
   }
   function initial(data,town){
     return {dictionary:copy(data.dictionary),training:copy(data.training),town:copy(town),
@@ -321,6 +795,14 @@ const AuthorModel=((M,D)=>{
     const ids=new Set(state.releaseIds),next=initial(live,live.town);
     const d=state.dictionary,h=state.training;
     const meanings=new Set(d.meanings.filter(m=>ids.has(m.entryId)).map(m=>m.id));
+    for(const alias of d.mergedMeanings??[]){
+      const old=get(live.dictionary.meanings,alias.from);
+      assert(!old || (!ids.has(old.entryId) && !meanings.has(alias.to)),
+        'Слияние опубликованных значений затрагивает связи. Проверьте и опубликуйте всю редакцию.');
+    }
+    if(d.meaningExceptions)next.dictionary.meaningExceptions=[
+      ...(live.dictionary.meaningExceptions??[]).filter(x=>!x.ids.some(id=>meanings.has(id))),
+      ...d.meaningExceptions.filter(x=>x.ids.some(id=>meanings.has(id)))];
     function replace(target,source,match){
       for(const row of source.filter(match)){
         const index=target.findIndex(old=>indexKey(old)===indexKey(row));
@@ -336,6 +818,8 @@ const AuthorModel=((M,D)=>{
       replace(next.dictionary[k],d[k],owned);
     }
     const topics=new Set(d.meanings.filter(m=>meanings.has(m.id)).flatMap(m=>m.topicIds));
+    for(const e of d.entries)if(ids.has(e.id))
+      for(const slot of e.slots??[])for(const id of slot.topicIds??[])topics.add(id);
     for(const id of topics){const t=get(d.topics,id);if(t?.parentId)topics.add(t.parentId);}
     replace(next.dictionary.topics,d.topics,r=>topics.has(r.id));
     for(const key of ['items','pairs','ineligible']){
@@ -343,7 +827,9 @@ const AuthorModel=((M,D)=>{
       replace(next.training[key],h[key],byMeaning);
     }
     const options=new Set(h.items.filter(byMeaning).flatMap(r=>Object.values(r.choices??{}).flat()));
-    replace(next.training.options,h.options,r=>options.has(r.id));
+    replace(next.training.options,h.options,r=>options.has(r.id)||byMeaning(r));
+    if(h.materials || next.training.materials)
+      next.training.materials=[...(next.training.materials??[]).filter(r=>!byMeaning(r)),...copy((h.materials??[]).filter(byMeaning))];
     replace(next.training.boards,h.boards,r=>r.meaningIds.some(id=>meanings.has(id)));
     return next;
   }
@@ -353,8 +839,8 @@ const AuthorModel=((M,D)=>{
     const dictionary={...state.dictionary,examples:state.dictionary.examples.filter(e=>!e.source || ids.has(sourceId(e.source)))};
     return {dictionary,training:state.training,lines,exercises,version};
   }
-  return {initial,release,compare,apply,inspect,issueState,current,learning,owner,fields,tables,sourceId,sources,
-    get,key,target,uid,stable,same,sync,names};
+  return {initial,release,compare,apply,inspect,issueState,current,learning,owner,fields,tables,sourceId,sources,categoryIndex,topicSelection,filterTopics,entryChanges,
+    exampleHighlights,checkSourceMark,setTranslationExample,removeExample,translationLinks,translationInTraining,replaceTranslationLink,cardTranslations,preferredMeaning,reviewNeighbors,entryMeaning,duplicates,duplicateTranslations,resolveDuplicate,prepareImport,cardSection,get,key,target,uid,stable,same,sync,names};
 })(typeof module!=='undefined'?require('../game/town-model'):TownModel,
    typeof module!=='undefined'?require('../game/dictionary'):TownDictionary);
 if(typeof module!=='undefined')module.exports=AuthorModel;

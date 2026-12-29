@@ -19,6 +19,7 @@ function workspace(dir=root){
     const {state,publish}=input;
     if(!state || !Array.isArray(state.history) || !state.town || state.dictionary?.version!==1 ||
        state.training?.version!==1)throw Error('Проверьте структуру редакции');
+    if(A.duplicates(state.dictionary).length)throw Error('Сначала разрешите совпадения значений');
     const changes=[];
     let base=before.base;
     if(publish){

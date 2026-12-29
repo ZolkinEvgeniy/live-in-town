@@ -22,6 +22,15 @@ const EditorReference = (Dictionary => {
     adjective:['base','comparative','superlative'], adverb:['base','comparative','superlative'],
     pronoun:['base','object']
   };
+  const grammarLabels = {
+    countable:'Исчисляемое',uncountable:'Неисчисляемое',plural:'Только множественное число',
+    nonGradable:'Без степеней сравнения',phrasalVerb:'Фразовый глагол',
+    cardinal:'Количественное',ordinal:'Порядковое',contraction:'Сокращённая форма'
+  };
+  const grammarOptions = {
+    noun:['countable','uncountable','plural'],verb:['phrasalVerb'],
+    adjective:['nonGradable'],adverb:['nonGradable'],numeral:['cardinal','ordinal'],clause:['contraction']
+  };
   const {norm,primary,americanVoice} = Dictionary;
   const get = (list,id) => list.find(x => x.id === id);
   const copy = v => structuredClone(v);
@@ -92,7 +101,14 @@ const EditorReference = (Dictionary => {
       }
       return matches.sort((a,b)=>a.start-b.start || b.end-a.end);
     }
-    return {rows,search,recognize};
+    function matchMeaning(entry,group,m) {
+      const en=norm(entry.en),ru=norm(primary(m)?.ru||'');
+      if (!en || !ru) return;
+      const matches=rows.filter(r=>r.entry.kind===entry.kind && r.group.role===group.role &&
+        norm(r.entry.en)===en && norm(primary(r.m)?.ru||'')===ru);
+      if (matches.length===1) return matches[0];
+    }
+    return {rows,search,recognize,matchMeaning};
   }
 
   function draft(row,reference) {
@@ -128,19 +144,36 @@ const EditorReference = (Dictionary => {
     d.defaults = [...m.formIds];
     return d;
   }
+  function fitsGrammar(form,grammar=[]) {
+    const has = flag=>form.features.includes(flag);
+    if (grammar.includes('uncountable') && has('plural')) return false;
+    if (grammar.includes('plural') && (has('singular') || has('mass'))) return false;
+    if (grammar.includes('nonGradable') && (has('comparative') || has('superlative'))) return false;
+    return true;
+  }
   function autoForms(d) {
     const grammar = d.m.grammar || [];
     const changed = !grammar.every(g=>d.originalGrammar.includes(g)) ||
       !d.originalGrammar.every(g=>grammar.includes(g));
     return d.group.forms.filter(f=>{
-      const has = flag=>f.features.includes(flag);
-      if (grammar.includes('uncountable') && has('plural')) return false;
-      if (grammar.includes('nonGradable') && (has('comparative') || has('superlative'))) return false;
-      if (changed && grammar.includes('countable') && has('plural')) {
+      if (!fitsGrammar(f,grammar)) return false;
+      if (changed && grammar.includes('countable') && f.features.includes('plural')) {
         return !d.group.forms.some(o=>o.id!==f.id && o.features.includes('plural')) || d.defaults.includes(f.id);
       }
       return d.defaults.includes(f.id);
     }).map(f=>f.id);
+  }
+  function setGrammar(group,m,grammar) {
+    // Меняем только формы, для которых изменилась применимость.
+    const selected=new Set(m.formIds);
+    for (const f of group.forms) {
+      const after=fitsGrammar(f,grammar);
+      if (after===fitsGrammar(f,m.grammar)) continue;
+      if (after) selected.add(f.id);
+      else selected.delete(f.id);
+    }
+    m.formIds=[...selected];
+    m.grammar=[...grammar];
   }
   function confirmEntry(saved,d,topics) {
     const {entry,group,m} = copy(d), result = copy(saved);
@@ -185,6 +218,7 @@ const EditorReference = (Dictionary => {
     }
     return result;
   }
-  return {roles,labels,fields,norm,get,primary,empty,catalog,draft,manual,addForm,autoForms,confirmEntry,americanVoice};
+  return {roles,labels,fields,grammarLabels,grammarOptions,norm,get,primary,empty,catalog,draft,manual,addForm,
+    autoForms,fitsGrammar,setGrammar,confirmEntry,americanVoice};
 })(typeof module!=='undefined'?require('../game/dictionary'):TownDictionary);
 if (typeof module !== 'undefined') module.exports = EditorReference;

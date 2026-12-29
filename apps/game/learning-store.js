@@ -45,6 +45,7 @@ const LearningStore = (() => {
               get:(t,id) => read(table(t).get(id)),
               rows:(t,index,key) => read(index ? table(t).index(index).getAll(key) : table(t).getAll()),
               put:(t,value) => table(t).put(value),
+              remove:(t,id) => table(t).delete(id),
               clear:t => table(t).clear()
             })).then(value => {result=value;},error => {
               try { tx.abort(); } catch {}
@@ -67,6 +68,7 @@ const LearningStore = (() => {
           get:(t,id) => maps.get(t).get(id),
           rows:(t,index,key) => [...maps.get(t).values()].filter(v=>!index || v[index]===key),
           put:(t,value) => maps.get(t).set(value.id,value),
+          remove:(t,id) => maps.get(t).delete(id),
           clear:t => maps.get(t).clear()
         });
         if (write) {

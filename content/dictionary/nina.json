@@ -1,6 +1,9 @@
 {
   "version": 1,
   "locale": "en-US",
+  "mergedMeanings": [
+    {"from":"work.properties.sense","to":"work.verb.sense","translations":{"work.properties.ru":"work.verb.ru"}}
+  ],
   "topics": [
     {"id":"food","name":"Еда и напитки"},
     {"id":"spices","name":"Специи","parentId":"food"},
@@ -4449,11 +4452,13 @@
       "entryId": "work",
       "groupId": "work.verb",
       "formIds": ["work.verb.base","work.verb.third","work.verb.ing","work.verb.past","work.verb.participle"],
-      "topicIds": ["work"],
+      "topicIds": ["work","properties"],
       "translations": [
-        {"id":"work.verb.ru","ru":"работать","primary":true,"display":true,"practice":true}
+        {"id":"work.verb.ru","ru":"работать","primary":true,"display":true,"practice":true},
+        {"id":"work.properties.ru.1","ru":"исправно действовать","primary":false,"display":true,"practice":true,"note":"О технике","exampleIds":["nina.12.48.work.properties","practice.nina.work-device"]}
       ],
-      "voiceId": "work.verb.us"
+      "voiceId": "work.verb.us",
+      "note": "О человеке или технике. I work at the library — «Я работаю в библиотеке». My oven doesn’t work — «Духовка не работает»."
     },
     {
       "id": "do.sense",
@@ -5787,19 +5792,6 @@
       ],
       "voiceId": "get.us",
       "note": "В этой фразе речь о читательском билете."
-    },
-    {
-      "id": "work.properties.sense",
-      "entryId": "work",
-      "groupId": "work.verb",
-      "formIds": ["work.verb.base","work.verb.third","work.verb.ing","work.verb.past","work.verb.participle"],
-      "topicIds": ["properties"],
-      "translations": [
-        {"id":"work.properties.ru","ru":"работать","primary":true,"display":true,"practice":true},
-        {"id":"work.properties.ru.1","ru":"исправно действовать","primary":false,"display":true,"practice":true}
-      ],
-      "voiceId": "work.verb.us",
-      "note": "О технике. My oven doesn’t work — «Духовка не работает»."
     },
     {
       "id": "do.questions.sense",
@@ -7287,7 +7279,7 @@
     {"id":"nina.12.48.my.2","meaningId":"my.sense","source":{"kind":"quest","id":12,"node":48},"en":"my","formId":"my.base"},
     {"id":"nina.12.48.oven","meaningId":"oven.sense","source":{"kind":"quest","id":12,"node":48},"en":"oven","formId":"oven.base","ru":"духовка"},
     {"id":"nina.12.48.doesn-t","meaningId":"doesn-t.sense","source":{"kind":"quest","id":12,"node":48},"en":"doesn’t","formId":"doesn-t.base"},
-    {"id":"nina.12.48.work.properties","meaningId":"work.properties.sense","source":{"kind":"quest","id":12,"node":48},"en":"work","formId":"work.verb.base"},
+    {"id":"nina.12.48.work.properties","meaningId":"work.verb.sense","source":{"kind":"quest","id":12,"node":48},"en":"work","formId":"work.verb.base"},
     {"id":"nina.12.49.look","meaningId":"look.sense","source":{"kind":"quest","id":12,"node":49},"en":"Look","formId":"look.base","ru":"Посмотри"},
     {"id":"nina.12.49.at","meaningId":"at.sense","source":{"kind":"quest","id":12,"node":49},"en":"at","formId":"at.base"},
     {"id":"nina.12.49.this","meaningId":"this.sense","source":{"kind":"quest","id":12,"node":49},"en":"this","formId":"this.base","ru":"этот"},
@@ -7999,7 +7991,7 @@
     {"id":"practice.nina.oven","meaningId":"oven.sense","en":"The pie is in the oven.","ru":"Пирог в духовке.","formId":"oven.base"},
     {"id":"practice.nina.stove","meaningId":"stove.sense","en":"There is a pan on the stove.","ru":"На плите стоит сковорода.","formId":"stove.base"},
     {"id":"practice.nina.job","meaningId":"job.sense","en":"My new job is at the library.","ru":"Теперь я работаю в библиотеке.","formId":"job.base"},
-    {"id":"practice.nina.work-device","meaningId":"work.properties.sense","en":"Does the oven work now?","ru":"Духовка теперь работает?","formId":"work.verb.base"},
+    {"id":"practice.nina.work-device","meaningId":"work.verb.sense","en":"Does the oven work now?","ru":"Духовка теперь работает?","formId":"work.verb.base"},
     {"id":"practice.nina.work-person","meaningId":"work.verb.sense","en":"I work at the library.","ru":"Я работаю в библиотеке.","formId":"work.verb.base"},
     {"id":"practice.nina.work-noun","meaningId":"work.sense","en":"I have a lot of work today.","ru":"Сегодня у меня много работы.","formId":"work.base"},
     {"id":"practice.nina.jam","meaningId":"jam.sense","en":"Would you like some apple jam?","ru":"Хочешь яблочного варенья?","formId":"jam.base"},
