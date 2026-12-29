@@ -25,7 +25,7 @@ function workspace(dir=root){
     if(publish){
       if(state.phase!=='ready')throw Error('Сначала проверьте редакцию');
       const selected=A.release(before.live,state);
-      const blockers=A.inspect(selected).filter(i=>i.level==='critical');
+      const blockers=A.inspect(selected,before.live).filter(i=>i.level==='critical');
       if(blockers.length)throw Error(blockers[0].message);
       if(before.saved?.state.phase!=='ready' || !A.same(before.saved.state,state))
         throw Error('Редакция изменилась после проверки. Сохраните и проверьте её заново.');
@@ -36,10 +36,13 @@ function workspace(dir=root){
       paths.forEach((file,i)=>{if(!A.same(data[i],Object.values(before.live)[i]))changes.push([file,data[i]]);});
       base=revision(live);
       if(state.releaseIds?.length){
+        const entries=new Map(live.dictionary.entries.map(e=>[e.id,e]));
+        state.dictionary.entries=state.dictionary.entries.map(e=>state.releaseIds.includes(e.id)?entries.get(e.id)??e:e);
         for(const id of state.releaseIds)if(state.edits[id])state.edits[id].published=true;
         delete state.releaseIds;
         state.phase='draft';
       }else{
+        state.dictionary=live.dictionary;
         for(const entry of Object.values(state.edits))entry.published=true;
         state.phase='published';
       }

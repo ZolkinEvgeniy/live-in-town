@@ -99,7 +99,10 @@
     });
     lookup.title='Найти выделенный фрагмент или разобрать всю английскую реплику';
     box.append(lookup);
-    if(source)box.append(btn('Разметка словаря',()=>author?.markup(source,english)));
+    if(source){
+      english.dataset.phraseSource=AuthorModel.sourceId(source);
+      box.append(btn('Разметка словаря',()=>author?.markup(source,english)));
+    }
     const help=group(box,'Подсказка и произношение');
     input(help,'Пояснение выражения',v,'hint');input(help,'Произношение (пусто — по тексту)',v,'say');
   }
@@ -775,9 +778,16 @@
     author=await AuthorStudio.mount({
       token,project:()=>p,replace(value){p=value;if(!['project','album'].includes(type)&&!thing()){type='project';selected=0;}render(true);},
       saved(){dirty=false;},published(value){base=structuredClone(value);dirty=false;},
-      goto(s){
+      goto(s,selection){
         select(s.kind==='quest'?'quests':s.kind,s.id);
         if(s.kind!=='mail')openDialogueEntry(s.answer?'answer-'+s.answer:'node-'+s.node);
+        const area=$('form').querySelector('[data-phrase-source="'+CSS.escape(AuthorModel.sourceId(s))+'"]');
+        if(!area)return;
+        if(selection?.text && area.value.startsWith(selection.text,selection.start)){
+          area.focus({preventScroll:true});
+          area.setSelectionRange(selection.start,selection.start+selection.text.length);
+          area.scrollIntoView({block:'center'});
+        }else if(s.kind==='mail')area.scrollIntoView({block:'center'});
       },
       test(){tab='test';render(true);}
     });

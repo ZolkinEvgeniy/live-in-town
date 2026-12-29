@@ -50,7 +50,7 @@ const AuthorStudio=(()=>{
     const recovery='recover.'+bridge.token;
     let storage,server,live,state,managed=false,dirty=false,mode='project',issues=[],lines,rendering=false;
     const place=settings.place??{};
-    let current,translationView,back=[],pendingSource,previousScroll=0,beforeSearch=place.beforeSearch;
+    let current,translationView,back=[],pendingSource,pendingSelection,previousScroll=0,beforeSearch=place.beforeSearch;
     let reviewOrder=[],reviewContext,recentOrder;
     let expanded=new Set(place.expanded),collapsed=new Set(place.collapsed),checked=new Set();
     let pack,choices=new Map(),reports=false,issueFilter={},activeFilters={...settings.filters},query=place.query??'',sort=place.sort??'',timer;
@@ -182,11 +182,12 @@ const AuthorStudio=(()=>{
       applyState(next.state);current=next.current;touch();render();
     }
     function conflict(remote,local=state){
-      const theirs=remote.saved?.state??remote.live;
+      const theirs=remote.saved?.base===remote.base?remote.saved.state:A.initial(remote.live,remote.live.town);
       const diff=differences(theirs,local);
       modal('Сравнение редакций',text('Текущий ввод сохранён отдельно. Выберите основу дальнейшей работы.'),...diff.slice(0,30),
         bar(button('Скачать мою копию',()=>download('local.json',local)),button('Загрузить сохранённую',()=>{
-          server=remote;live=remote.live;applyState(copy(remote.saved?.base===remote.base?theirs:A.initial(live,live.town)));
+          server=remote;live=remote.live;applyState(copy(theirs));
+          undo=[];redo=[];checked.clear();bridge.saved();
           dirty=false;dialog.close();render();
         }),primary('Восстановить мою как черновик',()=>{
           if(!confirm('Перенести мою копию в рабочую область? Перед сохранением проверьте отличия.'))return;
@@ -221,19 +222,19 @@ const AuthorStudio=(()=>{
     async function save(publish=false){
       if(rendering)return;
       if(resolveEdits())return;
-      rendering=true;root.inert=true;main.inert=true;$('save').disabled=true;
+      rendering=true;nav.inert=true;root.inert=true;main.inert=true;$('save').disabled=true;
       try{
         clearTimeout(autosave);
         state.town=bridge.project();
         if(townStandalone){
           if(publish)throw Error('Для публикации в файлы проекта запустите npm start');
           const latest=await fetchState();
-          if(latest.revision!==server.revision)return conflict(latest);
+          if(latest.revision!==server.revision){await backup();return conflict(latest);}
           const value=copy(info());await storage('working',value);server.saved=value;server.revision=value.at;
         }else{
           const res=await fetch('../api/author',{method:'PUT',headers:{'Content-Type':'application/json'},
             body:JSON.stringify({revision:server.revision,base:server.base,state,publish})});
-          if(res.status===409)return conflict(await fetchState());
+          if(res.status===409){await backup();return conflict(await fetchState());}
           if(!res.ok)throw Error(await res.text());
           server={...server,...await res.json()};
           if(publish){
@@ -244,7 +245,7 @@ const AuthorStudio=(()=>{
         dirty=false;managed=true;bridge.saved();await storage?.(recovery,null);
         render();notice(publish?'Редакция опубликована':'Рабочая редакция сохранена. Игра не изменилась.');
       }catch(e){notice(e.message,true);await backup();}
-      finally{rendering=false;root.inert=false;main.inert=false;$('save').disabled=false;}
+      finally{rendering=false;nav.inert=false;root.inert=false;main.inert=false;$('save').disabled=false;}
     }
     function differences(from,to){
       const diff=[];
@@ -283,7 +284,7 @@ const AuthorStudio=(()=>{
         delete state.releaseIds;
         return modal('Проверка связанных записей',text(error.message),button('Проверить весь проект',publication));
       }
-      const diff=differences(live,release),critical=A.inspect(release).filter(x=>x.level==='critical');
+      const diff=differences(live,release),critical=A.inspect(release,live).filter(x=>x.level==='critical');
       const next={draft:'testing',testing:'ready',ready:'published'}[state.phase];
       const action=async()=>{
         if(critical.length && next!=='testing')throw Error('Сначала исправьте критические ошибки');
@@ -1590,7 +1591,7 @@ const AuthorStudio=(()=>{
           button('▶ Прослушать',()=>speak(spoken())));
       }
       const forms=details('Формы и произношение · en-US',e.kind==='word',
-        small('Написание и голос формы общие для группы. Флажки относятся только к этому значению.'),
+        small('Написание и голос формы общие для группы. Флажки относятся только к этому значению. Пустые новые формы без привязок не публикуются.'),
         bar(button('Из справочника',()=>confirmForms(e,m,g)),button('Вернуть автовыбор',()=>change(()=>{
           m.formIds=g.forms.filter(f=>R.fitsGrammar(f,m.grammar)).map(f=>f.id);
         }))),e.voices.length?voicePick(m):null,
@@ -1857,13 +1858,23 @@ const AuthorStudio=(()=>{
     }
     function training(m,change){
       const h=state.training,item=h.items.find(i=>i.meaningId===m.id),pair=h.pairs.find(p=>p.meaningId===m.id);
+      const entry=get(state.dictionary.entries,m.entryId),group=get(entry.groups,m.groupId);
+      function trainingForm(){
+        const names={'':'Заголовок записи'};
+        for(const f of group.forms)if(m.formIds.includes(f.id))
+          names[f.id]=f.en+' · '+(R.labels[f.features.join(' ')]||f.features.join(' '));
+        if(item.formId && !Object.hasOwn(names,item.formId))names[item.formId]='Недоступная форма · '+(get(group.forms,item.formId)?.en||item.formId);
+        const control=select(names,item.formId??'',id=>change(()=>{if(id)item.formId=id;else delete item.formId;}));
+        control.dataset.field='formId';
+        return field('Форма в заданиях',control);
+      }
       function translationList(row,kind){
         const isPair=kind==='pair';
         const list=details(isPair?'Переводы для пар':'Переводы в заданиях',false,...m.translations.map(t=>{
           const checked=row.translationIds.includes(t.id);
           const node=tick(t.ru,checked,v=>change(()=>row.translationIds=split(row.translationIds,t.id,v)));
           node.firstChild.dataset.translation=t.id;
-          node.firstChild.disabled=checked ? (t.primary || (isPair && row.translationIds.length===1)) :
+          node.firstChild.disabled=checked ? (isPair?row.translationIds.length===1 || t.primary && t.practice:t.primary) :
             !t.practice || (isPair && !item?.translationIds.includes(t.id));
           return node;
         }));
@@ -1889,6 +1900,7 @@ const AuthorStudio=(()=>{
           h.items.push({meaningId:m.id,translationIds:[R.primary(m).id],formId:m.formIds[0],exampleIds:[],cards:['en-ru','ru-en'],
             ...(get(state.dictionary.entries,m.entryId).kind==='pattern'?{useFilledExample:true}:{})});
         })),
+        item && entry.kind==='word' && trainingForm(),
         item && translationList(item,'item'),
         pair && translationList(pair,'pair'),
         ...data.exercises.map(x=>{
@@ -1914,7 +1926,10 @@ const AuthorStudio=(()=>{
             const optionNames={'':'Выберите вариант'};
             for(const o of h.options){
               const other=get(state.dictionary.meanings,o.meaningId);
-              optionNames[o.id]=other?get(state.dictionary.entries,other.entryId).en+' · '+(get(other.translations,o.translationId)?.ru||'без перевода'):o.en+' · '+o.ru;
+              const otherEntry=other && get(state.dictionary.entries,other.entryId);
+              const role=otherEntry?get(otherEntry.groups,other.groupId)?.role:o.role;
+              if(role!==group.role && !wrong.includes(o.id))continue;
+              optionNames[o.id]=(role!==group.role?'Другая часть речи · ':'')+(otherEntry?otherEntry.en+' · '+(get(other.translations,o.translationId)?.ru||'без перевода'):o.en+' · '+o.ru);
             }
             for(let n=0;n<3;n++){
               const control=select(optionNames,wrong[n],v=>change(()=>{
@@ -1962,14 +1977,28 @@ const AuthorStudio=(()=>{
           });
         }));
     }
-    function simulate(id,exercise='1',actual=false){
+    function simulate(id,exercise='1',actual=false,preferred){
       const view=actual?real:full;
       const task=view?.eligible(id,exercise),card=view?.card(id);
       const body=box();
       if(!task?.ready)body.append(text(actual?'В тестовом профиле пока нет подходящих встреч или материалов.':'Материал не готов. Проверьте раздел «Упражнения».'));
       else if(exercise==='1'){
-        const flip=el('div','',title(task.ru),text(task.en),text(card.examples.find(x=>x.highlights.some(h=>h.id===task.target.exampleId))?.en||''));flip.hidden=true;
-        body.append(title(card.en),button('Показать ответ',()=>flip.hidden=false),flip,button('▶ Прослушать',()=>speak(task.voice?.say)));
+        const names={'en-ru':'Английский → русский','ru-en':'Русский → английский','audio-ru':'Аудио → перевод'};
+        const direction=task.directions.includes(preferred)?preferred:task.directions[0];
+        const reverse=direction==='ru-en',audio=direction==='audio-ru';
+        const sample=card.examples.find(x=>x.highlights.some(h=>h.id===task.target.exampleId));
+        const flip=el('div','',title(reverse?task.en:task.ru),audio?text(task.en):null,
+          sample?text(sample.en):null,sample?.ru?small(sample.ru):null);
+        flip.hidden=true;
+        const listen=button('▶ Прослушать',()=>speak(task.voice?.say));
+        if(reverse)flip.append(listen);
+        const reveal=button('Показать ответ',()=>{flip.hidden=false;reveal.hidden=true;});
+        body.append(field('Направление',select(Object.fromEntries(task.directions.map(d=>[d,names[d]])),direction,
+          v=>simulate(id,exercise,actual,v),'Направление')));
+        if(!audio)body.append(title(reverse?task.ru:task.en));
+        if(!reverse)body.append(listen);
+        body.append(reveal,flip);
+        preferred=direction;
       }else if(['2','3'].includes(exercise)){
         const key=exercise==='2'?'ru':'en',result=text('');
         body.append(title(exercise==='2'?task.en:task.ru));
@@ -1978,17 +2007,24 @@ const AuthorStudio=(()=>{
         body.append(result);
       }else{
         const board=view.board(task.boards[0],exercise),columns=[box(),box()];
-        let first;const hidden=exercise==='4b';
+        let first,waiting=false;const hidden=exercise==='4b';
         for(const [side,key] of ['en','ru'].entries()){
           const rows=board.targets.map(t=>view.eligible(t.meaningId,exercise,t)).sort((a,b)=>a[key].localeCompare(b[key]));
           for(const row of rows){
             const b=button(hidden?'?':row[key],()=>{
+              if(waiting)return;
               if(first?.side===side){if(hidden)first.b.textContent='?';first.b.classList.remove('au-active');first=null;}
               b.classList.add('au-active');b.textContent=row[key];
               if(!first){first={b,side,row};return;}
               const pair=first;first=null;
               if(pair.row.target.meaningId===row.target.meaningId){pair.b.disabled=b.disabled=true;}
-              else{pair.b.classList.remove('au-active');b.classList.remove('au-active');if(hidden)setTimeout(()=>{pair.b.textContent=b.textContent='?';},550);}
+              else{
+                pair.b.classList.remove('au-active');b.classList.remove('au-active');
+                if(hidden){
+                  waiting=true;
+                  setTimeout(()=>{pair.b.textContent=b.textContent='?';waiting=false;},550);
+                }
+              }
             });
             columns[side].append(b);
           }
@@ -1996,10 +2032,13 @@ const AuthorStudio=(()=>{
         body.append(el('div','au-grid',...columns));
       }
       modal(exercises[exercise],small((actual?'Тестовый профиль':'Проверить материал · встреча смоделирована')+' · '+phases[state.phase]),
-        bar(button('Материал',()=>simulate(id,exercise)),button('По прохождению',()=>simulate(id,exercise,true)),
-        button('Повторить',()=>simulate(id,exercise,actual))),body);
+        bar(button('Материал',()=>simulate(id,exercise,false,preferred)),button('По прохождению',()=>simulate(id,exercise,true,preferred)),
+        button('Повторить',()=>simulate(id,exercise,actual,preferred))),body);
     }
-    function goLine(source){dialog.close();switchTo('project');bridge.goto(source);}
+    function goLine(source){
+      dialog.close();switchTo('project');
+      bridge.goto(source,pendingSource && A.sourceId(source)===A.sourceId(pendingSource)?pendingSelection:null);
+    }
     function pickLine(m){
       const q=input('','Текст или номер реплики'),body=box();
       function draw(){body.replaceChildren(...[...lines.values()].filter(l=>D.norm(l.id+' '+l.en+' '+l.ru).includes(D.norm(q.value)))
@@ -2115,10 +2154,23 @@ const AuthorStudio=(()=>{
     }
     function annotation(line,preferred,selection){
       const d=state.dictionary;
-      const meanings=select(meaningList(),preferred||current||d.meanings[0].id),forms=el('div','');
+      const catalog=R.catalog({...d,projectIds:d.meanings.map(x=>x.id)},R.empty());
+      const proposals=catalog.recognize(line.en),existing=d.examples.filter(e=>e.source && A.sourceId(e.source)===line.id);
+      let initial=preferred;
+      if(selection?.text){
+        const linked=existing.filter(e=>{
+          const span=D.highlights(line,e)?.en;
+          return span?.start===selection.start && e.en===selection.text;
+        }).map(e=>e.meaningId);
+        const matches=new Set(linked.length?linked:proposals.filter(p=>p.start===selection.start && p.en===selection.text).map(p=>p.row.m.id));
+        if(matches.size===1)initial=[...matches][0];
+      }
+      const meanings=select({'':'Выберите значение',...meaningList()},initial??''),forms=el('div','');
       let form;
       function formList(fragment){
-        const m=get(d.meanings,meanings.value),g=get(get(d.entries,m.entryId).groups,m.groupId);
+        const m=get(d.meanings,meanings.value);
+        if(!m){forms.replaceChildren();return;}
+        const g=get(get(d.entries,m.entryId).groups,m.groupId);
         const fs=g.forms.filter(f=>m.formIds.includes(f.id));
         form=select({'':'Без формы',...Object.fromEntries(fs.map(f=>[f.id,f.en]))},fs.find(f=>D.norm(f.en)===D.norm(fragment))?.id);
         forms.replaceChildren(field('Форма',form));
@@ -2130,8 +2182,6 @@ const AuthorStudio=(()=>{
         pick.set(en,start);
       }
       if(selection?.text)set(selection.text,selection.start);
-      const catalog=R.catalog({...d,projectIds:d.meanings.map(x=>x.id)},R.empty());
-      const proposals=catalog.recognize(line.en),existing=d.examples.filter(e=>e.source && A.sourceId(e.source)===line.id);
       const suggestions=bar(...proposals.map(({row,en,start})=>button(en+' · '+R.primary(row.m).ru,()=>set(en,start,row.m.id),'au-chip')));
       const more=ref.recognize(line.en).filter(x=>!get(d.meanings,x.row.m.id));
       modal('Разметка словаря',small(line.title+' · '+line.id),...pick.texts,
@@ -2141,18 +2191,23 @@ const AuthorStudio=(()=>{
         details('Из проекта',true,suggestions),details('Справочник en-US',false,...more.map(({row})=>button(meaningNameFromRef(row),()=>createEntry(row.entry.en)))),
         ...pick.controls,
         field('Значение',meanings),forms,bar(primary('Подтвердить привязку',()=>{
+          if(!meanings.value)throw Error('Выберите значение для выделенного фрагмента');
           const e={id:uid('example'),source:copy(line.source),meaningId:meanings.value,...pick.read()};
           if(form.value)e.formId=form.value;
           A.checkSourceMark(d,line,e,e);
           mutate(()=>d.examples.push(e),get(d.meanings,e.meaningId).entryId);annotation(line,e.meaningId);
-        }),button('Открыть карточку',()=>{dialog.close();switchTo('dictionary');choose(meanings.value);}),
+        }),button('Открыть карточку',()=>{
+          if(!meanings.value)throw Error('Сначала выберите значение');
+          dialog.close();choose(meanings.value);
+        }),
         button('Создать запись',()=>createEntry(pick.match.value)),button('Вернуться к реплике',()=>goLine(line.source))));
       function meaningNameFromRef(row){return row.entry.en+' · '+R.primary(row.m).ru;}
     }
     function markup(source,english){
       state.town=bridge.project();pendingSource=source;
       const line=A.sources(state.town).find(l=>l.id===A.sourceId(source));
-      if(line)annotation(line,null,{text:english.value.slice(english.selectionStart,english.selectionEnd),start:english.selectionStart});
+      pendingSelection={text:english.value.slice(english.selectionStart,english.selectionEnd),start:english.selectionStart};
+      if(line)annotation(line,null,pendingSelection);
     }
 
     let inbox=[];
@@ -2225,7 +2280,7 @@ const AuthorStudio=(()=>{
       reviewDuplicates(next,(resolved,decisions)=>confirmImport(resolved,report,accepted,decisions));
     }
     function confirmImport(next,report,accepted,decisions){
-      const issuesNext=A.inspect(next);
+      const issuesNext=A.inspect(next,live);
       const before=new Set(issues.map(x=>x.id));
       const newIssues=issuesNext.filter(x=>!before.has(x.id));
       const problems=newIssues.map(i=>text(levels[i.level]+' · '+i.message));
@@ -2403,6 +2458,10 @@ const AuthorStudio=(()=>{
             const panel=root.querySelector('.au-card');
             const section=panel.querySelector('[data-section="'+A.cardSection(i)+'"]')??panel.querySelector('[data-section="properties"]');
             if(section){
+              if(i.type==='training' && i.field.startsWith('choices.')){
+                const controls=[...section.querySelectorAll('[data-choice^="'+CSS.escape(i.field.slice(8))+'-"]')];
+                return revealSection(panel,section,controls.find(n=>!n.value)??controls[0]);
+              }
               if(i.type==='example'){
                 const row=section.querySelector('[data-example-row="'+CSS.escape(i.key)+'"]');
                 if(row)return revealSection(panel,section,row.querySelector('[data-field="'+CSS.escape(i.field)+'"]')??row.querySelector('input'));
@@ -2420,7 +2479,7 @@ const AuthorStudio=(()=>{
     function preview(){return A.learning(state,data.exercises,'draft-'+bridge.token+'-'+serial);}
     function test(){dialog.close();switchTo('project');bridge.test();}
     function updateIndex(){
-      issues=A.inspect(state);prepareViews();status();redraw?.();
+      issues=A.inspect(state,live);prepareViews();status();redraw?.();
       const meaning=get(state.dictionary.meanings,current);
       if(meaning){
         const entry=get(state.dictionary.entries,meaning.entryId);
@@ -2499,7 +2558,7 @@ const AuthorStudio=(()=>{
       hideTip();
       rememberSections();
       state.town=bridge.project();
-      issues=A.inspect(state);lines=new Map(A.sources(state.town).map(l=>[l.id,l]));
+      issues=A.inspect(state,live);lines=new Map(A.sources(state.town).map(l=>[l.id,l]));
       const project=mode==='project';
       main.hidden=!project;root.hidden=project;document.body.classList.toggle('au-mode',!project);
       nav.replaceChildren(...Object.entries({project:'Проект',dictionary:'Словарь',import:'Импорт',issues:'Проблемы'}).map(([k,v])=>{
@@ -2530,8 +2589,13 @@ const AuthorStudio=(()=>{
     }
     window.addEventListener('hashchange',followLink);followLink();
     document.addEventListener('keydown',event=>{
-      if(mode==='project'||document.querySelector('.au-dialog[open],.au-toc-trigger[aria-expanded="true"]'))return;
-      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();save();}
+      if((event.ctrlKey||event.metaKey) && !event.altKey && !event.shiftKey &&
+        (event.code==='KeyS'||event.key.toLowerCase()==='s')){
+        event.preventDefault();
+        if(!document.querySelector('dialog[open]') && !event.repeat)$('save').click();
+        return;
+      }
+      if(rendering||mode==='project'||document.querySelector('.au-dialog[open],.au-toc-trigger[aria-expanded="true"]'))return;
       if(event.key==='/' && !/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)){event.preventDefault();$('dictionary-search')?.focus();}
       if(event.key==='Escape' && mode==='dictionary'){settings.wide='';settings.focus='list';render();$('dictionary-search')?.focus();}
     });

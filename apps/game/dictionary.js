@@ -104,36 +104,37 @@ const TownDictionary = (() => {
       fill(entry.en,'en')===e.en && m.translations.some(tr=>fill(tr.ru,'ru')===e.ru);
   }
 
+  const sameWord=(t,a,b)=>a===b || [...t.synonyms.values()].some(s=>s.confirmed && s.ends.includes(a) && s.ends.includes(b));
+  function choiceOptions(t,row,ids) {
+    if (ids?.length!==3 || new Set(ids).size!==3) return null;
+    const item=t.items.get(row.m.id);
+    const english=new Set([...row.terms,...(item?.excludeEn ?? []).map(norm),
+      ...row.group.forms.flatMap(f=>[f.en,...(f.alternatives??[])]).map(norm)]);
+    const russian=new Set([...row.ru,...row.m.translations.map(tr=>norm(tr.ru))]);
+    const options=[];
+    for (const id of ids) {
+      const option=t.options.get(id);
+      if (!option) return null;
+      let {en,ru,role}=option;
+      if (option.meaningId) {
+        const m=t.meanings.get(option.meaningId), tr=t.translations.get(option.translationId);
+        if (!m || tr?.meaningId!==m.id || !tr.practice || sameWord(t,row.m.id,m.id)) return null;
+        en=t.entries.get(m.entryId)?.en;
+        ru=tr.ru;
+        role=t.groups.get(m.groupId)?.role;
+      }
+      if (!en?.trim() || !ru?.trim() || role!==row.group.role || /[{}]/.test(en+ru) ||
+          english.has(norm(en)) || russian.has(norm(ru))) return null;
+      english.add(norm(en));
+      russian.add(norm(ru));
+      options.push({id,en,ru});
+    }
+    return options;
+  }
+
   // Пригодность проверяем отдельно для каждого значения и упражнения.
   function practice(t,rows,seen,audio) {
     const no = reason=>({ready:false,reason});
-    const sameWord=(a,b)=>a===b || [...t.synonyms.values()].some(s=>s.confirmed && s.ends.includes(a) && s.ends.includes(b));
-    function alternatives(row,ids) {
-      if (ids?.length!==3 || new Set(ids).size!==3) return null;
-      const item=t.items.get(row.m.id);
-      const english=new Set([...row.terms,...(item.excludeEn ?? []).map(norm),
-        ...row.group.forms.flatMap(f=>[f.en,...(f.alternatives??[])]).map(norm)]);
-      const russian=new Set([...row.ru,...row.m.translations.map(tr=>norm(tr.ru))]);
-      const options=[];
-      for (const id of ids) {
-        const option=t.options.get(id);
-        if (!option) return null;
-        let {en,ru,role}=option;
-        if (option.meaningId) {
-          const m=t.meanings.get(option.meaningId), tr=t.translations.get(option.translationId);
-          if (!m || tr?.meaningId!==m.id || !tr.practice || sameWord(row.m.id,m.id)) return null;
-          en=t.entries.get(m.entryId).en;
-          ru=tr.ru;
-          role=t.groups.get(m.groupId).role;
-        }
-        if (!en || !ru || role!==row.group.role || /[{}]/.test(en+ru) ||
-            english.has(norm(en)) || russian.has(norm(ru))) return null;
-        english.add(norm(en));
-        russian.add(norm(ru));
-        options.push({id,en,ru});
-      }
-      return options;
-    }
     function candidate(meaningId,exerciseId,request={}) {
       const exercise=t.exercises.get(exerciseId);
       if (!exercise?.enabled) return no('disabled');
@@ -169,7 +170,7 @@ const TownDictionary = (() => {
         !d.startsWith('audio-') || (audio && speech));
       if ((request.direction && !directions.includes(request.direction)) ||
           (exercise.directions && !directions.length)) return no('noDirection');
-      const options=exercise.mode==='choice' ? alternatives(row,material.settings.optionIds) : [];
+      const options=exercise.mode==='choice' ? choiceOptions(t,row,material.settings.optionIds) : [];
       if (!options) return no('invalidChoices');
       return {ready:true,exerciseId,target:{meaningId,exampleId:example.id,formId,translationId},
         en:pattern ? example.en : t.forms.get(formId)?.en ?? row.title,
@@ -184,7 +185,7 @@ const TownDictionary = (() => {
       for (const a of picks) for (const b of picks) {
         if (a===b) continue;
         const other=rows.get(b.target.meaningId);
-        if (sameWord(a.target.meaningId,b.target.meaningId) || other.terms.includes(norm(a.en)) ||
+        if (sameWord(t,a.target.meaningId,b.target.meaningId) || other.terms.includes(norm(a.en)) ||
             other.m.translations.some(tr=>norm(tr.ru)===norm(a.ru))) return no('ambiguousBoard');
       }
       return {ready:true,boardId,exerciseId,targets:picks.map(p=>p.target)};
@@ -340,6 +341,6 @@ const TownDictionary = (() => {
     }
     return {search,sections,card,forSource,...practice(t,rows,seen,audio)};
   }
-  return {norm,primary,americanVoice,lexeme,score,highlights,practiceHighlights,voice,fitsSlot,filled,view};
+  return {norm,primary,americanVoice,lexeme,score,highlights,practiceHighlights,voice,fitsSlot,filled,choiceOptions,view};
 })();
 if (typeof module!=='undefined') module.exports=TownDictionary;

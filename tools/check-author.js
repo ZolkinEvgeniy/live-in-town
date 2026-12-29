@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {learningData}=require('./learning-data');
 const {workspace}=require('./author');
 const A=require('../apps/editor/author-model');
+const R=require('../apps/editor/reference');
 const P=require('../apps/editor/material-package');
 const {town,root,readTown}=require('./project');
 const location=path.join(root,'tests/import/packages');
@@ -12,6 +13,22 @@ function file(name,relative){
 }
 async function check(){
   const state=A.initial(learningData(),readTown()),packages=new Map();
+  {
+    const draft=structuredClone(state),h=draft.training;
+    const item=h.items.find(i=>i.meaningId==='oven.sense');
+    const errors=()=>A.inspect(draft).filter(i=>i.type==='training' && i.key===item.meaningId).map(i=>i.field);
+    assert.deepEqual(errors(),[]);
+    const original=item.choices['2'][0];
+    item.choices['2'][0]='alt.adjective.fresh';
+    assert.deepEqual(errors(),['choices.2']);
+    item.choices['2'][0]=original;
+    const option=A.get(h.options,original);
+    option.en='ovens';
+    assert.deepEqual(errors(),['choices.2','choices.3']);
+    option.en='fridge';
+    item.formId='missing';
+    assert.deepEqual(errors(),['formId']);
+  }
   {
     const d=state.dictionary,lines=A.sources(state.town);
     const hit=id=>{
@@ -441,6 +458,35 @@ async function check(){
     const published=server.save({...ready,state:{...updated,phase:'ready'},publish:true});
     assert.equal(published.base,server.load().base);
     assert.equal(server.load().saved.state.phase,'published');
+    // Незадействованная форма не мешает выпуску и остаётся в черновике до публикации.
+    const draft=structuredClone(server.load().saved.state),d=draft.dictionary;
+    const {entry,group,m}=R.manual('sand','noun');
+    m.translations[0].ru='песок';m.topicIds=[d.topics[0].id];
+    d.entries.push(entry);d.meanings.push(m);
+    const plural=group.forms.find(f=>f.features.includes('plural'));
+    const invalid=()=>A.inspect(draft).some(i=>i.key===plural.id && i.level==='critical');
+    assert(invalid());
+    R.setGrammar(group,m,['uncountable']);
+    assert(!invalid());
+    const next=A.release(server.load().live,draft);
+    assert.equal(A.get(next.dictionary.entries,entry.id).groups[0].forms.length,1);
+    assert.equal(group.forms.length,2);
+    const other=R.manual('sand','noun',entry).m;
+    d.meanings.push(other);
+    assert(invalid());
+    d.meanings.pop();
+    draft.phase='ready';draft.releaseIds=[entry.id];
+    const review=server.save({...published,state:draft});
+    assert.equal(A.get(review.saved.state.dictionary.entries,entry.id).groups[0].forms.length,2);
+    server.save({...review,state:draft,publish:true});
+    const after=server.load(),word=A.get(after.live.dictionary.entries,entry.id);
+    assert.equal(word.groups[0].forms.length,1);
+    assert(!A.get(word.voices,plural.voiceId));
+    assert.deepEqual(A.get(after.saved.state.dictionary.entries,entry.id),word);
+    const edited=structuredClone(after.saved.state),oldForm=A.get(edited.dictionary.entries,entry.id).groups[0].forms[0];
+    oldForm.en='';
+    A.get(edited.dictionary.meanings,m.id).formIds=[];
+    assert(A.inspect(edited,after.live).some(i=>i.type==='form' && i.key===oldForm.id && i.level==='critical'));
   }finally{
     assert.equal(path.dirname(fs.realpathSync(folder)),fs.realpathSync(os.tmpdir()));
     assert(path.basename(folder).startsWith('town-author-'));

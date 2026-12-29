@@ -431,7 +431,23 @@ const AuthorModel=((M,D)=>{
       get(d.meanings,c.type==='example'?get(d.examples,c.key)?.meaningId:c.key);
     return meaning?.entryId;
   }
-  function inspect(state){
+  // Ручное создание заранее добавляет поля форм. Не публикуем пустые заготовки,
+  // снятые у всех значений, но оставляем их доступными до публикации.
+  function unusedForms(state,live){
+    const {dictionary:d,training:h}=state;
+    const reserved=new Set(d.meanings.flatMap(m=>[...m.formIds,...(m.parts??[]).map(p=>p.formId)]));
+    for(const row of [...d.examples,...d.homophones,...h.items,...(h.materials??[])]){
+      reserved.add(row.formId);
+      for(const binding of Object.values(row.bindings??{}))reserved.add(binding?.formId);
+    }
+    const ids=new Set();
+    for(const e of d.entries)for(const g of e.groups)for(const f of g.forms)
+      if(typeof f.id==='string' && f.id.startsWith('local.') && !f.en?.trim() && !f.alternatives?.length && !reserved.has(f.id))ids.add(f.id);
+    if(ids.size && live)for(const e of live.dictionary.entries)
+      for(const g of e.groups)for(const f of g.forms)ids.delete(f.id);
+    return ids;
+  }
+  function inspect(state,live){
     const {dictionary:d,training:h,town:t}=state,rows=tables(state),issues=[];
     const lines=new Map(sources(t).map(l=>[l.id,l]));
     const add=(level,type,key,field,message,entryId,meaningId)=>{
@@ -470,10 +486,11 @@ const AuthorModel=((M,D)=>{
         markedSources.add(key);
       }
     }
+    const unused=unusedForms(state,live);
     for(const e of d.entries){
       if(!e.en?.trim() || !d.meanings.some(m=>m.entryId===e.id))add('critical','entry',e.id,'en','Заполните заголовок и добавьте значение');
       for(const v of e.voices)if(!v.ipa?.trim())add('warning','voice',v.id,'ipa','Нет транскрипции en-US',e.id);
-      for(const g of e.groups)for(const f of g.forms)if(!f.en?.trim() || !get(e.voices,f.voiceId))
+      for(const g of e.groups)for(const f of g.forms)if(!unused.has(f.id) && (!f.en?.trim() || !get(e.voices,f.voiceId)))
         add('critical','form',f.id,'en','Не заполнена форма или её произношение',e.id);
     }
     const slotTables={meanings:new Map(d.meanings.map(x=>[x.id,x])),entries:new Map(d.entries.map(x=>[x.id,x])),
@@ -482,6 +499,7 @@ const AuthorModel=((M,D)=>{
       const e=get(d.entries,m.entryId),g=e && get(e.groups,m.groupId);
       const problem=(field,message,level='critical')=>add(level,'meaning',m.id,field,message,m.entryId,m.id);
       if(!g || m.formIds.some(id=>!get(g.forms,id)) || m.voiceId && !get(e.voices,m.voiceId))problem('groupId','Проверьте грамматическую группу, формы и голос');
+      else if(e.kind==='word' && !m.formIds.length)problem('groupId','Выберите хотя бы одну форму слова');
       if(!m.topicIds.length || m.topicIds.some(id=>!get(d.topics,id)))problem('topicIds','Выберите существующую тему');
       if(m.translations.filter(tr=>tr.primary).length!==1 || m.translations.some(tr=>!tr.ru?.trim()))problem('translations','Нужны переводы и один основной вариант');
       const repeats=duplicateTranslations(m);
@@ -513,22 +531,23 @@ const AuthorModel=((M,D)=>{
         seen.add(dir.from);
       }
     }
+    const choiceTables={...slotTables,synonyms:d.synonyms,
+      groups:new Map(d.entries.flatMap(e=>e.groups.map(g=>[g.id,g]))),
+      translations:new Map(d.meanings.flatMap(m=>m.translations.map(t=>[t.id,{...t,meaningId:m.id}]))),
+      items:new Map(h.items.map(item=>[item.meaningId,item])),options:new Map(h.options.map(o=>[o.id,o]))};
     for(const item of h.items){
-      const m=get(d.meanings,item.meaningId);
+      const m=choiceTables.meanings.get(item.meaningId);
       if(!m){add('critical','training',item.meaningId,'meaningId','Не найдено значение');continue;}
+      const entry=choiceTables.entries.get(m.entryId);
+      if(!entry || !get(entry.groups,m.groupId))continue;
+      if(item.formId && !m.formIds.includes(item.formId))
+        add('error','training',m.id,'formId','Выберите доступную форму для заданий',m.entryId,m.id);
+      if(!item.choices)continue;
+      const row=D.lexeme(entry,m,examples.get(m.id));
       for(const id of ['2','3']){
-        if(!item.choices || m.disabled?.includes(id))continue;
-        const ids=item.choices[id]??[];
-        const ru=new Set(m.translations.map(x=>D.norm(x.ru)));
-        const en=new Set([get(d.entries,m.entryId)?.en,...(m.spellings??[]),...(item.excludeEn??[])].filter(Boolean).map(D.norm));
-        let bad=ids.length!==3;
-        for(const key of ids){
-          const opt=get(h.options,key),other=opt?.meaningId && get(d.meanings,opt.meaningId);
-          const a=other?get(d.entries,other.entryId)?.en:opt?.en,b=other?get(other.translations,opt.translationId)?.ru:opt?.ru;
-          if(!a||!b || en.has(D.norm(a)) || ru.has(D.norm(b)))bad=true;
-          else{en.add(D.norm(a));ru.add(D.norm(b));}
-        }
-        if(bad)add('error','training',m.id,'choices.'+id,'№ '+id+' · нужны три разных неверных варианта',m.entryId,m.id);
+        if(m.disabled?.includes(id))continue;
+        if(!D.choiceOptions(choiceTables,row,item.choices[id]))
+          add('error','training',m.id,'choices.'+id,'№ '+id+' · нужны три разных неверных варианта той же части речи. Проверьте формы, переводы и синонимы.',m.entryId,m.id);
       }
     }
     for(const link of d.homophones){
@@ -539,7 +558,8 @@ const AuthorModel=((M,D)=>{
     }
     for(const pair of h.pairs){
       const m=get(d.meanings,pair.meaningId);
-      if(!m || !pair.translationIds.length || pair.translationIds.some(id=>!get(m.translations,id)?.practice))
+      const item=choiceTables.items.get(pair.meaningId);
+      if(!m || !pair.translationIds.length || pair.translationIds.some(id=>!get(m.translations,id)?.practice || !item?.translationIds.includes(id)))
         add('error','pair',pair.meaningId,'translationIds','Проверьте переводы пары',m?.entryId,m?.id);
     }
     for(const board of h.boards)if(board.meaningIds.length!==5 || new Set(board.meaningIds).size!==5 ||
@@ -791,6 +811,22 @@ const AuthorModel=((M,D)=>{
   }
   // Публикация выбранных карточек не захватывает соседние черновики или изменения сюжета.
   function release(live,state){
+    const unused=unusedForms(state,live);
+    if(unused.size){
+      const entries=state.dictionary.entries.map(entry=>{
+        if(!entry.groups.some(g=>g.forms.some(f=>unused.has(f.id))))return entry;
+        const e=copy(entry),voices=new Set();
+        for(const g of e.groups)g.forms=g.forms.filter(f=>{
+          if(!unused.has(f.id))return true;
+          voices.add(f.voiceId);return false;
+        });
+        for(const g of e.groups)for(const f of g.forms)voices.delete(f.voiceId);
+        for(const m of state.dictionary.meanings)if(m.entryId===e.id)voices.delete(m.voiceId);
+        e.voices=e.voices.filter(v=>!voices.has(v.id)||v.ipa||v.say);
+        return e;
+      });
+      state={...state,dictionary:{...state.dictionary,entries}};
+    }
     if(!state.releaseIds?.length)return state;
     const ids=new Set(state.releaseIds),next=initial(live,live.town);
     const d=state.dictionary,h=state.training;
