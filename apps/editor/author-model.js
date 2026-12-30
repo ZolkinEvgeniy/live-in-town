@@ -20,7 +20,7 @@ const AuthorModel=((M,D,order,operations)=>{
     training:'choices.2 choices.3 cards translationIds exampleIds context formId',pair:'translationIds',board:'meaningIds title',
     option:'en ru',photo:'sha256 name',background:'sha256',node:'phrase.en phrase.ru phrase.hint phrase.say to photo',
     answer:'phrase.en phrase.ru phrase.say phrase.hint to',quest:'name journal when dialog',group:'name results',
-    scene:'name doors props exercise',flag:'name owner',address:'name when',person:'name placements',synonym:'directions confirmed',homophone:'confirmed answer'
+    scene:'name doors props exercises',flag:'name owner',address:'name when',person:'name placements',synonym:'directions confirmed',homophone:'confirmed answer'
   };
   function sources(town){
     const rows=[];
@@ -186,7 +186,16 @@ const AuthorModel=((M,D,order,operations)=>{
     }
     return changes;
   }
-  function counters(town){
+  function counters(town,previous){
+    const used={exercises:new Set(),exerciseOptions:new Set()};
+    const live={exercises:new Set(),exerciseOptions:new Set()};
+    M.exerciseRows(previous,(type,row)=>live[type].add(row.id));
+    M.exerciseRows(town,(type,{id})=>{
+      assert(Number.isSafeInteger(id) && id>0 && Number.isSafeInteger(id+1) && !used[type].has(id) &&
+        (id>=(previous.next[type]??1) || live[type].has(id)),type+' · неверный, повторный или зарезервированный ID '+id);
+      used[type].add(id);
+      town.next[type]=Math.max(town.next[type]??1,id+1);
+    });
     const bump=(table,list)=>{for(const r of list)town.next[table]=Math.max(town.next[table]||1,r.id+1);};
     for(const type of M.types)bump(type,town[type]);
     const nodes=[...town.quests,...town.sms,...town.mail].flatMap(q=>q.dialog?.nodes??[]);
@@ -248,7 +257,7 @@ const AuthorModel=((M,D,order,operations)=>{
       }
       checkShape(next);
       M.placementIds(next.town,state.town,true);
-      counters(next.town);
+      counters(next.town,state.town);
       sync(next);
     }
     const operation=accepted?operations.review(state.town,next.town,version):null;
@@ -413,6 +422,15 @@ const AuthorModel=((M,D,order,operations)=>{
     for(const g of town.groups)if(g.results!==undefined)assert(array(g.results) && g.results.every(r=>
       Number.isSafeInteger(r?.id) && typeof r.name==='string' && Number.isSafeInteger(r.source)),
       'Проверьте структуру результатов истории №'+g.id);
+    M.exerciseRows(town,(type,row)=>{
+      const obj=v=>v && typeof v==='object' && !array(v);
+      if(type==='exercises')assert(obj(row.area) && obj(row.prompt) && obj(row.success) && obj(row.wrong) &&
+        (!row.when || obj(row.when)) && (!row.visibleWhen || obj(row.visibleWhen)),
+        'Проверьте структуру мини-игры №'+row.id);
+      else assert(obj(row.phrase) && (!row.reaction || obj(row.reaction)) &&
+        (row.recipes===undefined || array(row.recipes) && row.recipes.every(r=>obj(r?.title) && obj(r.text))),
+        'Проверьте вариант мини-игры №'+row.id);
+    });
     const strings=v=>array(v) && v.every(x=>typeof x==='string');
     for(const e of d.entries){
       assert(typeof e.en==='string' && ['word','phrase','pattern'].includes(e.kind) &&
@@ -642,8 +660,8 @@ const AuthorModel=((M,D,order,operations)=>{
       for(const row of order.lostEntries(live.town,check)){
         const type={quests:'quest',scenes:'scene',sms:'sms',mail:'mail'}[row.type];
         add('critical',type,row.id,'reachability',
-          'Пропал путь к шагу «'+row.title+'» ('+row.kind+' №'+row.id+'). Проверьте условия открытия, команды и доступ к сцене.');
-        Object.assign(issues.at(-1),{cardType:row.type,story:row.group});
+          'Пропал путь к шагу «'+row.title+'» ('+row.kind+' №'+row.number+'). Проверьте условия открытия, команды и доступ к сцене.');
+        Object.assign(issues.at(-1),{cardType:row.type,story:row.group,part:row.part});
       }
     }
     for(const ref of missingPresets(check)){

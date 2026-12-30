@@ -36,15 +36,8 @@
     }))];
     learning.then(db=>db.encounter(shown)).catch(reportLearningError);
   }
-  let screen=snapshot?.screen || {kind:'world'}, prefs=snapshot?.prefs || {sound:true};
-  const exerciseAt=id=>find(project.scenes,id)?.exercise;
-  function restored(view){
-    if(view.kind==='exercise' && !game.s.exercises?.[game.s.scene]?.bookmarked && exerciseAt(game.s.scene)?.onExit!=='resume')return {kind:'world'};
-    if(view.kind==='dialog' && !game.current(view.type,view.id))return {kind:'world'};
-    return view;
-  }
-  screen=restored(screen);
-  let underPhone=snapshot?.underPhone && restored(snapshot.underPhone);
+  let screen=game.restored(snapshot?.screen), prefs=snapshot?.prefs || {sound:true};
+  let underPhone=snapshot?.underPhone && game.restored(snapshot.underPhone);
   let autoFocus=false;
   const scene=()=>find(project.scenes,game.s.scene);
   const exhibits=()=>TownModel.exhibition(scene(),game.test);
@@ -161,6 +154,23 @@
     }
     return {};
   }
+  function exercisePin(event,item,items){
+    const bounds=event.currentTarget.getBoundingClientRect(),r=item.area;
+    const x=r.x+r.w*(event.clientX-bounds.left)/bounds.width;
+    const y=r.y+r.h*(event.clientY-bounds.top)/bounds.height;
+    const matches=items.filter(a=>{
+      if(a.kind!=='exercise')return false;
+      const b=a.area;
+      return !event.detail?TownModel.overlaps(r,b):x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h;
+    });
+    if(matches.length<2)return item.fn();
+    const menu=el('div','menu');
+    for(const a of matches){
+      const b=button(a.label,()=>{$('modal').close();a.fn();});
+      b.disabled=a.locked;menu.append(b);
+    }
+    modal('Выберите мини-игру').append(menu);
+  }
   function actions(collection){
     const list=[],add=(kind,label,area,fn,extras={})=>list.push({kind,label,area,fn,layer:1,...extras});
     if(!scene()){
@@ -180,8 +190,14 @@
         }
         for(const note of collection.notes)list.push({...note,kind:'prop',...exhibitAction(note,collection)});
       }
-      const ex=scene().exercise;
-      if(ex && (!ex.when || game.test(ex.when)) && game.stage(ex.quest)!=='done')add('exercise',ex.name,{x:25,y:35,w:50,h:32},()=>show('exercise'));
+      const games=game.exercise.list();
+      for(const {ex,enabled} of games){
+        const label=games.some(row=>row.ex!==ex && row.ex.name===ex.name)?ex.name+' №'+ex.id:ex.name;
+        add('exercise',enabled?label:label+' · пока недоступно',ex.area,()=>{
+          const view=game.exercise.open(ex.id);
+          if(view)show(view.kind,view);
+        },{locked:!enabled});
+      }
       for(const d of scene().doors){
         if(d.when && !game.test(d.when))continue;
         const doorIcons={'library-counter':'arrow-left','library-reading-room':'armchair','library-shelves':'books'};
@@ -239,7 +255,7 @@
     panel.append(menu);
   }
   function move(to){if(game.move(to)){underPhone=null;show('world');}}
-  function show(kind,extra={}){silence();screen={kind,...extra};autoFocus=true;render();}
+  function show(kind,extra={},options){silence();screen={kind,...extra};autoFocus=true;navigate(options);}
   function begin(type,id){if(game.begin(type,id))show('dialog',{type,id});}
   function talk(p){const q=game.topics(p.id)[0];if(q)begin('quests',q.id);else show('idle',{id:p.id});}
   function title(panel,kicker,label){
@@ -253,6 +269,7 @@
       if(a.card && shown.has(a.card))continue;
       if(a.card)shown.add(a.card);
       const b=button('',a.fn);
+      b.disabled=Boolean(a.locked);
       b.append(el('span','',a.label),el('span',a.unread?'meta':'muted',a.unread?'✉ Новое':'↗'));menu.append(b);
     }
     panel.append(menu);
@@ -268,9 +285,8 @@
     underPhone=screen;show('sms');
   }
   function closePhone(){
-    if(screen.type==='sms')game.abandon('sms',screen.id);
     const previous=underPhone||{kind:'world'};
-    underPhone=null;show(previous.kind,previous);$('phone').focus({preventScroll:true});
+    underPhone=null;show(previous.kind,previous,{leaving:screen});$('phone').focus({preventScroll:true});
   }
   function leave(){
     if(screen.kind==='board')return returnToHall();
@@ -288,43 +304,36 @@
     }
     if(screen.kind==='card'||screen.kind==='display')return returnToHall();
     if(screen.kind==='sms'){closePhone();return;}
-    if(screen.kind==='dialog'){
-      game.abandon(screen.type,screen.id);
-      if(screen.type==='sms'){show('sms');return;}
-    }
-    if(screen.kind==='exercise' && scene()?.exercise?.onExit==='restart' && game.s.exercises)delete game.s.exercises[game.s.scene];
-    show('world');
+    if(screen.kind==='dialog')return show(screen.type==='sms'?'sms':'world',{},{leaving:screen});
+    show('world',{},{leaving:screen});
   }
   function exercisePanel(panel){
-    const ex=scene().exercise;
-    game.s.exercises ||= {};
-    const attempt=game.s.exercises[game.s.scene] ||= {};
+    const view=screen;
+    const {ex,choices:options,shelf,shelves,chosen,previous,next,feedback}=game.exercise.panel(view);
     const instruction=el('section','speech-card');
     instruction.append(el('h2','',ex.name),lineCard(ex.prompt));panel.append(instruction);
     const choices=el('div','book-options');
     const colors={green:'Green',red:'Red',blue:'Blue'};
-    const shelfSize=ex.shelfSize||ex.options.length;
-    const shelf=attempt.shelf||0;
-    ex.options.forEach((option,index)=>{
-      if(Math.floor(index/shelfSize)!==shelf)return;
-      const b=button(option.phrase.en,()=>{attempt.index=index;attempt.wrong=false;render();$('pins').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});},'book '+option.color);
+    for(const option of options){
+      const b=button(option.phrase.en,()=>{
+        if(!game.exercise.select(view,option.id))return;
+        render();$('pins').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+      },'book '+option.color);
       b.prepend(el('small','',colors[option.color]));
-      b.setAttribute('aria-pressed',String(attempt.index===index));
+      b.setAttribute('aria-pressed',String(chosen===option));
       choices.append(b);
-    });
+    }
     $('pins').append(choices);
     const selection=el('section','reply-card');
-    const chosen=ex.options[attempt.index];
-    selection.append(el('h2','',chosen?'Выбранная книга':'Выберите книгу на стеллаже'));
+    selection.append(el('h2','',ex.shelfSize?(chosen?'Выбранная книга':'Выберите книгу на стеллаже'):
+      (chosen?'Выбранный предмет':'Выберите предмет')));
     if(ex.shelfSize){
-      const shelves=Math.ceil(ex.options.length/shelfSize);
       const nav=el('div','actions');
       for(const delta of [-1,1]){
-        const next=shelf+delta;
         const arrow=button(delta<0?'← Предыдущая полка':'Следующая полка →',()=>{
-          attempt.shelf=next;delete attempt.index;attempt.wrong=false;render();
+          if(game.exercise.turn(view,delta))render();
         });
-        arrow.disabled=next<0||next>=shelves;nav.append(arrow);
+        arrow.disabled=delta<0?!previous:!next;nav.append(arrow);
       }
       instruction.append(el('p','', 'Полка '+(shelf+1)+' из '+shelves),nav);
     }
@@ -333,13 +342,13 @@
       for(const recipe of chosen.recipes||[])selection.append(lineCard(recipe.title),lineCard(recipe.text));
     }
     panel.append(selection);
-    if(attempt.wrong)selection.append(lineCard(chosen?.reaction||ex.wrong));
+    if(feedback)selection.append(lineCard(feedback));
     const confirm=button(ex.shelfSize?'Взять книгу':'Проверить',()=>{
-      const origin=game.s.scene;
-      if(game.checkExercise(attempt.index))show('handoff',{origin});
-      else{attempt.wrong=true;render();}
+      const result=game.exercise.confirm(view);
+      if(result?.kind==='handoff')show(result.kind,result);
+      else if(result)render();
     },'primary');
-    confirm.disabled=!ex.options[attempt.index];
+    confirm.disabled=!chosen;
     selection.append(confirm,button('Выйти',leave));
   }
   function device(panel){
@@ -566,20 +575,16 @@
     if(screen.kind==='card' && !find(collection.cards,screen.id))screen=screen.resume||{kind:'world'};
     if(screen.kind==='dialog' && !game.current(screen.type,screen.id) ||
        ['letter','mail'].includes(screen.kind) && game.s.scene!==1 ||
-       screen.kind==='exercise' && (!scene()?.exercise || game.stage(scene().exercise.quest)==='done') ||
-       screen.kind==='handoff' && !exerciseAt(screen.origin) ||
        screen.kind==='letter' && !find(project.mail,screen.id) ||
        screen.kind==='idle' && game.visiblePlacement(person(screen.id)||{placements:[]})?.scene!==game.s.scene)screen={kind:'world'};
-    if(screen.kind==='world' && !$('modal').open){
-      const auto=project.quests.filter(q=>q.mode==='scene' && game.allowed('quests',q.id) && !game.s.positions['quests/'+q.id]).sort((a,b)=>b.priority-a.priority || game.s.queue[a.id]-game.s.queue[b.id] || a.id-b.id)[0];
-      if(auto && !game.s.automatic?.[auto.id]){
-        game.s.automatic ||= {};game.s.automatic[auto.id]=true;game.begin('quests',auto.id);screen={kind:'dialog',type:'quests',id:auto.id};
-      }
-    }
+  }
+  function navigate(options){
+    reconcileScreen(exhibits());
+    screen=game.transition(screen,{...options,blocked:Boolean(document.querySelector('dialog[open]'))});
+    render();
   }
   function render(){
     const collection=exhibits();
-    reconcileScreen(collection);
     const all=actions(collection);
     const view=scene()?.art==='exhibition'?galleryView(all):{art:scene()?.art||project.mapArt,name:scene()?.name||'Карта района',list:all};
     if(screen.display && !view.group)return returnToHall();
@@ -597,8 +602,17 @@
     const inspecting=screen.kind==='display'||screen.kind==='card'||(screen.kind==='dialog' && screen.type==='quests' && find(project.quests,screen.id)?.mode==='scene');
     for(const a of list.filter(a=>!plinth && a.fn && a.area && (free || a.kind==='door'||inspecting && a.kind==='prop'))){
       const b=button('',a.fn,'pin '+a.kind),r=a.area;
+      let caption=a.label;
+      if(a.kind==='exercise'){
+        const others=list.filter(other=>other!==a && other.kind==='exercise' && TownModel.overlaps(r,other.area));
+        const same=others.filter(({area})=>['x','y','w','h'].every(k=>area[k]===r[k]));
+        if(same.some(other=>list.indexOf(other)<list.indexOf(a)))continue;
+        if(same.length)caption='Мини-игры · '+(same.length+1);
+        b.disabled=a.locked && !others.some(o=>!o.locked);
+        b.onclick=event=>exercisePin(event,a,list);
+      }
       TownArt.place(b,r,artKey);b.style.zIndex=String(10+list.indexOf(a));
-      b.setAttribute('aria-label',a.label+(a.unread?' · новое сообщение':''));const label=el('span','pin-label',a.label);
+      b.setAttribute('aria-label',caption+(a.unread?' · новое сообщение':''));const label=el('span','pin-label',caption);
       if(a.icon)label.prepend(icon(a.icon));
       if(a.kind!=='prop')b.append(label);
       pins.append(b);
@@ -617,8 +631,8 @@
     $('phone').setAttribute('aria-label',unread?'Телефон, есть непрочитанные сообщения':'Телефон');
     if(screen.kind==='exercise')exercisePanel(panel);
     if(screen.kind==='handoff'){
-      const ex=exerciseAt(screen.origin),who=person(ex.person);
-      panel.append(TownArt.avatar(ex.shelfSize?'player':who.avatar),el('h2','',ex.shelfSize?project.hero:who.name),...(ex.shelfSize?[lineCard(ex.options.find(o=>o.correct).reaction)]:[]),lineCard(ex.success),button('Закрыть',leave));
+      const {ex,reaction}=game.exercise.result(screen),who=person(ex.person);
+      panel.append(TownArt.avatar(ex.shelfSize?'player':who.avatar),el('h2','',ex.shelfSize?project.hero:who.name),...(reaction?[lineCard(reaction)]:[]),lineCard(ex.success),button('Закрыть',leave));
     }
     if(screen.kind==='mail'||screen.kind==='sms')device(panel);
     if(screen.kind==='letter')letter(panel);
@@ -674,11 +688,9 @@
       body.append(section);
     }
   };
-  function bookmark(view){
-    const attempt=view?.kind==='dialog'?game.s.positions[view.type+'/'+view.id]:
-      view?.kind==='exercise'?game.s.exercises?.[game.s.scene]:null;
-    if(attempt)attempt.bookmarked=true;
-  }
+  $('modal').addEventListener('close',()=>{
+    if(screen.kind==='world' && !$('modal').open)navigate();
+  });
   $('stories').onclick=()=>{
     const body=modal('Сюжеты'),entries=game.storyEntries();
     for(const group of project.groups){
@@ -690,12 +702,10 @@
         const location=find(project.scenes,entry.scene)?.name;
         const place=entry.type==='sms'?'Телефон':location;
         const b=button('',()=>{
-          bookmark(screen);bookmark(underPhone);
-          if(!game.enterStory(entry.type,entry.id))return;
+          const next=game.storyView(entry.type,entry.id,screen,underPhone);
+          if(!next)return;
           underPhone=null;$('modal').close();
-          if(entry.type==='exercise')show('exercise');
-          else if(entry.type==='mail')show('letter',{id:entry.id});
-          else show('dialog',{type:entry.type,id:entry.id});
+          show(next.kind,next);
         });
         b.append(el('span','',entry.label),el('small','meta',[entry.resume?'Продолжить':'',place].filter(Boolean).join(' · ')));
         section.append(b);
@@ -744,7 +754,7 @@
       body.replaceChildren(el('p','','Сбросить прогресс этого прохождения?'),button('Сбросить',async event=>{
         event.currentTarget.disabled=true;
         try{await (await learning).reset();}catch(error){reportLearningError(error);}
-        silence();game=TownEngine.create(project);underPhone=null;screen={kind:'world'};$('modal').close();render();
+        silence();game=TownEngine.create(project);underPhone=null;$('modal').close();show('world');
       },'primary'),button('Отмена',()=>$('modal').close()));
     });body.append(reset);
   };
@@ -762,7 +772,7 @@
     root.append(select,button('Применить',()=>{
       const [t,id,st]=changes[+select.value];if(t==='quests')game.s.quests[id]={stage:st==='accepted'?'new':st,accepted:st==='accepted'?'preview':null};
       if(t==='sms'){if(st==='new')delete game.s.sms[id];else game.s.sms[id]={done:true,delivered:true,read:true};}
-      if(t==='flags')game.s.flags[id]=st==='on';game.settle();render();
+      if(t==='flags')game.s.flags[id]=st==='on';game.settle();navigate();
     }));
     if(screen.kind==='dialog'){
       const n=game.current(screen.type,screen.id),visible=game.answers(n);
@@ -770,5 +780,5 @@
     }
     for(const c of game.s.log.slice(-6))root.append(el('p','',c.source+' → '+c.type+' #'+c.target+' (команда '+c.id+')'));
   }
-  window.addEventListener('pagehide',silence);render();
+  window.addEventListener('pagehide',silence);navigate({restore:true});
 })();

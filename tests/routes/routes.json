@@ -1,0 +1,113 @@
+[
+  {
+    "name": "Ещё чашку? · согласие",
+    "project": "cup-town.json",
+    "scene": 1,
+    "history": null,
+    "steps": [
+      {"action":["stories","quests",87],"expect":{"scene":2,"dialog":["quests",87,452,146,147],"quests":{"87":"active"},"available":["quests/87"]}},
+      {"action":["advance","quests",87,146],"expect":{"dialog":["quests",87,454],"quests":{"88":"done"},"commands":[93],"sms":{"8":"absent"}}},
+      {"action":["restart"],"expect":{"scene":2,"dialog":["quests",87,454],"commands":[93],"sms":{"8":"absent"}}},
+      {"action":["advance","quests",87],"expect":{"quests":{"87":"done"},"sms":{"8":"delivered"},"commands":[93,92],"available":["sms/8"],"unavailable":["quests/87"]}},
+      {"action":["begin","sms",8],"expect":{"dialog":["sms",8,456],"sms":{"8":"read"}}},
+      {"action":["advance","sms",8],"expect":{"sms":{"8":"done"}}},
+      {"action":["restart"],"expect":{"sms":{"8":"done"},"commands":[93,92],"unavailable":["sms/8","quests/87"]}}
+    ]
+  },
+  {
+    "name": "Ещё чашку? · отказ",
+    "project": "cup-town.json",
+    "scene": 1,
+    "history": null,
+    "steps": [
+      {"action":["stories","quests",87],"expect":{"scene":2,"dialog":["quests",87,452,146,147],"quests":{"87":"active"},"available":["quests/87"]}},
+      {"action":["advance","quests",87,147],"expect":{"dialog":["quests",87,455],"quests":{"88":"new"},"commands":[],"sms":{"8":"absent"}}},
+      {"action":["restart"],"expect":{"scene":2,"dialog":["quests",87,455],"commands":[],"sms":{"8":"absent"}}},
+      {"action":["advance","quests",87],"expect":{"quests":{"87":"done"},"sms":{"8":"delivered"},"commands":[94],"available":["sms/8"],"unavailable":["quests/87"]}},
+      {"action":["begin","sms",8],"expect":{"dialog":["sms",8,453],"sms":{"8":"read"}}},
+      {"action":["advance","sms",8],"expect":{"sms":{"8":"done"}}},
+      {"action":["restart"],"expect":{"sms":{"8":"done"},"commands":[94],"unavailable":["sms/8","quests/87"]}}
+    ]
+  },
+  {
+    "name": "Кулинария · ошибочная книга и успех",
+    "project": "town",
+    "scene": 9,
+    "history": "recipe-requested",
+    "steps": [
+      {"action":["stories","exercise",1],"expect":{"scene":9,"quests":{"13":"active","14":"new"},"available":["exercise/1"]}},
+      {"action":["confirm"],"expect":{"accepted":false,"attempt":{"shelf":0,"options":[1,2,3],"selected":null,"feedback":null}}},
+      {"action":["select",1],"expect":{"attempt":{"shelf":0,"options":[1,2,3],"selected":1,"feedback":null}}},
+      {"action":["confirm"],"expect":{"attempt":{"shelf":0,"options":[1,2,3],"selected":1,"feedback":"This recipe needs an oven."},"quests":{"14":"new"},"available":["exercise/1"]}},
+      {"action":["select",2],"expect":{"attempt":{"shelf":0,"options":[1,2,3],"selected":2,"feedback":null},"quests":{"14":"new"}}},
+      {"action":["confirm"],"expect":{"screen":"handoff","scene":9,"quests":{"14":"done"},"unavailable":["exercise/1"],"available":["quests/18"]}},
+      {"action":["restart"],"expect":{"scene":9,"screen":"handoff","result":{"id":1,"origin":9,"quest":14,"text":"Show Nina the recipe in the reading room."},"quests":{"14":"done"},"unavailable":["exercise/1"],"available":["quests/18"]}},
+      {"action":["confirm"],"expect":{"accepted":false,"quests":{"14":"done"},"commands":[]}},
+      {"action":["leave"],"expect":{"screen":"world"}},
+      {"action":["restart"],"expect":{"screen":"world","quests":{"14":"done"},"commands":[]}}
+    ]
+  },
+  {
+    "name": "Кулинария · закладка, явный выход и запуск заново",
+    "project": "town",
+    "scene": 9,
+    "history": "recipe-requested",
+    "steps": [
+      {"action":["openExercise",1],"expect":{"screen":"exercise"}},
+      {"action":["shelf",1],"expect":{"attempt":{"shelf":1,"options":[4,5,6],"selected":null,"feedback":null}}},
+      {"action":["select",2],"expect":{"accepted":false}},
+      {"action":["select",4],"expect":{"quests":{"14":"new"}}},
+      {"action":["confirm"],"expect":{"attempt":{"shelf":1,"options":[4,5,6],"selected":4,"feedback":"The apples go in the oven. The pears go in the pan."}}},
+      {"action":["stories","mail",1],"expect":{"screen":"letter","available":["exercise/1"]}},
+      {"action":["restart"],"expect":{"screen":"letter"}},
+      {"action":["stories","exercise",1],"expect":{"attempt":{"shelf":1,"options":[4,5,6],"selected":4,"feedback":"The apples go in the oven. The pears go in the pan."}}},
+      {"action":["leave"],"expect":{"screen":"world","quests":{"14":"new"},"commands":[]}},
+      {"action":["openExercise",1],"expect":{"attempt":{"shelf":0,"options":[1,2,3],"selected":null,"feedback":null}}},
+      {"action":["select",2],"expect":{"quests":{"14":"new"}}},
+      {"action":["leave"],"expect":{"screen":"world","quests":{"14":"new"},"commands":[]}},
+      {"action":["openExercise",1],"expect":{"attempt":{"shelf":0,"options":[1,2,3],"selected":null,"feedback":null}}},
+      {"action":["shelf",1],"expect":{"screen":"exercise"}},
+      {"action":["restart"],"expect":{"screen":"world","quests":{"14":"new"},"available":["exercise/1"]}}
+    ]
+  },
+  {
+    "name": "Стеллажи · три независимые попытки после перестановки",
+    "project": "library",
+    "scene": 9,
+    "history": "recipe-requested",
+    "steps": [
+      {"action":["openExercise",1],"expect":{"available":["exercise/1","exercise/2","exercise/3"]}},
+      {"action":["shelf",1],"expect":{"screen":"exercise"}},
+      {"action":["select",4],"expect":{"screen":"exercise"}},
+      {"action":["confirm"],"expect":{"attempt":{"shelf":1,"options":[4,5,6],"selected":4,"feedback":"The apples go in the oven. The pears go in the pan."}}},
+      {"action":["stories","exercise",2],"expect":{"screen":"exercise"}},
+      {"action":["select",8],"expect":{"attempt":{"shelf":0,"options":[7,8],"selected":8,"feedback":null}}},
+      {"action":["stories","exercise",3],"expect":{"screen":"exercise"}},
+      {"action":["select",9],"expect":{"screen":"exercise"}},
+      {"action":["confirm"],"expect":{"attempt":{"shelf":0,"options":[9,10],"selected":9,"feedback":"Try another book."}}},
+      {"action":["restart","reverseExercises"],"expect":{"attempt":{"shelf":0,"options":[10,9],"selected":9,"feedback":"Try another book."}}},
+      {"action":["stories","exercise",2],"expect":{"attempt":{"shelf":0,"options":[8,7],"selected":8,"feedback":null}}},
+      {"action":["confirm"],"expect":{"screen":"handoff","scene":8,"quests":{"14":"new"},"unavailable":["exercise/2"],"available":["exercise/1","exercise/3"]}},
+      {"action":["restart"],"expect":{"screen":"handoff","scene":8}},
+      {"action":["stories","exercise",1],"expect":{"scene":9,"attempt":{"shelf":0,"options":[6,5,4],"selected":4,"feedback":"The apples go in the oven. The pears go in the pan."}}},
+      {"action":["stories","exercise",3],"expect":{"attempt":{"shelf":0,"options":[10,9],"selected":9,"feedback":"Try another book."},"quests":{"14":"new"}}}
+    ]
+  },
+  {
+    "name": "Выставка · автоматическая встреча и возврат",
+    "project": "town",
+    "scene": 24,
+    "history": "gallery-open",
+    "steps": [
+      {"action":["control","blocked"],"expect":{"screen":"world","quests":{"86":"active"}}},
+      {"action":["control","free"],"expect":{"screen":"dialog","dialog":["quests",86,448]}},
+      {"action":["advance","quests",86],"expect":{"dialog":["quests",86,449]}},
+      {"action":["leave"],"expect":{"screen":"world","available":["quests/86"]}},
+      {"action":["restart"],"expect":{"screen":"world","scene":24}},
+      {"action":["stories","quests",86],"expect":{"screen":"dialog","dialog":["quests",86,449]}},
+      {"action":["advance","quests",86],"expect":{"dialog":["quests",86,450,144,145]}},
+      {"action":["restart"],"expect":{"screen":"dialog","dialog":["quests",86,450,144,145]}},
+      {"action":["advance","quests",86,144],"expect":{"quests":{"86":"done"},"commands":[90],"unavailable":["quests/86"]}}
+    ]
+  }
+]

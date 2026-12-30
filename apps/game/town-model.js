@@ -1,7 +1,8 @@
 /* Shared by the editor, the game and the local project server. */
 const TownModel = (() => {
   const types = ['groups','flags','codes','addresses','scenes','devices','people','quests','sms','mail'];
-  const counted = [...types,'doors','nodes','answers','commands','results'];
+  const counted = [...types,'doors','nodes','answers','commands','results','exercises','exerciseOptions'];
+  const overlaps=(a,b)=>a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
   const byId = (list,id) => list.find(item => item.id === id);
   const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
   const storyTypes = ['mail','quests','sms'];
@@ -335,8 +336,24 @@ const TownModel = (() => {
     }
     return saved;
   }
+  function upgradeDraft(saved,bundled){
+    upgradePlacementIds(saved,bundled);
+    if(saved.next.exercises===undefined && saved.scenes.some(s=>s.exercise) && !saved.scenes.some(s=>s.exercises)){
+      saved.next.exercises=bundled.next.exercises??1;
+      saved.next.exerciseOptions=bundled.next.exerciseOptions??1;
+      for(const scene of saved.scenes)if(scene.exercise){
+        const ex=scene.exercise;
+        ex.id=take(saved,'exercises');
+        ex.area={x:25,y:35,w:50,h:32};
+        for(const option of ex.options)option.id=take(saved,'exerciseOptions');
+        scene.exercises=[ex];
+        delete scene.exercise;
+      }
+    }
+    return saved;
+  }
   function readBrowserProject(storage,bundled,changes){
-    const readDraft=raw=>upgradePlacementIds(JSON.parse(raw),bundled);
+    const readDraft=raw=>upgradeDraft(JSON.parse(raw),bundled);
     try{
       const latest=storage.getItem(browserProjectKey);
       if(latest)return validate(migratePhotoBoards(readDraft(latest),bundled));
@@ -425,7 +442,21 @@ const TownModel = (() => {
     p.next.placements=next;
     for(const rule of pending)rule.id=take(p,'placements');
   }
+  function exerciseRows(p,visit){
+    for(const scene of p.scenes){
+      const path='Сцена №'+scene.id+' · мини-игры';
+      if('exercise' in scene || scene.exercises!==undefined && !Array.isArray(scene.exercises))
+        throw Error(path+' · нужен список exercises.');
+      for(const ex of scene.exercises??[]){
+        if(!ex || !Array.isArray(ex.options) || ex.options.some(o=>!o || typeof o!=='object'))
+          throw Error(path+' · проверьте список вариантов.');
+        visit('exercises',ex);
+        for(const option of ex.options)visit('exerciseOptions',option);
+      }
+    }
+  }
   function entities(p,visit) {
+    exerciseRows(p,visit);
     for (const type of types) for (const row of p[type]) {
       visit(type,row);
       if(type==='groups')for(const result of row.results??[])visit('results',result);
@@ -547,18 +578,26 @@ const TownModel = (() => {
         if(r.art==='gazebo-sophie')r.art='gazebo';
         if(r.props.some(item=>item.image==='gazebo-table'))r.props=r.props.filter(item=>item.image!=='gazebo-table');
         choice(r.art,art.scene,path);
-        if(r.exercise){
-          const ex=r.exercise;
-          checkOwner(ex.owner,path+' / мини-игра');
-          if(!ex.name?.trim())fail(path,'Назовите упражнение.');
-          if(ex.when)condition(ex.when,path);
-          if(ex.shelfSize!==undefined && !(Number.isInteger(ex.shelfSize)&&ex.shelfSize>0))fail(path,'Укажите число книг на полке.');
-          choice(ex.onExit,['resume','restart'],path);
-          ref('quests',ex.quest,path);ref('people',ex.person,path);ref('scenes',ex.destination,path);
-          if(byId(p.quests,ex.quest).mode!=='fact')fail(path,'Выберите задание-факт для результата.');
-          for(const key of ['prompt','wrong','success'])line(ex[key],path);
-          if(!Array.isArray(ex.options)||ex.options.length<2||ex.options.filter(o=>o.correct===true).length!==1)fail(path,'Нужны два или более вариантов и один правильный ответ.');
-          for(const o of ex.options){choice(o.color,['red','green','blue'],path);line(o.phrase,path);if(o.reaction)line(o.reaction,path);for(const recipe of o.recipes||[]){line(recipe.title,path);line(recipe.text,path);}}
+        for(const ex of r.exercises??[]){
+          const label=path+' / мини-игра №'+ex.id;
+          checkOwner(ex.owner,label);
+          rect(ex.area,label);
+          if(ex.visibleWhen)condition(ex.visibleWhen,label+' / появление');
+          if(!ex.name?.trim())fail(label,'Назовите мини-игру.');
+          if(ex.when)condition(ex.when,label+' / доступность');
+          if(ex.shelfSize!==undefined && !(Number.isInteger(ex.shelfSize)&&ex.shelfSize>0))fail(label,'Укажите число книг на полке.');
+          choice(ex.onExit,['resume','restart'],label);
+          ref('quests',ex.quest,label);ref('people',ex.person,label);ref('scenes',ex.destination,label);
+          if(byId(p.quests,ex.quest).mode!=='fact')fail(label,'Выберите задание-факт для результата.');
+          for(const key of ['prompt','wrong','success'])line(ex[key],label);
+          if(ex.options.length<2||ex.options.filter(o=>o.correct===true).length!==1||ex.options.some(o=>typeof o.correct!=='boolean'))fail(label,'Нужны два или более вариантов и один правильный ответ.');
+          for(const o of ex.options){
+            const item=label+' / вариант №'+o.id;
+            choice(o.color,['red','green','blue'],item);
+            line(o.phrase,item);
+            if(o.reaction)line(o.reaction,item);
+            for(const recipe of o.recipes??[]){line(recipe.title,item);line(recipe.text,item);}
+          }
         }
         for(const d of r.doors){
           checkOwner(d.owner,path+' / переход #'+d.id);
@@ -711,7 +750,7 @@ const TownModel = (() => {
       Object.values(v).forEach(remap);};
     remap(copy);p[type].push(copy);return copy;
   }
-  return {types,art,album,photos,comparisonLabels,boards,cover,slots,slotArea,displayGroups,exhibition,empty,phrase,area,take,byId,targetType,meetingPeople,placementRelations,placementIds,upgradePlacementIds,
+  return {types,art,album,photos,comparisonLabels,boards,cover,slots,slotArea,displayGroups,exhibition,empty,phrase,area,take,byId,targetType,meetingPeople,placementRelations,placementIds,upgradePlacementIds,upgradeDraft,exerciseRows,overlaps,
     ownerGroup,placementGroup:ownerGroup,presetRefs,placementImpact,planPlacement,addPlacement,storyScope,storyResults,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
 })();
 if(typeof module!=='undefined') module.exports=TownModel;

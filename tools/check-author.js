@@ -557,7 +557,7 @@ async function check(){
       return server.load().live;
     }
     const origin=server.load().live;
-    const double=publishStory({action:'copy',id:3,name:'Вторая встреча',destinations:{9:2}});
+    const double=publishStory({action:'copy',id:3,name:'Вторая встреча'});
     assert(double.dictionary.examples.length>origin.dictionary.examples.length);
     const restored=publishStory({action:'remove',id:double.town.groups.at(-1).id});
     assert.deepEqual(restored.dictionary,origin.dictionary);

@@ -19,7 +19,9 @@
     "answers": 146,
     "codes": 3,
     "placements": 17,
-    "results": 8
+    "results": 8,
+    "exercises": 2,
+    "exerciseOptions": 7
   },
   "testHistories": [
     {
@@ -828,247 +830,262 @@
         }
       ],
       "props": [],
-      "exercise": {
-        "name": "Кулинария",
-        "onExit": "restart",
-        "prompt": {
-          "en": "I need an apple dessert I can make on the stove.",
-          "ru": "Мне нужен яблочный десерт, который можно приготовить на плите.",
-          "hint": "",
-          "say": ""
-        },
-        "wrong": {
-          "en": "Try again. Check the color and the title.",
-          "ru": "Попробуй ещё раз. Проверь цвет и название.",
-          "say": "",
-          "hint": ""
-        },
-        "options": [
-          {
-            "color": "red",
-            "phrase": {
-              "en": "Apple Pies",
-              "ru": "Яблочные пироги",
-              "hint": "",
-              "say": ""
-            },
-            "recipes": [
-              {
-                "title": {
-                  "en": "Easy Apple Pie",
-                  "ru": "Простой яблочный пирог",
-                  "hint": "",
-                  "say": ""
-                },
-                "text": {
-                  "en": "Bake the pie in the oven.",
-                  "ru": "Испеките пирог в духовке.",
-                  "hint": "",
-                  "say": ""
-                }
-              }
-            ],
-            "reaction": {
-              "en": "This recipe needs an oven.",
-              "ru": "Для этого рецепта нужна духовка.",
-              "hint": "",
-              "say": ""
-            },
-            "correct": false
+      "exercises": [
+        {
+          "id": 1,
+          "area": {
+            "x": 25,
+            "y": 35,
+            "w": 50,
+            "h": 32
           },
-          {
-            "color": "green",
-            "phrase": {
-              "en": "Quick Desserts",
-              "ru": "Быстрые десерты",
-              "hint": "",
-              "say": ""
-            },
-            "recipes": [
-              {
-                "title": {
-                  "en": "Warm Cinnamon Apples",
-                  "ru": "Тёплые яблоки с корицей",
-                  "hint": "",
-                  "say": ""
-                },
-                "text": {
-                  "en": "Cook the apples in a pan for ten minutes. Add cinnamon.",
-                  "ru": "Готовьте яблоки на сковороде десять минут. Добавьте корицу.",
-                  "hint": "",
-                  "say": ""
-                }
-              }
-            ],
-            "reaction": {
-              "en": "This is it. An apple dessert I can show Nina.",
-              "ru": "Вот он. Яблочный десерт, который можно показать Нине.",
-              "hint": "",
-              "say": ""
-            },
-            "correct": true
+          "name": "Кулинария",
+          "onExit": "restart",
+          "prompt": {
+            "en": "I need an apple dessert I can make on the stove.",
+            "ru": "Мне нужен яблочный десерт, который можно приготовить на плите.",
+            "hint": "",
+            "say": ""
           },
-          {
-            "color": "blue",
-            "phrase": {
-              "en": "One-Pan Meals",
-              "ru": "Блюда на одной сковороде",
-              "hint": "",
-              "say": ""
-            },
-            "recipes": [
-              {
-                "title": {
-                  "en": "Chicken with Apples",
-                  "ru": "Курица с яблоками",
-                  "hint": "",
-                  "say": ""
-                },
-                "text": {
-                  "en": "Cook the chicken and apples in a pan.",
-                  "ru": "Готовьте курицу и яблоки на сковороде.",
-                  "hint": "",
-                  "say": ""
-                }
-              }
-            ],
-            "reaction": {
-              "en": "It has apples, but it’s a main dish.",
-              "ru": "Тут есть яблоки, но это основное блюдо.",
-              "hint": "",
-              "say": ""
-            },
-            "correct": false
+          "wrong": {
+            "en": "Try again. Check the color and the title.",
+            "ru": "Попробуй ещё раз. Проверь цвет и название.",
+            "say": "",
+            "hint": ""
           },
-          {
-            "color": "red",
-            "phrase": {
-              "en": "Fruit Desserts",
-              "ru": "Фруктовые десерты",
-              "hint": "",
-              "say": ""
-            },
-            "recipes": [
-              {
-                "title": {
-                  "en": "Baked Apples",
-                  "ru": "Запечённые яблоки",
-                  "hint": "",
-                  "say": ""
-                },
-                "text": {
-                  "en": "Bake the apples in the oven.",
-                  "ru": "Запеките яблоки в духовке.",
-                  "hint": "",
-                  "say": ""
-                }
+          "options": [
+            {
+              "id": 1,
+              "color": "red",
+              "phrase": {
+                "en": "Apple Pies",
+                "ru": "Яблочные пироги",
+                "hint": "",
+                "say": ""
               },
-              {
-                "title": {
-                  "en": "Warm Pears",
-                  "ru": "Тёплые груши",
-                  "hint": "",
-                  "say": ""
-                },
-                "text": {
-                  "en": "Cook the pears in a pan.",
-                  "ru": "Готовьте груши на сковороде.",
-                  "hint": "",
-                  "say": ""
+              "recipes": [
+                {
+                  "title": {
+                    "en": "Easy Apple Pie",
+                    "ru": "Простой яблочный пирог",
+                    "hint": "",
+                    "say": ""
+                  },
+                  "text": {
+                    "en": "Bake the pie in the oven.",
+                    "ru": "Испеките пирог в духовке.",
+                    "hint": "",
+                    "say": ""
+                  }
                 }
-              }
-            ],
-            "reaction": {
-              "en": "The apples go in the oven. The pears go in the pan.",
-              "ru": "Яблоки готовят в духовке, а груши — на сковороде.",
-              "hint": "",
-              "say": ""
+              ],
+              "reaction": {
+                "en": "This recipe needs an oven.",
+                "ru": "Для этого рецепта нужна духовка.",
+                "hint": "",
+                "say": ""
+              },
+              "correct": false
             },
-            "correct": false
+            {
+              "id": 2,
+              "color": "green",
+              "phrase": {
+                "en": "Quick Desserts",
+                "ru": "Быстрые десерты",
+                "hint": "",
+                "say": ""
+              },
+              "recipes": [
+                {
+                  "title": {
+                    "en": "Warm Cinnamon Apples",
+                    "ru": "Тёплые яблоки с корицей",
+                    "hint": "",
+                    "say": ""
+                  },
+                  "text": {
+                    "en": "Cook the apples in a pan for ten minutes. Add cinnamon.",
+                    "ru": "Готовьте яблоки на сковороде десять минут. Добавьте корицу.",
+                    "hint": "",
+                    "say": ""
+                  }
+                }
+              ],
+              "reaction": {
+                "en": "This is it. An apple dessert I can show Nina.",
+                "ru": "Вот он. Яблочный десерт, который можно показать Нине.",
+                "hint": "",
+                "say": ""
+              },
+              "correct": true
+            },
+            {
+              "id": 3,
+              "color": "blue",
+              "phrase": {
+                "en": "One-Pan Meals",
+                "ru": "Блюда на одной сковороде",
+                "hint": "",
+                "say": ""
+              },
+              "recipes": [
+                {
+                  "title": {
+                    "en": "Chicken with Apples",
+                    "ru": "Курица с яблоками",
+                    "hint": "",
+                    "say": ""
+                  },
+                  "text": {
+                    "en": "Cook the chicken and apples in a pan.",
+                    "ru": "Готовьте курицу и яблоки на сковороде.",
+                    "hint": "",
+                    "say": ""
+                  }
+                }
+              ],
+              "reaction": {
+                "en": "It has apples, but it’s a main dish.",
+                "ru": "Тут есть яблоки, но это основное блюдо.",
+                "hint": "",
+                "say": ""
+              },
+              "correct": false
+            },
+            {
+              "id": 4,
+              "color": "red",
+              "phrase": {
+                "en": "Fruit Desserts",
+                "ru": "Фруктовые десерты",
+                "hint": "",
+                "say": ""
+              },
+              "recipes": [
+                {
+                  "title": {
+                    "en": "Baked Apples",
+                    "ru": "Запечённые яблоки",
+                    "hint": "",
+                    "say": ""
+                  },
+                  "text": {
+                    "en": "Bake the apples in the oven.",
+                    "ru": "Запеките яблоки в духовке.",
+                    "hint": "",
+                    "say": ""
+                  }
+                },
+                {
+                  "title": {
+                    "en": "Warm Pears",
+                    "ru": "Тёплые груши",
+                    "hint": "",
+                    "say": ""
+                  },
+                  "text": {
+                    "en": "Cook the pears in a pan.",
+                    "ru": "Готовьте груши на сковороде.",
+                    "hint": "",
+                    "say": ""
+                  }
+                }
+              ],
+              "reaction": {
+                "en": "The apples go in the oven. The pears go in the pan.",
+                "ru": "Яблоки готовят в духовке, а груши — на сковороде.",
+                "hint": "",
+                "say": ""
+              },
+              "correct": false
+            },
+            {
+              "id": 5,
+              "color": "green",
+              "phrase": {
+                "en": "Easy Sweets",
+                "ru": "Простые сладости",
+                "hint": "",
+                "say": ""
+              },
+              "recipes": [
+                {
+                  "title": {
+                    "en": "Bananas with Honey",
+                    "ru": "Бананы с мёдом",
+                    "hint": "",
+                    "say": ""
+                  },
+                  "text": {
+                    "en": "Cook the bananas in a pan. Add honey.",
+                    "ru": "Готовьте бананы на сковороде. Добавьте мёд.",
+                    "hint": "",
+                    "say": ""
+                  }
+                }
+              ],
+              "reaction": {
+                "en": "This is a dessert, but it has bananas.",
+                "ru": "Это десерт, но из бананов.",
+                "hint": "",
+                "say": ""
+              },
+              "correct": false
+            },
+            {
+              "id": 6,
+              "color": "blue",
+              "phrase": {
+                "en": "Cold Desserts",
+                "ru": "Холодные десерты",
+                "hint": "",
+                "say": ""
+              },
+              "recipes": [
+                {
+                  "title": {
+                    "en": "Apple Yogurt Cups",
+                    "ru": "Яблочные стаканчики с йогуртом",
+                    "hint": "",
+                    "say": ""
+                  },
+                  "text": {
+                    "en": "Mix the apples with yogurt. Serve cold.",
+                    "ru": "Смешайте яблоки с йогуртом. Подавайте охлаждёнными.",
+                    "hint": "",
+                    "say": ""
+                  }
+                }
+              ],
+              "reaction": {
+                "en": "You serve this cold. Nina wants to cook on the stove.",
+                "ru": "Этот десерт подают холодным. Нина хочет приготовить десерт на плите.",
+                "hint": "",
+                "say": ""
+              },
+              "correct": false
+            }
+          ],
+          "quest": 14,
+          "destination": 9,
+          "person": 5,
+          "success": {
+            "en": "Show Nina the recipe in the reading room.",
+            "ru": "Покажи рецепт Нине в читальном зале.",
+            "hint": "",
+            "say": ""
           },
-          {
-            "color": "green",
-            "phrase": {
-              "en": "Easy Sweets",
-              "ru": "Простые сладости",
-              "hint": "",
-              "say": ""
-            },
-            "recipes": [
-              {
-                "title": {
-                  "en": "Bananas with Honey",
-                  "ru": "Бананы с мёдом",
-                  "hint": "",
-                  "say": ""
-                },
-                "text": {
-                  "en": "Cook the bananas in a pan. Add honey.",
-                  "ru": "Готовьте бананы на сковороде. Добавьте мёд.",
-                  "hint": "",
-                  "say": ""
-                }
-              }
-            ],
-            "reaction": {
-              "en": "This is a dessert, but it has bananas.",
-              "ru": "Это десерт, но из бананов.",
-              "hint": "",
-              "say": ""
-            },
-            "correct": false
+          "when": {
+            "flag": 2
           },
-          {
-            "color": "blue",
-            "phrase": {
-              "en": "Cold Desserts",
-              "ru": "Холодные десерты",
-              "hint": "",
-              "say": ""
-            },
-            "recipes": [
-              {
-                "title": {
-                  "en": "Apple Yogurt Cups",
-                  "ru": "Яблочные стаканчики с йогуртом",
-                  "hint": "",
-                  "say": ""
-                },
-                "text": {
-                  "en": "Mix the apples with yogurt. Serve cold.",
-                  "ru": "Смешайте яблоки с йогуртом. Подавайте охлаждёнными.",
-                  "hint": "",
-                  "say": ""
-                }
-              }
-            ],
-            "reaction": {
-              "en": "You serve this cold. Nina wants to cook on the stove.",
-              "ru": "Этот десерт подают холодным. Нина хочет приготовить десерт на плите.",
-              "hint": "",
-              "say": ""
-            },
-            "correct": false
+          "shelfSize": 3,
+          "owner": {
+            "type": "groups",
+            "id": 3
           }
-        ],
-        "quest": 14,
-        "destination": 9,
-        "person": 5,
-        "success": {
-          "en": "Show Nina the recipe in the reading room.",
-          "ru": "Покажи рецепт Нине в читальном зале.",
-          "hint": "",
-          "say": ""
-        },
-        "when": {
-          "flag": 2
-        },
-        "shelfSize": 3,
-        "owner": {
-          "type": "groups",
-          "id": 3
         }
-      }
+      ]
     },
     {
       "id": 10,

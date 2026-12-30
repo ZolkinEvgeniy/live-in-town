@@ -264,6 +264,7 @@
       for(const a of scene.props)layers.push({...a,label:arts[a.image]});
       const {notes,panels}=M.exhibition(scene,()=>true);
       layers.push(...notes,...panels);
+      for(const ex of scene.exercises??[])layers.push({area:ex.area,label:ex.name+' №'+ex.id});
       for(const d of scene.doors)layers.push({...d,label:d.name,layer:1});
       for(const q of p.quests.filter(q=>q.mode==='spot' && q.scene===id))layers.push({area:q.area,label:q.name});
       if(id===1)for(const d of p.devices)layers.push({...d,label:d.name});
@@ -784,7 +785,7 @@
     for(const groupId of new Set(entries.map(l=>l.group))){
       const affected=entries.filter(l=>l.group===groupId);
       const row=container(group(box,groupName(groupId)+' ('+affected.length+')'),'bar');
-      for(const entry of affected)row.append(btn(entry.kind+' №'+entry.id+' · '+entry.title,()=>select(entry.type,entry.id)));
+      for(const entry of affected)row.append(btn(entry.kind+' №'+entry.number+' · '+entry.title,()=>openStoryObject(entry)));
     }
   }
   function sourcePicker(item,result,id){
@@ -905,8 +906,8 @@
       const draft=M.validate(M.prepare(structuredClone(p),base),base,true);
       const test=TownEngine.createSceneTest(M.playable(draft),1,null,preset && TownOperations.history(p,preset));
       const [type,rawId]=key.split('/'),id=Number(rawId);
-      if(!test.enterStory(type,id))throw Error('Шаг недоступен. Проверьте условия и предысторию.');
-      const screen=type==='mail'?{kind:'letter',id}:type==='exercise'?{kind:'exercise'}:{kind:'dialog',type,id};
+      const screen=test.storyView(type,id);
+      if(!screen)throw Error('Шаг недоступен. Проверьте условия и предысторию.');
       tab='test';render(true,{world:test.s,screen});
     }catch(error){status(error.message,true);}
   }
@@ -999,15 +1000,30 @@
           if(d.when)delete d.when;else d.when=M.empty();
         })));
       },d=>d.name);
-      const ex=r.exercise;
-      if(ex){
-        const box=group(root,'Мини-игра · выбор предмета',true);
-        objectOwner(box,ex,'Владелец мини-игры','exercise');
+      const games=r.exercises??[];
+      const collection=group(root,'Мини-игры ('+games.length+')',true);
+      for(const [index,ex] of games.entries()){
+        const box=group(collection,'№'+ex.id+' · '+ex.name,games.length===1);
+        objectOwner(box,ex,'Владелец мини-игры','exercise/'+ex.id);
         input(box,'Название',ex,'name');exitMode(box,ex);
-        if(ex.when)condition(box,'Когда доступен поиск',ex.when);
+        area(box,ex.area);
+        const conflicts=e('p','muted');
+        const updateConflicts=()=>{
+          const hits=games.filter(o=>o!==ex && M.overlaps(ex.area,o.area));
+          conflicts.textContent=hits.length?'Пересечение с '+hits.map(o=>'№'+o.id+' · '+o.name).join(', ')+
+            '. В общей точке игрок увидит список.':'';
+        };
+        collection.addEventListener('input',updateConflicts);updateConflicts();box.append(conflicts);
+        for(const [key,title] of [['visibleWhen','Условие появления'],['when','Условие запуска']]){
+          if(ex[key])condition(box,title,ex[key]);
+          box.append(btn((ex[key]?'Убрать · ':'+ ')+title,()=>modify(()=>{
+            if(ex[key])delete ex[key];else ex[key]=M.empty();
+          })));
+        }
+        box.append(e('p','muted','Без отдельного условия появления игра видна только при доступном запуске.'));
         if(ex.shelfSize)input(box,'Книг на полке',ex,'shelfSize','number');
         phrase(box,'Инструкция',ex.prompt);phrase(box,'Подсказка при ошибке',ex.wrong);
-        list(box,'Варианты',ex.options,()=>({phrase:M.phrase(),color:'green',correct:false}),(b,o)=>{
+        list(box,'Варианты',ex.options,()=>({id:M.take(p,'exerciseOptions'),phrase:M.phrase(),color:'green',correct:false}),(b,o)=>{
           phrase(b,'Название предмета',o.phrase);
           if(o.reaction)phrase(b,'Реакция на выбор',o.reaction);
           if(o.recipes)list(b,'Рецепты',o.recipes,()=>({title:M.phrase(),text:M.phrase()}),(box,recipe)=>{
@@ -1015,19 +1031,35 @@
           },recipe=>recipe.title.en);
           choice(b,'Цвет',o,'color',['red','green','blue'],{red:'Красный',green:'Зелёный',blue:'Синий'});
           input(b,'Правильный ответ',o,'correct','checkbox');
-        },o=>o.phrase.en);
-        ref(box,'Завершаемое задание',ex,'quest',p.quests.filter(q=>q.mode==='fact'));
+        },o=>'№'+o.id+' · '+o.phrase.en,true);
+        ref(box,'Завершаемый факт',ex,'quest',p.quests.filter(q=>q.mode==='fact'),null,()=>render());
+        const shared=p.scenes.flatMap(s=>s.exercises??[]).filter(o=>o!==ex && o.quest===ex.quest);
+        if(shared.length)box.append(e('p','error','Общий факт с '+shared.map(o=>'№'+o.id+' · '+o.name).join(', ')+
+          '. Победа в любой из этих игр закроет все игры с этим фактом.'));
         ref(box,'Сцена после успеха',ex,'destination',p.scenes);
         ref(box,'Кто принимает предмет',ex,'person',p.people);phrase(box,'Финальная реплика',ex.success);
-        box.append(btn('Убрать мини-игру',()=>modify(()=>delete r.exercise)));
-      }else root.append(btn('+ Мини-игра выбора',()=>modify(()=>{
-        const result={id:M.take(p,'quests'),group:first('groups'),name:'Выбрать предмет · результат',mode:'fact',
+        if(index)box.append(btn('↑ Выше',()=>modify(()=>{[games[index-1],games[index]]=[ex,games[index-1]];})));
+        box.append(btn('Убрать мини-игру',()=>{
+          const draft=structuredClone(p);
+          get(draft.scenes,r.id).exercises.splice(index,1);
+          if(author.removalBlocked(draft))return;
+          modify(()=>games.splice(index,1));
+        },'danger'));
+      }
+      const owner=options(collection,'История новой мини-игры','',
+        [['','Выберите историю'],...p.groups.map(g=>[g.id,g.name+' №'+g.id])],()=>{});
+      collection.append(btn('+ Мини-игра выбора',()=>{
+        if(!owner.value){status('Выберите историю для мини-игры и её результата.',true);owner.focus();return;}
+        const id=M.take(p,'exercises');
+        const result={id:M.take(p,'quests'),group:Number(owner.value),name:'Выбрать предмет №'+id+' · результат',mode:'fact',
           scene:0,person:0,journal:'Предмет выбран.',when:M.empty(),pause:{any:[]},participants:[],priority:0,hidden:false};
         p.quests.push(result);
-        r.exercise={owner:{type:'groups',id:result.group},name:'Выбрать предмет',onExit:'restart',prompt:M.phrase(),wrong:M.phrase(),success:M.phrase(),
-          options:[{phrase:M.phrase(),color:'red',correct:false},{phrase:M.phrase(),color:'green',correct:true}],
-          quest:result.id,destination:r.id,person:first('people')};
-      })));
+        (r.exercises??=[]).push({id,area:M.area(),owner:{type:'groups',id:result.group},name:'Выбрать предмет №'+id,
+          onExit:'restart',prompt:M.phrase(),wrong:M.phrase(),success:M.phrase(),
+          options:['red','green'].map((color,i)=>({id:M.take(p,'exerciseOptions'),phrase:M.phrase(),color,correct:i===1})),
+          quest:result.id,destination:r.id,person:first('people')});
+        changed();openStoryObject({type:'scenes',id:r.id,part:'exercise/'+id});
+      },'add'));
       exhibitionForm(root,r);
       list(root,'Предметы',r.props,()=>({owner:{type:'world'},image:'coffee',layer:3,when:M.empty()}),(b,item,i)=>{
         objectOwner(b,item,'Владелец предмета','prop/'+i);
@@ -1196,7 +1228,7 @@
       const root=$('story-graph');
       closeStoryGraph?.();root.replaceChildren();
       closeStoryGraph=TownStoryGraph.mount(root,{
-        project:p,stages,openCard:select,initialGroup:storyGroup,state:storyState,graphSources,
+        project:p,stages,openCard:select,openStoryObject,initialGroup:storyGroup,state:storyState,graphSources,
         close:()=>{hideStoryGraph();render(true);$('story-graph-open').focus();}
       });
       return;
@@ -1296,7 +1328,7 @@
           status((action==='remove'?'Создание отменено':'Карточка создана')+' · '+row.name+' №'+row.id+'. Есть несохранённые изменения.');
         }else{render();status('Источник изменён. Есть несохранённые изменения.');}
       },
-      token,project:()=>p,openCard:select,replace(value){p=M.upgradePlacementIds(value,base);if(!['project','album'].includes(type)&&!thing()){type='project';selected=0;}render(true);},
+      token,project:()=>p,openCard:select,replace(value){p=M.upgradeDraft(value,base);if(!['project','album'].includes(type)&&!thing()){type='project';selected=0;}render(true);},
       saved(){dirty=false;},published(value){base=structuredClone(value);dirty=false;},
       goto(s,selection){
         select(s.kind==='quest'?'quests':s.kind,s.id);

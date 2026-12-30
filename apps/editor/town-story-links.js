@@ -36,7 +36,11 @@ const TownStoryLinks=((M,order)=>{
     for(const scene of p.scenes){
       const item=(part,name,row)=>owned('scenes',scene.id,part,scene.name+' · '+name,row);
       for(const door of scene.doors)item('door/'+door.id,'переход №'+door.id+' · '+door.name,door);
-      if(scene.exercise)link(item('exercise','мини-игра · '+scene.exercise.name,scene.exercise),'quest','quests',scene.exercise.quest);
+      for(const ex of scene.exercises??[]){
+        const obj=item('exercise/'+ex.id,'мини-игра №'+ex.id+' · '+ex.name,ex);
+        condition(obj,'visibleWhen',ex.visibleWhen);
+        link(obj,'quest','quests',ex.quest);
+      }
       for(const card of scene.cards??[]){
         register('cards',{id:card.id,name:card.title.ru},card.group,scene.id);
         const from={type:'scenes',id:scene.id,part:'card/'+card.id,name:scene.name+' · '+card.title.ru,group:card.group};
@@ -101,7 +105,7 @@ const TownStoryLinks=((M,order)=>{
       const keep=row=>M.ownerGroup(p,row.owner)!==id;
       const draft={...p,groups:p.groups.filter(g=>g.id!==id),flags:p.flags.filter(keep),
         people:p.people.map(r=>({...r,placements:r.placements.filter(keep)})),
-        scenes:p.scenes.map(s=>({...s,doors:s.doors.filter(keep),exercise:s.exercise && keep(s.exercise)?s.exercise:undefined}))};
+        scenes:p.scenes.map(s=>({...s,doors:s.doors.filter(keep),exercises:s.exercises?.filter(keep)}))};
       for(const type of Object.keys(cards))draft[type]=p[type].filter(row=>row.group!==id);
       const lost=order.lostEntries(p,draft);
       return {owned:objects.filter(o=>o.group===id),incoming,outgoing,tests,indirect:indirectPaths(id),lost};

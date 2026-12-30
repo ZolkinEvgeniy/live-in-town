@@ -7,7 +7,7 @@ const E=require('../apps/game/town-engine');
 const {live}=require('./author').workspace().load();
 const initial=A.initial(live,live.town);
 const original=structuredClone(initial);
-const request=(id,action='copy')=>({id,action,name:'Вторая история',destinations:{9:2}});
+const request=(id,action='copy')=>({id,action,name:'Вторая история'});
 function run(state,options){
   const plan=O.prepare(state,options,1);
   assert.deepEqual(plan.blockers,[]);
@@ -33,14 +33,17 @@ for(const group of initial.town.groups){
   assert.deepEqual(next.dictionary.entries,initial.dictionary.entries);
   if(group.id===3){
     assert(examples.length>0);
-    assert.equal(M.byId(p.scenes,2).exercise.owner.id,id);
-    assert.notEqual(M.byId(p.scenes,2).exercise.quest,14);
+    const [original,copy]=M.byId(p.scenes,9).exercises;
+    assert.equal(copy.owner.id,id);
+    assert.notEqual(copy.quest,14);
+    assert.notEqual(copy.id,original.id);
+    assert(!copy.options.some(o=>M.byId(original.options,o.id)));
     assert(examples.some(e=>e.source.answer));
     assert(next.training.items.some(item=>item.exampleIds.some(i=>examples.some(e=>e.id===i))));
   }
   checkRemoval(initial,next,id);
 }
-assert(O.prepare(initial,{...request(3),destinations:{9:9}},1).blockers.some(b=>b.message.includes('свободную сцену')));
+assert(O.prepare(initial,request(3),1).notes.some(note=>note.includes('пересекается')));
 const blocked=O.prepare(initial,request(7,'remove'),1);
 assert(blocked.blockers.some(b=>b.path?.startsWith('markers[')));
 assert.throws(()=>O.commit(initial,blocked,1),/зависимости/);

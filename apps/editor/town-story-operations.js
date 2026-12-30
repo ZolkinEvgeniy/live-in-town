@@ -6,10 +6,7 @@ const TownStoryOperations=((M,A,links,operations)=>{
   const content=({town,dictionary,training})=>({town,dictionary,training});
   const own=(p,id,row)=>M.ownerGroup(p,row.owner)===id;
   const cards=(p,id)=>types.flatMap(type=>p[type].filter(row=>row.group===id));
-  function exercises(p,id){
-    return p.scenes.filter(s=>s.exercise && own(p,id,s.exercise));
-  }
-  function duplicate(p,id,name,destinations,report){
+  function duplicate(p,id,name,report){
     const group=M.byId(p.groups,id);
     if(!name || p.groups.some(g=>g.name.trim()===name))throw Error('Укажите новое название истории.');
     const maps=new Map();
@@ -81,6 +78,16 @@ const TownStoryOperations=((M,A,links,operations)=>{
     for(const person of p.people)append(person.placements,r=>r.id=M.take(p,'placements'));
     for(const scene of p.scenes){
       append(scene.doors,r=>r.id=M.take(p,'doors'));
+      append(scene.exercises??[],ex=>{
+        ex.id=M.take(p,'exercises');
+        for(const option of ex.options)option.id=M.take(p,'exerciseOptions');
+        condition(ex.visibleWhen);
+        const result=ref('quests',ex.quest);
+        if(result===ex.quest)report.notes.push('У мини-игры №'+ex.id+' общий результат с оригиналом · факт №'+result+'. Победа закроет обе игры.');
+        ex.quest=result;
+        const overlaps=scene.exercises.filter(other=>M.overlaps(other.area,ex.area));
+        if(overlaps.length)report.notes.push(scene.name+' · область мини-игры №'+ex.id+' пересекается с '+overlaps.map(o=>'№'+o.id).join(', ')+'. Проверьте размещение.');
+      });
       const local=new Map();
       for(const card of scene.cards?.filter(c=>c.group===id)??[]){
         const copy=clone(card);
@@ -102,13 +109,6 @@ const TownStoryOperations=((M,A,links,operations)=>{
         }
       });
     }
-    for(const scene of exercises(p,id)){
-      const target=M.byId(p.scenes,destinations[scene.id]);
-      if(!target || target.exercise)throw Error('Выберите свободную сцену для мини-игры «'+scene.exercise.name+'».');
-      target.exercise=clone(scene.exercise);
-      target.exercise.quest=ref('quests',scene.exercise.quest);
-      report.notes.push('Мини-игра копии · '+target.name+'. Проверьте путь к ней.');
-    }
     append(p.testHistories??[],h=>{
       h.id='story-'+dest+'-'+h.id;
       if(p.testHistories.some(existing=>existing.id===h.id))throw Error('Номер предыстории уже занят.');
@@ -125,7 +125,7 @@ const TownStoryOperations=((M,A,links,operations)=>{
     for(const scene of p.scenes){
       scene.doors=scene.doors.filter(keep);scene.props=scene.props.filter(keep);
       if(scene.cards)scene.cards=scene.cards.filter(c=>c.group!==id);
-      if(scene.exercise && !keep(scene.exercise))delete scene.exercise;
+      if(scene.exercises)scene.exercises=scene.exercises.filter(keep);
     }
     p.flags=p.flags.filter(keep);
     if(p.testHistories)p.testHistories=p.testHistories.filter(keep);
@@ -168,7 +168,7 @@ const TownStoryOperations=((M,A,links,operations)=>{
     }
   }
   function prepare(state,request,version){
-    const {id,action,destinations={}}=request,p=state.town,group=M.byId(p.groups,id);
+    const {id,action}=request,p=state.town,group=M.byId(p.groups,id);
     if(!group || !['copy','remove'].includes(action))throw Error('Выберите историю и действие.');
     const index=links.analyze(p),owned=index.objects.filter(o=>o.group===id);
     const lines=new Set(A.sources(p).filter(l=>l.group===id).map(l=>l.id));
@@ -188,11 +188,11 @@ const TownStoryOperations=((M,A,links,operations)=>{
     const next=structuredClone(content(state));
     try{
       let ref;
-      if(action==='copy')ref=duplicate(next.town,id,request.name?.trim(),destinations,report);
+      if(action==='copy')ref=duplicate(next.town,id,request.name?.trim(),report);
       else remove(next.town,id);
       examples(next,selected,ref,report);
       for(const lost of A.removalImpact(p,next.town,next.dictionary).lost)
-        report.blockers.push({message:'Пропадёт путь · '+lost.kind+' №'+lost.id+' · '+lost.title,from:lost});
+        report.blockers.push({message:'Пропадёт путь · '+lost.kind+' №'+lost.number+' · '+lost.title,from:lost});
       if(!report.blockers.length){
         M.validate(next.town,p,true);
         const errors=A.inspect({...state,...next}).filter(i=>i.level==='critical');
@@ -207,7 +207,7 @@ const TownStoryOperations=((M,A,links,operations)=>{
     if(!plan.next || plan.blockers.length)throw Error('Сначала исправьте зависимости истории.');
     return {...state,...plan.next,phase:'draft'};
   }
-  return {prepare,commit,exercises,content};
+  return {prepare,commit,content};
 })(typeof module!=='undefined'?require('../game/town-model'):TownModel,
    typeof module!=='undefined'?require('./author-model'):AuthorModel,
    typeof module!=='undefined'?require('./town-story-links'):TownStoryLinks,

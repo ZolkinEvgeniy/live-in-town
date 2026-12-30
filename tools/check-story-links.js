@@ -7,7 +7,7 @@ const p=readTown(),before=structuredClone(p);
 const result=(project,id)=>project.groups.flatMap(g=>g.results??[]).find(r=>r.id===id);
 const index=analyze(p);
 assert(index.objects.every(o=>o.owner && (o.owner.type==='world'||o.group)));
-assert(index.impact(3).owned.some(o=>o.part==='exercise' && o.id===9));
+assert(index.impact(3).owned.some(o=>o.part==='exercise/1' && o.id===9));
 assert(index.impact(2).owned.some(o=>o.image==='gazebo-camera' && o.owner.id===37));
 assert(index.impact(9).owned.some(o=>o.part==='door/26'));
 assert(index.impact(6).owned.some(o=>o.type==='flags' && o.id===4));
@@ -73,7 +73,7 @@ invalid(d=>{delete M.byId(d.groups,3).results;},/results #2/);
 invalid(d=>{d.next.results=1;},/счётчик/);
 invalid(d=>{M.byId(d.quests,52).when={result:1,stage:'done'};},/одной ссылкой/);
 for(const find of [d=>d.flags[0],d=>d.testHistories[0],d=>d.scenes.flatMap(s=>s.doors)[0],
-  d=>d.scenes.flatMap(s=>s.props)[0],d=>M.byId(d.scenes,9).exercise])
+  d=>d.scenes.flatMap(s=>s.props)[0],d=>M.byId(d.scenes,9).exercises[0]])
   invalid(d=>{find(d).owner={type:'quests',id:987654};},/владелец/);
 const previous=structuredClone(p);
 previous.next.results++;

@@ -7,7 +7,7 @@ const level=key=>entries.get(key).level;
 const dependency=(from,to)=>links.find(link=>link.from===from&&link.to===to);
 
 assert.ok(level('mail/1')<level('quests/1'));
-assert.ok(level('scenes/9')<level('quests/13'));
+assert.ok(level('exercise/1')<level('quests/13'));
 assert.equal(dependency('quests/15','quests/16')?.optional,true);
 assert.equal(level('quests/54'),level('quests/56'));
 assert.equal(level('quests/56'),level('quests/58'));
@@ -41,8 +41,8 @@ const library=TownModel.byId(gateway.scenes,7);
 library.doors=library.doors.filter(d=>d.to!==8);
 assert(order.lostEntries(project,gateway).some(e=>e.type==='quests' && e.id===12));
 const shelves=TownModel.byId(gateway.scenes,9);
-shelves.exercise.destination=8;
-shelves.exercise.when={all:[]};
+shelves.exercises[0].destination=8;
+shelves.exercises[0].when={all:[]};
 assert(!order.lostEntries(project,gateway).some(e=>e.type==='quests' && e.id===12));
 
 console.log('Проверены порядок на графе сюжетов, обязательные и альтернативные связи и цикл без входа.');

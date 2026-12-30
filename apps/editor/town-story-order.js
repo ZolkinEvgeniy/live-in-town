@@ -17,9 +17,10 @@ const TownStoryOrder = ((model) => {
       if(!rules.has(key))rules.set(key,[]);
       rules.get(key).push({term,steps});
     }
-    function addEntry(type,id,group,title,kind,condition,details,storyCondition=condition){
-      const key=keyOf(type,id);
-      entries.set(key,{key,type,id,group,title,kind,details,storyCondition});
+    function addEntry(type,id,group,title,kind,condition,details,storyCondition=condition,exerciseId){
+      const part=exerciseId?'exercise/'+exerciseId:undefined;
+      const key=part??keyOf(type,id);
+      entries.set(key,{key,type,id,number:exerciseId??id,group,title,kind,details,storyCondition,part});
       addRule(key,condition,1);
       return reference(key);
     }
@@ -119,11 +120,12 @@ const TownStoryOrder = ((model) => {
       ]);
       if(message.target)addRule(milestone('quests',message.target,'accepted'),opened);
     }
-    for(const location of project.scenes){
-      const ex=location.exercise;
-      if(!ex)continue;
-      const opened=addEntry('scenes',location.id,ex.owner?model.ownerGroup(project,ex.owner):byId('quests',ex.quest)?.group,ex.name,'Упражнение',
-        every(scene(location.id),condition(ex.when)),[['Сцена',location.name],['Условие',describe(ex.when)]]);
+    for(const location of project.scenes)for(const ex of location.exercises??[]){
+      const group=ex.owner?model.ownerGroup(project,ex.owner):byId('quests',ex.quest)?.group;
+      const gate=every(scene(location.id),condition(ex.visibleWhen),condition(ex.when));
+      const opened=addEntry('scenes',location.id,group,ex.name,'Мини-игра',gate,
+        [['Сцена',location.name],['Появление',describe(ex.visibleWhen??ex.when)],['Запуск',describe(ex.when)],
+         ['Результат',name('quests',ex.quest)]],gate,ex.id);
       if(ex.options.some(option=>option.correct)){
         addRule(milestone('quests',ex.quest,'done'),opened);
         addRule(accessKey(ex.destination),opened);
@@ -227,14 +229,14 @@ const TownStoryOrder = ((model) => {
   // При правке словаря не пересчитываем два одинаковых графа. Фоны и альбом
   // могут занимать мегабайты и не участвуют в открытии шагов.
   const graphInput=p=>JSON.stringify([model.storyResults(p).map(r=>[r.id,r.source]),p.flags.map(f=>f.id),p.quests,p.sms,p.mail,p.people,p.addresses,
-    p.scenes.map(({id,doors,exercise})=>[id,doors,exercise])]);
+    p.scenes.map(({id,doors,exercises})=>[id,doors,exercises])]);
   // Сравниваем только сохранившиеся шаги. Для проверки не нужно строить линии графа.
   function lostEntries(before,after){
     if(graphInput(before)===graphInput(after))return [];
     const old=analyze(before,{},false).entries;
     const next=analyze(after,{},false).entries;
     return [...next.values()].filter(e=>e.level===undefined && old.get(e.key)?.level!==undefined)
-      .map(({type,id,group,title,kind})=>({type,id,group,title,kind}));
+      .map(({type,id,number,group,title,kind,part})=>({type,id,number,group,title,kind,part}));
   }
   return {analyze,lostEntries};
 })(typeof module!=='undefined'?require('../game/town-model'):TownModel);

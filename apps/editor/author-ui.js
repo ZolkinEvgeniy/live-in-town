@@ -241,7 +241,7 @@ const AuthorStudio=(()=>{
     function storyAction(id,action){
       const p=bridge.project(),story=get(p.groups,id),expected=version(),duplicating=action==='copy';
       const caption=(duplicating?'Копирование':'Удаление')+' · '+story.name;
-      const request={id,action,destinations:{}};
+      const request={id,action};
       function review(){
         const plan=TownStoryOperations.prepare({...state,town:p},request,expected);
         const commit=primary(duplicating?'Создать копию':'Подтвердить удаление',async()=>{
@@ -272,11 +272,7 @@ const AuthorStudio=(()=>{
       }
       function configure(){
         const name=input(request.name??story.name+' · копия','Название копии');
-        const free=Object.fromEntries(p.scenes.filter(s=>!s.exercise).map(s=>[s.id,s.name+' №'+s.id]));
-        const targets=TownStoryOperations.exercises(p,id).map(s=>
-          field('Свободная сцена для мини-игры «'+s.exercise.name+'»',
-            select({'':'Выберите сцену',...free},request.destinations[s.id],value=>request.destinations[s.id]=Number(value),'Сцена для мини-игры')));
-        modal(caption,field('Название копии',name),...targets,bar(button('Отмена',()=>dialog.close()),
+        modal(caption,field('Название копии',name),bar(button('Отмена',()=>dialog.close()),
           primary('Проверить копию',()=>{request.name=name.value.trim();review();})));
         name.select();
       }
@@ -440,8 +436,8 @@ const AuthorStudio=(()=>{
         ...critical.map(x=>text(x.message)),...diff);
     }
 
-    function openStoryCard(type,id){
-      dialog.close();switchTo('project');bridge.openCard(type,id);
+    function openStoryCard(type,id,part){
+      dialog.close();switchTo('project');bridge.openStoryObject({type,id,part});
     }
     function removalBlocked(draft){
       const {lost,sources,presets}=A.removalImpact(bridge.project(),draft,state.dictionary);
@@ -456,7 +452,7 @@ const AuthorStudio=(()=>{
         sections.push(text('Сначала сохраните другой способ открыть зависимые шаги. Проверьте команды, условия и входы в сцены.'),
           details('Станут недоступны · '+lost.length,true,...[...groups].map(([id,rows])=>
             box(el('strong','',get(draft.groups,id)?.name||'Сюжет'),
-              ...rows.map(r=>button(r.kind+' №'+r.id+' · '+r.title,()=>openStoryCard(r.type,r.id)))))));
+              ...rows.map(r=>button(r.kind+' №'+r.number+' · '+r.title,()=>openStoryCard(r.type,r.id,r.part)))))));
       }
       if(sources.length){
         const count=sources.reduce((sum,l)=>sum+l.count,0);
@@ -2470,7 +2466,7 @@ const AuthorStudio=(()=>{
         ' · ссылок '+change.users.length,true,...change.users.map(l=>text(l.from.name+' · '+l.path))))??[];
       if(operation?.lost.length){
         modal('Замена источника закрывает шаги по графу ('+operation.lost.length+')',...effects,
-          ...operation.lost.map(l=>text(l.kind+' №'+l.id+' · '+l.title)),
+          ...operation.lost.map(l=>text(l.kind+' №'+l.number+' · '+l.title)),
           text('Пакет не применён. Пересмотрите предложения и повторите проверку.'));
         return;
       }
@@ -2646,7 +2642,7 @@ const AuthorStudio=(()=>{
         body.append(box(bar(tick(levels[i.level],false,v=>v?marked.add(i):marked.delete(i)),small(i.id)),
           text(i.message),small(i.level==='critical'?'Публикация заблокирована':i.level==='error'?'Затронуто конкретное упражнение':'Не блокирует публикацию'),
           bar(button('Исправить',()=>{
-            if(i.cardType)return openStoryCard(i.cardType,i.key);
+            if(i.cardType)return openStoryCard(i.cardType,i.key,i.part);
             if(i.source)return goLine(i.source);
             if(!i.entryId)return switchTo(['photo','background'].includes(i.type)?'import':'project');
             if(i.field==='duplicate')return resolveEdits();

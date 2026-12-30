@@ -186,7 +186,7 @@ function checkLibrary(defer, product){
       assert.ok(game.advance('quests',id,node.answers[choose(node)]?.id||0));
     }
   }
-  go(0,7,9);assert.equal(game.checkExercise(1),false);
+  go(0,7,9);assert.equal(game.exercise.open(1),null);
   go(7,8);talk(5,12);
   finish(12,n=>defer && n.answers.length===2?1:0);
   if(defer){
@@ -197,9 +197,18 @@ function checkLibrary(defer, product){
   assert.deepEqual(game.s.journal.map(j=>j.id),[13]);
   talk(5,16);finish(16);
   go(7);talk(4,17);finish(17);go(9);
-  for(const i of [0,2,3,4,5])assert.equal(game.checkExercise(i),false);
-  assert.ok(game.checkExercise(1));assert.equal(game.s.scene,9);
-  assert.equal(game.checkExercise(1),false);assert.equal(game.stage(14),'done');
+  const books=game.exercise.open(1);
+  for(const i of [1,3,4,5,6]){
+    if(i===4)assert(game.exercise.turn(books,1));
+    assert(game.exercise.select(books,i));
+    assert.equal(game.exercise.confirm(books).kind,'exercise');
+    assert(game.exercise.panel(books).feedback);
+    assert.equal(game.stage(14),'new');
+  }
+  assert(game.exercise.turn(books,-1));
+  assert(game.exercise.select(books,2));
+  assert.equal(game.exercise.confirm(books).kind,'handoff');assert.equal(game.s.scene,9);
+  assert.equal(game.exercise.confirm(books),null);assert.equal(game.stage(14),'done');
   go(7);talk(4,18);finish(18);go(8);talk(5,13);
   assert.ok(game.advance('quests',13));
   const question=game.current('quests',13);

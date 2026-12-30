@@ -1,0 +1,334 @@
+{
+  "version": 1,
+  "name": "Ещё чашку?",
+  "hero": "Алекс",
+  "mapArt": "town-map",
+  "next": {
+    "groups": 11,
+    "flags": 5,
+    "scenes": 25,
+    "doors": 30,
+    "addresses": 11,
+    "devices": 3,
+    "people": 13,
+    "quests": 89,
+    "sms": 9,
+    "mail": 3,
+    "commands": 95,
+    "nodes": 457,
+    "answers": 148,
+    "codes": 3,
+    "placements": 17,
+    "results": 9
+  },
+  "groups": [
+    {
+      "id": 10,
+      "name": "Ещё чашку?",
+      "results": [
+        {
+          "id": 8,
+          "name": "Ещё одна чашка",
+          "source": 88
+        }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": 1,
+      "name": "Дом",
+      "art": "home",
+      "exit": true,
+      "doors": [],
+      "props": []
+    },
+    {
+      "id": 2,
+      "name": "Кафе · стойка",
+      "art": "counter",
+      "exit": true,
+      "doors": [],
+      "props": []
+    }
+  ],
+  "addresses": [
+    {
+      "id": 1,
+      "name": "Дом",
+      "entry": 1,
+      "area": {
+        "x": 4,
+        "y": 32,
+        "w": 26,
+        "h": 13
+      },
+      "when": {
+        "all": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Кафе",
+      "entry": 2,
+      "area": {
+        "x": 4,
+        "y": 55,
+        "w": 30,
+        "h": 13
+      },
+      "when": {
+        "all": []
+      }
+    }
+  ],
+  "devices": [
+    {
+      "id": 1,
+      "kind": "mail",
+      "name": "Компьютер",
+      "area": {
+        "x": 3,
+        "y": 52,
+        "w": 25,
+        "h": 23
+      },
+      "layer": 2,
+      "image": "mail-unread"
+    },
+    {
+      "id": 2,
+      "kind": "sms",
+      "name": "Телефон",
+      "area": {
+        "x": 27,
+        "y": 77,
+        "w": 10,
+        "h": 9
+      },
+      "layer": 3,
+      "image": "sms-unread"
+    }
+  ],
+  "people": [
+    {
+      "id": 1,
+      "name": "Бариста",
+      "avatar": "barista",
+      "idle": {
+        "en": "Welcome to the café!",
+        "ru": "Добро пожаловать в кафе!",
+        "hint": "",
+        "say": ""
+      },
+      "placements": [
+        {
+          "id": 1,
+          "scene": 2,
+          "image": "none",
+          "area": {
+            "x": 61,
+            "y": 29,
+            "w": 20,
+            "h": 29
+          },
+          "scale": 1,
+          "layer": 2,
+          "priority": 0,
+          "when": {
+            "all": []
+          },
+          "owner": {
+            "type": "world"
+          }
+        }
+      ]
+    }
+  ],
+  "flags": [],
+  "codes": [],
+  "quests": [
+    {
+      "id": 87,
+      "name": "Предложение баристы",
+      "group": 10,
+      "when": {
+        "all": []
+      },
+      "mode": "click",
+      "hidden": false,
+      "scene": 2,
+      "person": 1,
+      "participants": [],
+      "journal": "",
+      "priority": 0,
+      "pause": {
+        "any": []
+      },
+      "dialog": {
+        "version": 1,
+        "start": 452,
+        "nodes": [
+          {
+            "id": 452,
+            "speaker": 1,
+            "phrase": {
+              "en": "Another cup?",
+              "ru": "Ещё чашку?",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": [
+              {
+                "id": 146,
+                "phrase": {
+                  "en": "Yes, please.",
+                  "ru": "Да, пожалуйста.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 454,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": [
+                  {
+                    "id": 93,
+                    "type": "finish",
+                    "target": 88
+                  }
+                ]
+              },
+              {
+                "id": 147,
+                "phrase": {
+                  "en": "No, thanks.",
+                  "ru": "Нет, спасибо.",
+                  "hint": "",
+                  "say": ""
+                },
+                "to": 455,
+                "when": {
+                  "all": []
+                },
+                "fallback": false,
+                "commands": []
+              }
+            ]
+          },
+          {
+            "id": 454,
+            "speaker": 1,
+            "phrase": {
+              "en": "Here you are.",
+              "ru": "Вот, пожалуйста.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 92,
+                "type": "finish",
+                "target": 87
+              }
+            ],
+            "answers": []
+          },
+          {
+            "id": 455,
+            "speaker": 1,
+            "phrase": {
+              "en": "All right.",
+              "ru": "Хорошо.",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [
+              {
+                "id": 94,
+                "type": "finish",
+                "target": 87
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": 88,
+      "name": "Гость согласился",
+      "group": 10,
+      "when": {
+        "all": []
+      },
+      "mode": "fact",
+      "hidden": true,
+      "scene": 0,
+      "person": 0,
+      "participants": [],
+      "journal": "",
+      "priority": 0,
+      "pause": {
+        "any": []
+      }
+    }
+  ],
+  "sms": [
+    {
+      "id": 8,
+      "name": "Сообщение баристы",
+      "group": 10,
+      "when": {
+        "quest": 87,
+        "stage": "done"
+      },
+      "person": 1,
+      "deliveryScene": 0,
+      "dialog": {
+        "version": 1,
+        "start": 453,
+        "nodes": [
+          {
+            "id": 453,
+            "speaker": 1,
+            "phrase": {
+              "en": "See you soon!",
+              "ru": "До скорой встречи!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          },
+          {
+            "id": 456,
+            "speaker": 1,
+            "phrase": {
+              "en": "Enjoy your coffee!",
+              "ru": "Приятного кофепития!",
+              "hint": "",
+              "say": ""
+            },
+            "to": 0,
+            "commands": [],
+            "answers": []
+          }
+        ],
+        "alternateStart": {
+          "when": {
+            "result": 8
+          },
+          "node": 456
+        }
+      }
+    }
+  ],
+  "mail": []
+}

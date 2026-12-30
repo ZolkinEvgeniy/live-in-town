@@ -12,7 +12,7 @@ const TownStoryGraph = (() => {
     item.type='button';item.onclick=click;
     return item;
   }
-  function mount(root,{project,stages,openCard,close,initialGroup,state,graphSources}){
+  function mount(root,{project,stages,openCard,openStoryObject,close,initialGroup,state,graphSources}){
     const {entries,links}=TownStoryOrder.analyze(project,stages);
     const groups=project.groups.filter(group=>[...entries.values()].some(entry=>entry.group===group.id));
     const groupsById=new Map(groups.map(group=>[group.id,group]));
@@ -60,7 +60,7 @@ const TownStoryGraph = (() => {
         for(const entry of byGroup.get(group.id)||[]){
           const card=button('',()=>choose(entry.key),'story-card');
           card.dataset.kind=entry.type;card.dataset.key=entry.key;card.setAttribute('aria-pressed','false');
-          card.append(element('small','',entry.kind+' · #'+entry.id),element('span','',entry.title));
+          card.append(element('small','',entry.kind+' · #'+entry.number),element('span','',entry.title));
           cell.append(card);selectedCards.set(entry.key,{card,cell});
         }
         canvas.append(cell);
@@ -80,9 +80,9 @@ const TownStoryGraph = (() => {
       info.replaceChildren(
         element('small','muted',groupsById.get(entry.group)?.name||'Без сюжета'),
         element('h3','',entry.title),
-        element('p','muted',entry.level?'Этап '+entry.level+' · '+entry.kind+' #'+entry.id:'По условиям проекта путь к открытию не найден.'),
+        element('p','muted',entry.level?'Этап '+entry.level+' · '+entry.kind+' #'+entry.number:'По условиям проекта путь к открытию не найден.'),
         button(entry.type==='quests'||entry.type==='sms'?'Открыть граф диалога':'Открыть карточку',
-          ()=>openCard(entry.type,entry.id,entry.type==='quests'||entry.type==='sms'?'graph':'edit'),'primary')
+          ()=>entry.part?openStoryObject(entry):openCard(entry.type,entry.id,entry.type==='quests'||entry.type==='sms'?'graph':'edit'),'primary')
       );
       const facts=element('dl','story-facts');
       for(const [label,text] of entry.details){

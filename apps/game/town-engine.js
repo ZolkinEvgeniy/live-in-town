@@ -1,6 +1,7 @@
-const TownEngine = (() => {
+const TownEngine = ((Exercise) => {
   const get = (rows,id) => rows.find(row=>row.id===id);
   function create(project,saved) {
+    const quests=[...project.quests].sort((a,b)=>a.id-b.id);
     const resultSources=new Map(project.groups.flatMap(g=>(g.results??[]).map(r=>[r.id,r.source])));
     const s=saved?.version===1 ? structuredClone(saved) : {version:1,scene:1,quests:{},sms:{},mail:{},flags:{},addresses:{},positions:{},executed:{},queue:{},tick:0,journal:[],log:[],automatic:null};
     const getQuest=id=>s.quests[id] ||= {stage:'new',accepted:null};
@@ -54,32 +55,41 @@ const TownEngine = (() => {
       const progress=getQuest(id);
       if(!progress.accepted){progress.accepted=source;record(q);}
     }
-    function settle() {
-      // Calculate logical starts and pauses before delivering anything or promoting queued topics.
-      const snapshots=new Set();
+    // Условия одного прохода видят одинаковые стадии. Одновременные записи
+    // попадают в журнал по ID, порядок команд автора при этом сохраняется.
+    function settleStages(){
+      const seen=new Set();
       for(;;){
-        const before=JSON.stringify(s.quests);
-        if(snapshots.has(before))throw Error('Цикл условий паузы в проекте.');
-        snapshots.add(before);
-        for(const q of project.quests){
-          const st=stage(q.id);
-          if(st==='done')continue;
-          if(st==='active' && test(q.pause))getQuest(q.id).stage='paused';
-          if(st==='paused' && !test(q.pause))getQuest(q.id).stage='active';
-          if(st==='new' && ['auto','scene'].includes(q.mode) && open(q) && !test(q.pause)){
-            getQuest(q.id).stage='active';record(q);
-          }
+        const changes=[];
+        for(const q of quests){
+          const current=stage(q.id);
+          if(current==='active' && test(q.pause))changes.push([q,'paused']);
+          if(current==='paused' && !test(q.pause))changes.push([q,'active']);
+          if(current==='new' && (q.mode==='auto'||q.mode==='scene') && open(q) && !test(q.pause))
+            changes.push([q,'active']);
         }
-        if(JSON.stringify(s.quests)===before)break;
+        if(!changes.length)return;
+        const key=quests.map(q=>stage(q.id)).join(',');
+        if(seen.has(key) || seen.size>4*quests.length+16){
+          const reason=seen.has(key)?'Цикл условий паузы':'Не удалось стабилизировать стадии';
+          throw Error(reason+' · задания '+changes.map(([q])=>'№'+q.id).join(', '));
+        }
+        seen.add(key);
+        for(const [q,next] of changes){
+          if(stage(q.id)==='new')record(q);
+          getQuest(q.id).stage=next;
+        }
       }
+    }
+    function deliver(){
       for(const a of project.addresses)if(test(a.when))s.addresses[a.id]=true;
       for(const m of project.mail)if(m.mode==='condition' && test(m.when))s.mail[m.id] ||= {read:false,accepted:false};
-      for(const m of project.sms){
-        const deliveryScene=m.deliveryScene??1;
-        if((deliveryScene===0 || deliveryScene===s.scene) && test(m.when)){
-          s.sms[m.id] ||= {delivered:true,read:false,done:false};
-        }
-      }
+      const pending=project.sms.filter(m=>!s.sms[m.id] &&
+        (m.deliveryScene===0 || (m.deliveryScene??1)===s.scene) && test(m.when));
+      for(const m of pending)s.sms[m.id]={delivered:true,read:false,done:false};
+      return pending.length>0;
+    }
+    function retainPlacements(){
       const retained={};
       for(const person of project.people){
         const current=placement(person);
@@ -88,11 +98,23 @@ const TownEngine = (() => {
       }
       if(Object.keys(retained).length)s.visitPlacementIds=retained;
       else delete s.visitPlacementIds;
-      const tick=++s.tick;
-      for(const q of project.quests){
-        if(eligible(q))s.queue[q.id] ??= tick;
+    }
+    function updateQueue(){
+      let tick;
+      for(const q of quests){
+        if(s.queue[q.id]==null && eligible(q)){
+          tick??=++s.tick;
+          s.queue[q.id]=tick;
+        }
         if(stage(q.id)==='done')delete s.queue[q.id];
       }
+    }
+    function settle(){
+      // Доставка СМС может открыть другие сообщения, адреса и задания.
+      // Каждый новый проход требует хотя бы одной впервые доставленной СМС.
+      do{settleStages();}while(deliver());
+      retainPlacements();
+      updateQueue();
     }
     function command(c,source) {
       if(s.executed[c.id])return;
@@ -103,9 +125,10 @@ const TownEngine = (() => {
       s.executed[c.id]=true;
       s.log.push({id:c.id,type:c.type,target:c.target,source});
     }
+    const meetingOrder=(a,b)=>b.priority-a.priority || s.queue[a.id]-s.queue[b.id] || a.id-b.id;
     function topics(person) {
-      return project.quests.filter(q=>q.mode!=='spot' && q.person===person && q.dialog && here(q) && eligible(q))
-        .sort((a,b)=>Number(!!s.positions['quests/'+b.id])-Number(!!s.positions['quests/'+a.id]) || b.priority-a.priority || s.queue[a.id]-s.queue[b.id] || a.id-b.id);
+      return quests.filter(q=>q.mode!=='spot' && q.person===person && q.dialog && here(q) && eligible(q))
+        .sort((a,b)=>Number(!!s.positions['quests/'+b.id])-Number(!!s.positions['quests/'+a.id]) || meetingOrder(a,b));
     }
     function allowed(type,id) {
       if(type==='sms')return s.sms[id]?.delivered && !s.sms[id]?.done;
@@ -119,6 +142,8 @@ const TownEngine = (() => {
     function begin(type,id){
       if(!allowed(type,id))return false;
       const owner=get(project[type],id), d=owner.dialog,key=type+'/'+id;
+      if(!d)return false;
+      if(owner.mode==='scene')(s.automatic??={})[id]=true;
       if(type==='sms')s.sms[id].read=true;
       else if(stage(id)==='new'){getQuest(id).stage='active';record(owner);}
       s.positions[key] ||= {node:startNode(d),version:d.version,choices:[],pending:[]};
@@ -134,6 +159,19 @@ const TownEngine = (() => {
       const ordinary=eligible.filter(a=>!a.fallback);
       return ordinary.length?ordinary:eligible.filter(a=>a.fallback);
     }
+    function applyCommands(type,id,commands,finished){
+      const key=type+'/'+id,dialog=get(project[type],id).dialog;
+      if(type!=='sms' && dialog.onExit!=='restart'){
+        for(const c of commands)command(c,key);
+        return;
+      }
+      const pending=s.positions[key].pending;
+      pending.push(...commands.map(c=>c.id));
+      if(!finished)return;
+      const lookup=new Map();
+      for(const n of dialog.nodes)for(const part of [n,...n.answers])for(const c of part.commands)lookup.set(c.id,c);
+      for(const id of pending)if(lookup.has(id))command(lookup.get(id),key);
+    }
     function advance(type,id,answerId=0){
       const key=type+'/'+id,node=current(type,id);
       if(!node)return false;
@@ -142,18 +180,11 @@ const TownEngine = (() => {
       const pos=s.positions[key];
       if(a)pos.choices.push(a.id);
       const commands=[...node.commands,...(a?.commands || [])];
-      const deferred=type==='sms' || get(project[type],id).dialog.onExit==='restart';
-      if(deferred)pos.pending.push(...commands.map(c=>c.id));
-      else commands.forEach(c=>command(c,key));
       const to=a?a.to:node.to;
+      applyCommands(type,id,commands,!to);
       if(to)pos.node=to;
       else{
-        if(deferred){
-          const lookup=new Map();
-          for(const n of get(project[type],id).dialog.nodes)for(const b of [n,...n.answers])for(const c of b.commands)lookup.set(c.id,c);
-          for(const cid of pos.pending)if(lookup.has(cid))command(lookup.get(cid),key);
-          if(type==='sms')s.sms[id].done=true;
-        }
+        if(type==='sms')s.sms[id].done=true;
         delete s.positions[key];
       }
       settle();return true;
@@ -161,24 +192,48 @@ const TownEngine = (() => {
     function abandon(type,id){
       if(get(project[type],id)?.dialog?.onExit==='restart')delete s.positions[type+'/'+id];
     }
-    function resetAttempts(){
+    // Восстановление экрана под телефоном не перехватывает управление.
+    function restored(view){
+      if(!view)return {kind:'world'};
+      if(view.kind==='dialog' && !current(view.type,view.id))return {kind:'world'};
+      if(view.kind==='exercise' && !exercise.panel(view))return {kind:'world'};
+      if(view.kind==='handoff' && !exercise.result(view))return {kind:'world'};
+      return view;
+    }
+    // Вызывается после действия или загрузки. Отрисовка не запускает встречи.
+    function transition(view,{blocked=false,restore=false,leaving}={}){
+      if(leaving?.kind==='exercise')exercise.leave(leaving);
+      if(view.kind==='exercise'||view.kind==='handoff')view=restored(view);
+      if(leaving?.kind==='dialog'){
+        abandon(leaving.type,leaving.id);
+        if(leaving.type==='quests' && get(quests,leaving.id)?.mode==='scene'){
+          s.holdAutomatic=true;
+          return view;
+        }
+      }
+      if(blocked || restore && s.holdAutomatic)return view;
+      delete s.holdAutomatic;
+      if(view.kind!=='world')return view;
+      const next=quests.filter(q=>q.mode==='scene' && q.dialog && !s.automatic?.[q.id] &&
+        !s.positions['quests/'+q.id] && allowed('quests',q.id)).sort(meetingOrder)[0];
+      if(next && begin('quests',next.id))return {kind:'dialog',type:'quests',id:next.id};
+      return view;
+    }
+    function resetDialogs(){
       for(const key of Object.keys(s.positions)){
         const [type,id]=key.split('/');
         if(!s.positions[key].bookmarked)abandon(type,Number(id));
       }
-      for(const id of Object.keys(s.exercises||{})){
-        if(!s.exercises[id].bookmarked && get(project.scenes,Number(id))?.exercise?.onExit!=='resume')delete s.exercises[id];
+    }
+    const exercise=Exercise.create({
+      state:s,scenes:project.scenes,test,stage,
+      finish(ex){
+        getQuest(ex.quest).stage='done';
+        record(get(project.quests,ex.quest));
+        resetDialogs();
+        enterScene(ex.destination);
       }
-    }
-    function checkExercise(index){
-      const exercise=get(project.scenes,s.scene)?.exercise;
-      if(!exercise || exercise.when && !test(exercise.when) || stage(exercise.quest)==='done' || !exercise.options[index]?.correct)return false;
-      getQuest(exercise.quest).stage='done';
-      record(get(project.quests,exercise.quest));
-      resetAttempts();
-      if(s.exercises)delete s.exercises[s.scene];
-      enterScene(exercise.destination);return true;
-    }
+    });
     function enterScene(to){
       if(s.scene!==to)delete s.visitPlacementIds;
       s.scene=to;
@@ -210,33 +265,46 @@ const TownEngine = (() => {
           if(reachable.has(destination) && test(m.when,destination))add('sms',m,destination,m.name,false);
         }
       }
-      for(const id of reachable){
-        const ex=get(project.scenes,id)?.exercise;
-        if(ex && stage(ex.quest)!=='done' && (!ex.when || test(ex.when,id)))
-          add('exercise',get(project.quests,ex.quest),id,ex.name,s.exercises?.[id]);
+      for(const scene of reachable)for(const {ex,enabled,resume} of exercise.list(scene)){
+        if(!enabled)continue;
+        const group=ex.owner?.type==='groups'?ex.owner.id:
+          get(project.quests,ex.owner?.type==='quests'?ex.owner.id:ex.quest)?.group;
+        add('exercise',{id:ex.id,group},scene,ex.name,resume);
       }
-      return entries.sort((a,b)=>Number(b.resume)-Number(a.resume));
+      const kinds={quests:0,mail:1,sms:2,exercise:3};
+      return entries.sort((a,b)=>Number(b.resume)-Number(a.resume)||kinds[a.type]-kinds[b.type]||a.id-b.id);
     }
-    function enterStory(type,id){
+    function bookmark(view){
+      if(view?.kind==='exercise')return exercise.leave(view,true);
+      const attempt=view?.kind==='dialog'?s.positions[view.type+'/'+view.id]:null;
+      if(attempt)attempt.bookmarked=true;
+    }
+    function storyView(type,id,...leaving){
       const entry=storyEntries().find(e=>e.type===type && e.id===id);
-      if(!entry)return false;
+      if(!entry)return null;
+      const previous=structuredClone(s);
+      for(const view of leaving)bookmark(view);
       enterScene(entry.scene);
-      if(type==='mail')return readMail(id);
+      if(type==='mail' && readMail(id))return {kind:'letter',id};
       if(type==='exercise'){
-        s.exercises ||= {};
-        (s.exercises[entry.scene] ||= {}).bookmarked=true;
-        return true;
+        const view=exercise.open(id,true);
+        if(view)return view;
+      }else if(type!=='mail' && begin(type,id)){
+        s.positions[type+'/'+id].bookmarked=true;
+        return {kind:'dialog',type,id};
       }
-      if(!begin(type,id))return false;
-      s.positions[type+'/'+id].bookmarked=true;
-      return true;
+      // Пересчёт по прибытии мог закрыть выбранную встречу.
+      for(const key of Object.keys(s))delete s[key];
+      Object.assign(s,previous);
+      return null;
     }
+    const enterStory=(type,id)=>Boolean(storyView(type,id));
     function move(to){
       const scene=get(project.scenes,s.scene);
       const valid = s.scene===0 ? project.addresses.some(a=>a.entry===to && s.addresses[a.id]) :
         to===0 ? scene?.exit : scene?.doors.some(d=>d.to===to && (!d.when || test(d.when)));
       if(!valid)return false;
-      resetAttempts();enterScene(to);return true;
+      resetDialogs();exercise.reset(true);enterScene(to);return true;
     }
     function readMail(id,agree=false){
       const m=get(project.mail,id), status=s.mail[id];
@@ -252,13 +320,13 @@ const TownEngine = (() => {
       else if(d.version!==s.positions[key].version || !get(d.nodes,s.positions[key].node))
         s.positions[key]={node:startNode(d),version:d.version,choices:[],pending:[],...(s.positions[key].bookmarked?{bookmarked:true}:{})};
     }
-    resetAttempts();
+    resetDialogs();exercise.reset();
     for(const id of Object.keys(s.mail))if(!get(project.mail,+id))delete s.mail[id];
     for(const id of Object.keys(s.sms))if(!get(project.sms,+id))delete s.sms[id];
     if(project.retiredQuests)s.journal=s.journal.filter(j=>!project.retiredQuests.includes(j.id));
     for(const j of s.journal){const q=get(project.quests,j.id);if(q)j.text=q.journal;}
     settle();
-    return {s,storyEntries,enterStory,enterScene,abandon,checkExercise,stage,test,placement,visiblePlacement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
+    return {s,storyEntries,storyView,enterStory,enterScene,restored,transition,abandon,exercise,stage,test,placement,visiblePlacement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
   }
   function createSceneTest(project,destination,saved,preset){
     const test=create(project,saved);
@@ -276,5 +344,5 @@ const TownEngine = (() => {
     return test;
   }
   return {create,createSceneTest};
-})();
+})(typeof module!=='undefined'?require('./town-exercise'):TownExercise);
 if(typeof module!=='undefined') module.exports=TownEngine;
