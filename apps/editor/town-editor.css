@@ -146,6 +146,9 @@
 .print-picker { width:min(820px,94vw); max-height:88vh; border:1px solid var(--rule); border-radius:12px; background:var(--paper); color:var(--ink); }
 .print-picker::backdrop { background:#1b2926a6; }
 .placement-picker { width:min(660px,94vw); max-height:90vh; padding:24px; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:12px; }
+.exercise-heading { margin:16px 0 6px; font-size:15px; }
+.outline.exercise-selected { z-index:2; border:2px solid #fff; box-shadow:0 0 0 3px #12694c; background:#49dbab4d; }
+.outline.exercise-selected small { background:#12694c; }
 .placement-picker::backdrop { background:#1b2926a6; }
 .placement-check { display:flex; align-items:center; gap:8px; margin:9px 0; }
 .placement-check input { accent-color:var(--green); width:18px; height:18px; }

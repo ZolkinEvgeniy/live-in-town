@@ -112,7 +112,45 @@ const TownStoryLinks=((M,order)=>{
     }
     return {objects,links,consumers,impact};
   }
-  return {analyze};
+  // Записи остаются в сценах. Карточка задания получает те же объекты и причины связи.
+  function exercises(p,task,location){
+    if(location && !location.exercises?.length)return [];
+    const {links}=analyze(p);
+    const sources=new Map(),names=new Map(),uses=new Map(),conditions=new Map();
+    function add(index,key,row){
+      if(!index.has(key))index.set(key,[]);
+      index.get(key).push(row);
+    }
+    for(const result of M.storyResults(p)){
+      sources.set(result.id,result.source);
+      add(names,result.source,result);
+    }
+    const source=to=>to.type==='quests'?to.id:to.type==='results'?sources.get(to.id):undefined;
+    for(const link of links){
+      const id=source(link.to);
+      if(id)add(uses,id,link);
+      if(link.from.part?.startsWith('exercise/') && link.path!=='quest')add(conditions,link.from.part,link);
+    }
+    const rows=[];
+    for(const scene of location?[location]:p.scenes)for(const ex of scene.exercises??[]){
+      const part='exercise/'+ex.id;
+      const own=task && ex.owner?.type==='quests' && ex.owner.id===task.id;
+      const gates=conditions.get(part)??[];
+      const dependencies=(uses.get(ex.quest)??[]).filter(l=>!(l.from.part===part && l.path==='quest'));
+      const named=names.get(ex.quest)??[];
+      const reasons=[];
+      if(own)reasons.push('Владелец');
+      if(task?.id===ex.quest)reasons.push('Факт победы');
+      if(task && gates.some(l=>source(l.to)===task.id))reasons.push('Условие мини-игры');
+      if(task && dependencies.some(l=>l.from.type==='quests' && l.from.id===task.id))
+        reasons.push('Задание использует факт');
+      if(task && !reasons.length)continue;
+      const blocks=own || task?.id===ex.quest || task && gates.some(l=>l.to.type==='quests' && l.to.id===task.id);
+      rows.push({scene,ex,part,own,reasons,blocks,dependencies,named});
+    }
+    return rows;
+  }
+  return {analyze,exercises};
 })(typeof module!=='undefined'?require('../game/town-model'):TownModel,
    typeof module!=='undefined'?require('./town-story-order'):TownStoryOrder);
 if(typeof module!=='undefined')module.exports=TownStoryLinks;

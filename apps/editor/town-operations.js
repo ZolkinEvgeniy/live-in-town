@@ -130,6 +130,68 @@ const TownOperations=((M,links,order)=>{
     const inverse={type,row:structuredClone(current??row),action:action==='remove'?'restore':'remove'};
     return {next,inverse};
   }
+  // Сначала пробуем свободное место рядом с центром иллюстрации.
+  function exerciseArea(p,scene){
+    const occupied=[...scene.exercises??[],...scene.doors,...scene.props,
+      ...p.quests.filter(q=>q.mode==='spot' && q.scene===scene.id),
+      ...p.people.flatMap(person=>person.placements.filter(a=>a.scene===scene.id && !a.dialogOnly))];
+    for(const y of [35,4,66])for(const x of [40,18,62,0,80]){
+      const area={x,y,w:20,h:30};
+      if(!occupied.some(row=>row.area && M.overlaps(area,row.area)))return area;
+    }
+    return M.area();
+  }
+  function prepareExercise(p,request,version){
+    const task=request.task===undefined?null:M.byId(p.quests,request.task);
+    if(request.task!==undefined && (!task || task.mode==='fact'))throw Error('Выберите задание с местом встречи.');
+    const group=task?task.group:request.group;
+    if(!M.byId(p.groups,group))throw Error('Выберите историю мини-игры.');
+    const scene=M.byId(p.scenes,request.scene??task?.scene);
+    if(!scene)throw Error('Выберите сцену мини-игры.');
+    const person=request.person??(task?.person||p.people[0]?.id);
+    if(!M.byId(p.people,person))throw Error('Выберите, кто принимает предмет.');
+    const name=request.name?.trim();
+    if(!name)throw Error('Укажите название мини-игры.');
+    const gate=request.gate??(task?'active':'always');
+    if(gate!=='always' && (!task || !['active','done','accepted'].includes(gate)))
+      throw Error('Проверьте условие запуска.');
+    const draft={next:{...p.next}};
+    let fact;
+    if(request.result){
+      fact=M.byId(p.quests,request.result);
+      if(fact?.mode!=='fact' || fact.group!==group)throw Error('Выберите факт из этой истории.');
+    }else{
+      fact=prepareCard(p,{kind:'fact',group,name:name+' · результат'},version).card.row;
+      draft.next.quests=fact.id+1;
+    }
+    const phrase=(en,ru)=>({...M.phrase(),en,ru});
+    const ex={
+      id:M.take(draft,'exercises'),name,area:exerciseArea(p,scene),
+      owner:task?{type:'quests',id:task.id}:{type:'groups',id:group},
+      ...(gate==='always'?{}:{when:{quest:task.id,stage:gate}}),
+      quest:fact.id,person,destination:scene.id,onExit:'restart',
+      prompt:phrase('Choose the green fruit.','Выбери зелёный фрукт.'),
+      wrong:phrase('Check the color.','Проверь цвет.'),
+      success:phrase('That’s the one!','Вот он!'),
+      options:[
+        {id:M.take(draft,'exerciseOptions'),phrase:phrase('Apple','Яблоко'),color:'red',correct:false},
+        {id:M.take(draft,'exerciseOptions'),phrase:phrase('Pear','Груша'),color:'green',correct:true}
+      ]
+    };
+    const overlap=(scene.exercises??[]).filter(o=>M.overlaps(ex.area,o.area));
+    const shared=p.scenes.flatMap(s=>s.exercises??[]).filter(o=>o.quest===fact.id);
+    return {version,request:{...request},scene:scene.id,ex,fact,createFact:!request.result,
+      counters:draft.next,overlap:overlap.map(o=>o.id),shared:shared.map(o=>o.id)};
+  }
+  function commitExercise(p,plan,version){
+    checkVersion(plan.version,version);
+    const fresh=prepareExercise(p,plan.request,version);
+    if(JSON.stringify(fresh)!==JSON.stringify(plan))throw Error(conflict);
+    const {ex,fact,createFact,scene,counters}=fresh;
+    const next={...p,next:counters,quests:createFact?[...p.quests,fact]:p.quests,
+      scenes:p.scenes.map(s=>s.id===scene?{...s,exercises:[...s.exercises??[],ex]}:s)};
+    return next;
+  }
   function history(project,record){
     const name=record.name.trim();
     if(!name)throw Error('Укажите название предыстории.');
@@ -143,7 +205,7 @@ const TownOperations=((M,links,order)=>{
     if(saved.accepted?.some(id=>saved.finished?.includes(id)))throw Error('Задание нельзя одновременно принять и завершить.');
     return saved;
   }
-  return {prepare,review,commit,checkVersion,prepareCard,commitCard,node,dialog,cardTypes,history};
+  return {prepare,review,commit,checkVersion,prepareCard,commitCard,prepareExercise,commitExercise,node,dialog,cardTypes,history};
 })(typeof module!=='undefined'?require('../game/town-model'):TownModel,
    typeof module!=='undefined'?require('./town-story-links'):TownStoryLinks,
    typeof module!=='undefined'?require('./town-story-order'):TownStoryOrder);
