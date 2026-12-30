@@ -24,6 +24,7 @@ const TownDialogueGraph = (() => {
     }
     function condition(value){
       if(!value)return '';
+      if(value.result)return TownModel.byId(TownModel.storyResults(project),value.result)?.name??'Результат №'+value.result;
       const items=value.all??value.any;
       if(items){
         if(!items.length)return value.all?'':'Никогда';

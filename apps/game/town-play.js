@@ -749,7 +749,7 @@
     });body.append(reset);
   };
   const describe=c=>c.all?c.all.map(describe).join(' И ')||'Всегда':c.any?c.any.map(describe).join(' ИЛИ ')||'Никогда':
-    (c.quest?find(project.quests,c.quest)?.name:c.sms?find(project.sms,c.sms)?.name:c.flag?find(project.flags,c.flag)?.name:find(project.scenes,c.scene)?.name)+' '+(c.stage||'');
+    (c.result?find(TownModel.storyResults(project),c.result)?.name:c.quest?find(project.quests,c.quest)?.name:c.sms?find(project.sms,c.sms)?.name:c.flag?find(project.flags,c.flag)?.name:find(project.scenes,c.scene)?.name)+' '+(c.stage||'');
   function inspect(){
     const root=$('inspector');root.hidden=false;root.replaceChildren(el('h3','','Условия предпросмотра'));
     root.append(button('Запустить со сцены',sceneLauncher));

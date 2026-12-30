@@ -7,11 +7,32 @@ const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
 function workspace(dir=root){
   const paths=files.map(name=>path.join(dir,'content',name));
   const folder=path.join(dir,'.studio'),draft=path.join(folder,'workspace.json');
-  function load(){
+  function readLive(){
     const [town,dictionary,training]=paths.map(read);
-    const live={town,dictionary,training},base=revision(live);
+    return {town,dictionary,training};
+  }
+  function load(){
+    const live=readLive(),base=revision(live);
     const saved=fs.existsSync(draft)?read(draft):null;
     return {base,live,saved,revision:revision([base,saved])};
+  }
+  // Оба пути записи в игру проверяют итоговый комплект до изменения файлов.
+  function checkedRelease(selected,before){
+    const blocker=A.inspect(selected,before).find(i=>i.level==='critical');
+    if(blocker)throw Error(blocker.message);
+    const live={town:town.validate(town.prepare(selected.town,before.town),before.town),
+      dictionary:selected.dictionary,training:selected.training};
+    require('../apps/game/learning-catalog').create({...live,lines:A.sources(live.town),
+      exercises:require('../content/training/exercises.json'),version:'check'});
+    return live;
+  }
+  function saveTown({revision:expected,data}){
+    const before=readLive();
+    town.validate(before.town);
+    if(expected!==revision(before.town))return null;
+    const live=checkedRelease({...before,town:data},before);
+    writeChanges([[paths[0],live.town]]);
+    return {revision:revision(live.town),data:live.town};
   }
   function save(input){
     const before=load();
@@ -25,13 +46,10 @@ function workspace(dir=root){
     if(publish){
       if(state.phase!=='ready')throw Error('Сначала проверьте редакцию');
       const selected=A.release(before.live,state);
-      const blockers=A.inspect(selected,before.live).filter(i=>i.level==='critical');
-      if(blockers.length)throw Error(blockers[0].message);
+      const live=checkedRelease({...selected,town:structuredClone(selected.town)},before.live);
       if(before.saved?.state.phase!=='ready' || !A.same(before.saved.state,state))
         throw Error('Редакция изменилась после проверки. Сохраните и проверьте её заново.');
-      const live={town:town.validate(town.prepare(selected.town,before.live.town),before.live.town),
-        dictionary:selected.dictionary,training:selected.training};
-      require('../apps/game/learning-catalog').create(A.learning(live,require('../content/training/exercises.json'),'check'));
+      if(!state.releaseIds?.length)state.town=live.town;
       const data=Object.values(live);
       paths.forEach((file,i)=>{if(!A.same(data[i],Object.values(before.live)[i]))changes.push([file,data[i]]);});
       base=revision(live);
@@ -50,6 +68,10 @@ function workspace(dir=root){
     fs.mkdirSync(folder,{recursive:true});
     const saved={base,state,at:new Date().toISOString()};
     changes.push([draft,saved]);
+    writeChanges(changes);
+    return {revision:revision([base,saved]),base,saved};
+  }
+  function writeChanges(changes){
     const old=new Map();
     try{
       for(const [file,value] of changes){
@@ -65,9 +87,8 @@ function workspace(dir=root){
     }finally{
       for(const [file] of changes)fs.rmSync(file+'.tmp',{force:true});
     }
-    return {revision:revision([base,saved]),base,saved};
   }
-  return {load,save};
+  return {load,save,saveTown};
 }
 function incoming(){
   const folder=path.join(root,'content','incoming');

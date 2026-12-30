@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const town = require('../content/town.json');
 const data = require('../content/dictionary/nina.json');
+const {sources,sourceId}=require('../apps/editor/author-model');
 
 function index(items) {
   const map = new Map();
@@ -27,17 +28,9 @@ function checkSpan(text, span, occurrence, id) {
   assert(count < 2 || occurrence, id + ' — нужно уточнить вхождение «' + span + '»');
 }
 
-const sources = new Map();
-for (const quest of town.quests.filter(q => q.group === 3)) {
-  for (const node of quest.dialog?.nodes ?? []) {
-    const key = [quest.id, node.id].join('/');
-    if (node.phrase?.en) sources.set(key, node.phrase);
-    for (const answer of node.answers ?? []) {
-      if (answer.phrase?.en) sources.set(key + '/' + answer.id, answer.phrase);
-    }
-  }
-}
-assert(sources.size > 0);
+const lines=new Map(sources(town).map(l=>[l.id,l]));
+const nina=[...lines.values()].filter(l=>l.group===3 && l.source.kind==='quest');
+assert(nina.length>0);
 assert.equal(data.locale, 'en-US');
 assert.equal(data.version, 1);
 const topics = index(data.topics);
@@ -94,10 +87,8 @@ for (const ex of examples.values()) {
   const m = resolve(ex, ex.id);
   const entry = entries.get(m.entryId);
   if (ex.source) {
-    const {kind, id, node, answer} = ex.source;
-    assert.equal(kind, 'quest', ex.id);
-    const key = [id, node, answer].filter(v => v !== undefined).join('/');
-    const phrase = lookup(sources, key, ex.id);
+    const key = sourceId(ex.source);
+    const phrase = lookup(lines, key, ex.id);
     checkSpan(phrase.en, ex.en, ex.occurrence, ex.id);
     if (ex.ru) checkSpan(phrase.ru, ex.ru, ex.ruOccurrence, ex.id);
     if (!bySource.has(key)) bySource.set(key, new Set());
@@ -122,10 +113,10 @@ for (const ex of examples.values()) {
   assert.equal(fill(entry.en, ex.bindings, 'en'), ex.en, ex.id);
   assert(m.translations.some(t => fill(t.ru, ex.bindings, 'ru') === ex.ru), ex.id);
 }
-for (const key of sources.keys()) assert(bySource.has(key), 'Нет разметки Нины для ' + key);
-assert(bySource.get('42/137').has('cinnamon-sticks.sense'));
-assert(!bySource.get('42/137').has('ground.earth'));
-assert(bySource.get('42/138/60').has('green-apples.sense'));
-assert(bySource.get('42/142').has('black-tea.sense'));
-assert(!bySource.get('42/141').has('black-tea.sense'));
-console.log('Проверен словарь «Яблоки для Нины». Записей ' + entries.size + ', значений ' + meanings.size + ', реплик и ответов ' + bySource.size + '.');
+for (const {id} of nina) assert(bySource.has(id), 'Нет разметки Нины для ' + id);
+assert(bySource.get('quest/42/137').has('cinnamon-sticks.sense'));
+assert(!bySource.get('quest/42/137').has('ground.earth'));
+assert(bySource.get('quest/42/138/60').has('green-apples.sense'));
+assert(bySource.get('quest/42/142').has('black-tea.sense'));
+assert(!bySource.get('quest/42/141').has('black-tea.sense'));
+console.log('Проверены источники словаря и разметка «Яблок для Нины». Записей ' + entries.size + ', значений ' + meanings.size + ', реплик и ответов Нины ' + nina.length + '.');

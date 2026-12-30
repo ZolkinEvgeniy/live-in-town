@@ -2,7 +2,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const {isIPv4} = require('node:net');
 const path = require('node:path');
-const {root,read,bundle,revision,town,townFile,readTown,townBundle,artDir,images,assetsBundle} = require('./project');
+const {root,read,bundle,revision,readTown,townBundle,artDir,images,assetsBundle} = require('./project');
 const fromBuild = process.argv.includes('--dist');
 const lanIndex = process.argv.indexOf('--lan');
 const lan = lanIndex !== -1;
@@ -39,7 +39,10 @@ const server = http.createServer(async (req,res) => {
     if (!fromBuild && ['/api/town','/api/author'].includes(url.pathname)) {
       const author=url.pathname==='/api/author' && require('./author').workspace();
       if (req.method === 'GET') {
-        if(author)return send(200,json,JSON.stringify(author.load()));
+        if(author){
+          const current=author.load();
+          return send(200,json,JSON.stringify(url.searchParams.has('revision')?{revision:current.revision}:current));
+        }
         const data = readTown();
         return send(200,json,JSON.stringify({data,revision:revision(data)}));
       }
@@ -57,12 +60,9 @@ const server = http.createServer(async (req,res) => {
         const result=author.save(input);
         return result?send(200,json,JSON.stringify(result)):send(409,plain,'Другая вкладка изменила проект. Сравните редакции.');
       }
-      const before=readTown();
-      if (input.revision !== revision(before)) return send(409,plain,'Файл изменён в другом окне. Скопируйте свои правки и обновите страницу.');
-      town.validate(town.prepare(input.data,before),before);
-      fs.writeFileSync(townFile+'.tmp',JSON.stringify(input.data,null,2)+'\n');
-      fs.renameSync(townFile+'.tmp',townFile);
-      return send(200,json,JSON.stringify({revision:revision(input.data),data:input.data}));
+      const result=require('./author').workspace().saveTown(input);
+      if(!result)return send(409,plain,'Файл изменён в другом окне. Скопируйте свои правки и обновите страницу.');
+      return send(200,json,JSON.stringify(result));
     }
     if (req.method !== 'GET') return send(405,plain,'Метод не поддерживается');
     if (url.pathname === '/') {

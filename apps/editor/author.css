@@ -207,6 +207,7 @@
 :is(#author,.au-dialog) .au-delete:hover{background:#79291f;color:white}
 .au-review-end h2{margin:0 0 18px}
 .au-dialog>.au-bar:first-child{margin-bottom:14px}
+.au-impact button{overflow-wrap:anywhere;text-align:left}
 .au-dialog>textarea{width:100%}
 .au-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:10000;max-width:min(650px,92vw);background:#254f44;color:white;padding:10px 20px;border-radius:10px;box-shadow:0 4px 20px #0002;pointer-events:none}
 .au-toast.au-alert{background:#863924}

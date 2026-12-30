@@ -70,6 +70,10 @@
 }
 
 #story-graph { padding: clamp(12px, 2vw, 24px); }
+#operation-history:empty, .operation-preview:empty { display: none; }
+#operation-history:not(:empty) { margin: 0 0 12px; }
+.operation-preview { padding: 12px; margin-block: 8px; border-left: 3px solid var(--green); background: #f0f3e8; }
+.operation-preview p { margin: 5px 0; }
 #story-graph-open[aria-pressed="true"] { background: #e2e9da; }
 .story-graph-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .story-graph-header h2 { margin: 0; }
@@ -141,6 +145,20 @@
 .stand { display:grid; gap:4px; text-align:center; font-size:13px; }
 .print-picker { width:min(820px,94vw); max-height:88vh; border:1px solid var(--rule); border-radius:12px; background:var(--paper); color:var(--ink); }
 .print-picker::backdrop { background:#1b2926a6; }
+.placement-picker { width:min(660px,94vw); max-height:90vh; padding:24px; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:12px; }
+.placement-picker::backdrop { background:#1b2926a6; }
+.placement-check { display:flex; align-items:center; gap:8px; margin:9px 0; }
+.placement-check input { accent-color:var(--green); width:18px; height:18px; }
+.placement-summary { padding:14px; margin:16px 0; background:var(--bg); border-radius:8px; font-size:14px; }
+.placement-summary p { margin:6px 0; }
+.placement-picker > .bar { justify-content:flex-end; margin-bottom:0; }
+.placement-picker > .bar button { font-size:15px; }
+.story-create h2 { margin: 0 0 6px; }
+.story-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)); gap:12px; align-items:start; }
+.story-kind { border-top:1px solid var(--rule); min-width:0; }
+.story-kind h3 { font-size:15px; }
+.story-kind .navrow { overflow-wrap:anywhere; padding:6px 8px; }
+.placement-usage .danger { font-size:14px; }
 .print-picker .bar { justify-content:space-between; margin-top:0; }
 .print-options { grid-template-columns:repeat(auto-fill,minmax(124px,1fr)); }
 .print-options button { display:grid; gap:6px; align-content:start; overflow-wrap:anywhere; font-size:13px; }

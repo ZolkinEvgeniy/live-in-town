@@ -169,14 +169,148 @@ const AuthorStudio=(()=>{
       if(entry && mode==='dictionary' && !dialog.open)resolveEdits();
     }
     function applyState(value){
-      state=value;bridge.replace(state.town);serial++;current=get(state.dictionary.meanings,current)?.id;
+      state=value;serial++;bridge.replace(state.town);current=get(state.dictionary.meanings,current)?.id;
+    }
+    // Учитываем и сохранённую редакцию, и правки этой вкладки после просмотра отчёта.
+    const version=()=>JSON.stringify([server.revision,serial]);
+    async function verify(expected){
+      TownOperations.checkVersion(expected,version());
+      let revision;
+      if(townStandalone){
+        revision=(await fetchState()).revision;
+        if(!bridge.localCurrent())throw Error('Проект изменён в другой вкладке. Откройте свежую копию.');
+      }else{
+        const res=await fetch('../api/author?revision');
+        if(!res.ok)throw Error('Не удалось сверить версию проекта. Попробуйте ещё раз.');
+        revision=(await res.json()).revision;
+      }
+      if(revision!==server.revision)throw Error('Проект изменён в другой вкладке. Сравните редакции перед правкой.');
+      TownOperations.checkVersion(expected,version());
+    }
+    // Одиночная замена запоминает только обратную правку. Импорт сохраняет
+    // общий снимок, чтобы вместе с источниками отменить остальные поля пакета.
+    async function commitOperation(plan,active,from){
+      const entry=from?.at(-1);
+      await verify(plan.version);
+      if(!active() || from?.at(-1)!==entry)return;
+      if(rendering || $('save').disabled)throw Error('Дождитесь сохранения и повторите проверку.');
+      const {next,inverse}=plan.card?TownOperations.commitCard(bridge.project(),plan,version()):
+        TownOperations.commit(bridge.project(),plan,version());
+      if(plan.card && plan.card.action!=='create'){
+        bridge.validateCardChange(next);
+        if(plan.card.action==='remove' && removalBlocked(next))return;
+      }
+      if(from)from.pop();else redo=[];
+      const dest=from===undo?redo:undo;
+      dest.push(plan.card?{card:inverse}:{changes:inverse});
+      if(dest.length>10)dest.shift();
+      state.town=next;
+      if(managed)touch();else serial++;
+      bridge.operation(next,plan.card);
+      if(mode!=='project')render();
+      return true;
+    }
+    // У истории могут измениться сразу три набора данных. Снимок восстанавливаем
+    // только поверх той редакции, для которой было подготовлено обратное действие.
+    const storyData=()=>TownStoryOperations.content({...state,town:bridge.project()});
+    function changeStory(next,meta,stack){
+      const previous=copy(storyData());
+      if(stack)stack.pop();else redo=[];
+      const dest=stack===undo?redo:undo;
+      dest.push({story:{...meta,restore:previous,expected:copy(TownStoryOperations.content(next))}});
+      if(dest.length>10)dest.shift();
+      state=next;touch();
+      const back=stack===undo;
+      bridge.storyChange(state.town,back?meta.before:meta.after,
+        (back?'Отменено · ':'')+meta.label);
+      if(mode!=='project')render();
+    }
+    async function replayStory(stack,active){
+      const entry=stack.at(-1),{restore,expected,...meta}=entry.story;
+      await verify(version());
+      if(!active() || stack.at(-1)!==entry)return;
+      if(rendering || $('save').disabled)throw Error('Дождитесь сохранения.');
+      const now=storyData();
+      const comparable=data=>({...data,town:{...data.town,next:null}});
+      if(!A.same(comparable(now),comparable(expected)))
+        throw Error('После операции были другие правки. Сначала отмените их, чтобы сохранить данные.');
+      const next={...state,...copy(restore)};
+      next.town.next={...now.town.next};
+      changeStory(next,meta,stack);
+    }
+    function storyAction(id,action){
+      const p=bridge.project(),story=get(p.groups,id),expected=version(),duplicating=action==='copy';
+      const caption=(duplicating?'Копирование':'Удаление')+' · '+story.name;
+      const request={id,action,destinations:{}};
+      function review(){
+        const plan=TownStoryOperations.prepare({...state,town:p},request,expected);
+        const commit=primary(duplicating?'Создать копию':'Подтвердить удаление',async()=>{
+          await verify(plan.version);
+          if(!dialog.open || !commit.isConnected)return;
+          if(rendering || $('save').disabled)throw Error('Дождитесь сохранения.');
+          const next=TownStoryOperations.commit(state,plan,version());
+          dialog.close();
+          changeStory(next,{before:id,after:plan.destination,
+            label:duplicating?'копирование «'+story.name+'»':'удаление «'+story.name+'»'});
+        });
+        const issues=plan.blockers.map(({message,from,path,meaning})=>
+          from||meaning?button(message,()=>{
+            dialog.close();
+            if(from)bridge.openStoryObject(from,path);else choose(meaning);
+          }):text(message));
+        const effects=plan.outgoing.map(l=>text(l.from.name+' · '+l.path+' → '+(l.to.name??'№'+l.to.id)));
+        modal(caption,
+          duplicating && text('Новая история · '+request.name),
+          text('Карточки · '+plan.cards+'   Результаты · '+plan.results+'   Словарные примеры · '+plan.examples),
+          details('Объекты и предыстории · '+plan.owned.length,false,...plan.owned.map(o=>text(o.name))),
+          effects.length>0 && details('Ссылки на другие истории и общий мир · '+effects.length,false,...effects),
+          text(duplicating?'Копия получит свои номера. Проверьте условия открытия, чтобы обе истории не запустились одновременно.':
+            'Будут удалены собственные карточки, объекты, предыстории и связанные примеры. Общие персонажи, сцены и значения слов останутся.'),
+          ...plan.notes.map(text),
+          issues.length?details('Сначала исправьте · '+issues.length,true,...issues):text('Изменения попадут в рабочую редакцию. Для выпуска потребуется публикация.'),
+          bar(button('Отмена',()=>dialog.close()),duplicating && button('Назад',configure),!issues.length && commit));
+      }
+      function configure(){
+        const name=input(request.name??story.name+' · копия','Название копии');
+        const free=Object.fromEntries(p.scenes.filter(s=>!s.exercise).map(s=>[s.id,s.name+' №'+s.id]));
+        const targets=TownStoryOperations.exercises(p,id).map(s=>
+          field('Свободная сцена для мини-игры «'+s.exercise.name+'»',
+            select({'':'Выберите сцену',...free},request.destinations[s.id],value=>request.destinations[s.id]=Number(value),'Сцена для мини-игры')));
+        modal(caption,field('Название копии',name),...targets,bar(button('Отмена',()=>dialog.close()),
+          primary('Проверить копию',()=>{request.name=name.value.trim();review();})));
+        name.select();
+      }
+      if(duplicating)configure();else review();
+    }
+    function replay(stack,active=()=>true){
+      if(stack.at(-1)?.story)return replayStory(stack,active);
+      const {card,changes}=stack.at(-1);
+      const plan=card?{card,version:version()}:TownOperations.prepare(bridge.project(),changes,version());
+      return commitOperation(plan,active,stack);
+    }
+    function operationHistory(){
+      const parent=$('operation-history');
+      parent.replaceChildren();
+      for(const [label,stack] of [['Отменить',undo],['Повторить',redo]]){
+        const entry=stack.at(-1);
+        if(!entry?.changes && !entry?.card && !entry?.story)continue;
+        const row=entry.card && (get(bridge.project()[entry.card.type],entry.card.row.id)??entry.card.row);
+        const title=entry.story?' '+entry.story.label:row?' создание · '+row.name:' замену · результат №'+entry.changes[0].id;
+        const action=button(label+title,()=>{
+          if(stack.at(-1)!==entry)throw Error('Список правок изменился. Откройте карточку заново.');
+          return replay(stack,()=>action.isConnected);
+        });
+        parent.append(action);
+      }
     }
     function revert(){
+      if(undo.at(-1)?.changes || undo.at(-1)?.card || undo.at(-1)?.story)return replay(undo);
       const prior=undo.pop();if(!prior)return notice('Нет действий для отмены');
       redo.push({state:copy(state),current});
       applyState(prior.state);current=prior.current;touch();render();
     }
     function repeat(){
+      if(redo.at(-1)?.changes || redo.at(-1)?.card || redo.at(-1)?.story)return replay(redo);
       const next=redo.pop();if(!next)return notice('Нет действий для повтора');
       undo.push({state:copy(state),current,serial});
       applyState(next.state);current=next.current;touch();render();
@@ -205,6 +339,9 @@ const AuthorStudio=(()=>{
     }
     async function refresh(){
       server=await fetchState();live=server.live;
+      // После записи проекта номера удалённых карточек уже зарезервированы.
+      redo=redo.filter(entry=>!entry.card || entry.card.row.id>=bridge.project().next[entry.card.type]);
+      operationHistory();
       state=A.initial(live,bridge.project());
       const saved=server.saved;
       if(saved && saved.base===server.base){
@@ -303,6 +440,50 @@ const AuthorStudio=(()=>{
         ...critical.map(x=>text(x.message)),...diff);
     }
 
+    function openStoryCard(type,id){
+      dialog.close();switchTo('project');bridge.openCard(type,id);
+    }
+    function removalBlocked(draft){
+      const {lost,sources,presets}=A.removalImpact(bridge.project(),draft,state.dictionary);
+      if(!lost.length && !sources.length && !presets.length)return false;
+      const sections=[];
+      if(lost.length){
+        const groups=new Map();
+        for(const row of lost){
+          if(!groups.has(row.group))groups.set(row.group,[]);
+          groups.get(row.group).push(row);
+        }
+        sections.push(text('Сначала сохраните другой способ открыть зависимые шаги. Проверьте команды, условия и входы в сцены.'),
+          details('Станут недоступны · '+lost.length,true,...[...groups].map(([id,rows])=>
+            box(el('strong','',get(draft.groups,id)?.name||'Сюжет'),
+              ...rows.map(r=>button(r.kind+' №'+r.id+' · '+r.title,()=>openStoryCard(r.type,r.id)))))));
+      }
+      if(sources.length){
+        const count=sources.reduce((sum,l)=>sum+l.count,0);
+        sections.unshift(details('Словарные примеры без источника · '+count,!lost.length,
+          text('Откройте нужную реплику и измените привязки через «Разметка словаря».'),
+          box(...sources.map(l=>button((l.source.answer?'Ответ №'+l.source.answer:'Реплика №'+l.source.node)+
+            ' · '+l.en+' ('+l.count+')',()=>goLine(l.source))))));
+      }
+      if(presets.length){
+        const fields={finished:'Завершено задание',accepted:'Принято задание',answered:'Отправлен ответ на СМС',
+          acceptedMail:'Принято письмо',flags:'Установлена метка'};
+        sections.unshift(details('Ссылки из тестовых предысторий · '+presets.length,false,
+          ...presets.map(r=>text(r.name+' · '+fields[r.field]+' №'+r.target))));
+      }
+      modal('Удаление затронет другие материалы',small('Проект не изменён. Сначала исправьте связи.'),
+        el('div','au-impact',...sections));
+      return true;
+    }
+    function canSaveTown(draft){
+      const critical=A.inspect({...live,town:draft},live).filter(i=>i.level==='critical');
+      if(!critical.length)return true;
+      modal('Проект не сохранён',text(critical[0].message),small('Критических ошибок · '+critical.length),
+        bar(primary('Открыть проблемы',()=>{
+          dialog.close();issueFilter={level:'critical'};switchTo('issues');
+        })));
+      return false;
+    }
     const exercises=Object.fromEntries(data.exercises.map(e=>[e.id,'№ '+e.id+' · '+e.name]));
     const norms={word:'Слово',phrase:'Выражение',pattern:'Конструкция'};
     const levelsCEFR=list(['A1','A2','B1','B2','C1','C2']);
@@ -2276,20 +2457,34 @@ const AuthorStudio=(()=>{
       return bar(button(folder?'Выбрать папку':'Открыть JSON или ZIP',()=>i.click(),folder?'':'primary'),i);
     }
     function approve(){
-      const {next,report,accepted}=A.prepareImport(state,pack,choices);
-      reviewDuplicates(next,(resolved,decisions)=>confirmImport(resolved,report,accepted,decisions));
+      const prepared=A.prepareImport(state,pack,choices,version());
+      reviewDuplicates(prepared.next,(resolved,decisions)=>confirmImport({...prepared,next:resolved},decisions));
     }
-    function confirmImport(next,report,accepted,decisions){
+    function confirmImport(prepared,decisions){
+      const {next,report,accepted,operation}=prepared;
       const issuesNext=A.inspect(next,live);
       const before=new Set(issues.map(x=>x.id));
       const newIssues=issuesNext.filter(x=>!before.has(x.id));
       const problems=newIssues.map(i=>text(levels[i.level]+' · '+i.message));
+      const effects=operation?.changes.map(change=>details(change.name+' · №'+change.from+' → №'+change.to+
+        ' · ссылок '+change.users.length,true,...change.users.map(l=>text(l.from.name+' · '+l.path))))??[];
+      if(operation?.lost.length){
+        modal('Замена источника закрывает шаги по графу ('+operation.lost.length+')',...effects,
+          ...operation.lost.map(l=>text(l.kind+' №'+l.id+' · '+l.title)),
+          text('Пакет не применён. Пересмотрите предложения и повторите проверку.'));
+        return;
+      }
       modal('Подтверждение импорта',text('Принять в рабочую редакцию · '+accepted+' из '+report.length),
+        ...effects,
         ...decisions.map(x=>text((x.decision==='merge'?'Объединение':'Исключение')+' · '+x.label)),
         ...report.map(x=>small(labels[x.decision]+' · '+A.target(x.c))),...problems,
-        primary(newIssues.some(i=>i.level==='critical')?'Принять в черновик':'Подтвердить импорт',()=>{
+        primary(newIssues.some(i=>i.level==='critical')?'Принять в черновик':'Подтвердить импорт',async event=>{
+          const trigger=event.currentTarget;
+          if(operation)await verify(prepared.version);
+          if(!dialog.open || !trigger.isConnected)return;
+          A.commitImport(state,prepared,version());
           const p=pack.p;
-        const history={id:p.id,title:p.title,author:p.author,at:when(),manifest:copy(p),duplicates:decisions,changes:report.map(({c,status,current,decision})=>({
+          const history={id:p.id,title:p.title,author:p.author,at:when(),manifest:copy(p),duplicates:decisions,changes:report.map(({c,status,current,decision})=>({
             type:c.type,key:c.key,field:c.field,status,decision,entryId:A.owner(next,c.type==='meaning'?{...c,key:resolvedId(next.dictionary,c.key)}:c),current,proposed:c.value})),issues:copy(issuesNext)};
           next.history.unshift(history);
           snapshot();current=resolvedId(next.dictionary,current);
@@ -2415,7 +2610,7 @@ const AuthorStudio=(()=>{
         (!issueFilter.pack || state.edits[i.entryId]?.source===issueFilter.pack ||
           state.history.some(h=>h.id===issueFilter.pack && h.issues.some(x=>x.id===i.id) &&
             h.changes.some(x=>x.type===i.type && x.key===i.key))) &&
-        (!issueFilter.story || i.source && String(lines.get(A.sourceId(i.source))?.group)===issueFilter.story ||
+        (!issueFilter.story || String(i.story)===issueFilter.story || i.source && String(lines.get(A.sourceId(i.source))?.group)===issueFilter.story ||
           state.dictionary.examples.some(e=>e.source && String(lines.get(A.sourceId(e.source))?.group)===issueFilter.story &&
           get(state.dictionary.meanings,e.meaningId)?.entryId===i.entryId)) &&
         (!issueFilter.level || issueFilter.level===i.level) && (!status || A.issueState(state,i)===status));
@@ -2451,6 +2646,7 @@ const AuthorStudio=(()=>{
         body.append(box(bar(tick(levels[i.level],false,v=>v?marked.add(i):marked.delete(i)),small(i.id)),
           text(i.message),small(i.level==='critical'?'Публикация заблокирована':i.level==='error'?'Затронуто конкретное упражнение':'Не блокирует публикацию'),
           bar(button('Исправить',()=>{
+            if(i.cardType)return openStoryCard(i.cardType,i.key);
             if(i.source)return goLine(i.source);
             if(!i.entryId)return switchTo(['photo','background'].includes(i.type)?'import':'project');
             if(i.field==='duplicate')return resolveEdits();
@@ -2566,7 +2762,7 @@ const AuthorStudio=(()=>{
         node.setAttribute('aria-pressed',mode===k);return node;
       }),summary);
       root.replaceChildren();redraw=null;
-      if(project){if(managed)status();else{updateChanges();message.textContent='';}return;}
+      if(project){operationHistory();if(managed)status();else{updateChanges();message.textContent='';}return;}
       status();
       const layout=mode==='dictionary';
       const toggleWide=key=>{settings.wide=settings.wide===key?'':key;settings.focus=key;options();render();};
@@ -2604,8 +2800,14 @@ const AuthorStudio=(()=>{
     window.addEventListener('pagehide',rememberPlace);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberPlace();});
     if(await storage?.(recovery))notice('Есть локальные изменения. Сравните их в разделе «Копии».');
-    return {markup,save,refresh,preview,manages:()=>managed || mode!=='project',
-      projectChanged(){state.town=bridge.project();if(managed)touch();}};
+    return {markup,save,refresh,preview,removalBlocked,canSaveTown,version,commitOperation,operationHistory,storyAction,
+      manages:()=>managed || mode!=='project',
+      projectChanged(){
+        state.town=bridge.project();
+        // Автор мог удалить созданную карточку обычной кнопкой в форме.
+        undo=undo.filter(entry=>!entry.card || get(state.town[entry.card.type],entry.card.row.id));
+        if(managed)touch();else serial++;
+      }};
   }
   return {mount};
 })();

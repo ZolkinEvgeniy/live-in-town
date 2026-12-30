@@ -1,5 +1,5 @@
 // Сравнение и применение не зависят от DOM. Входящие данные не получают доступ к профилю.
-const AuthorModel=((M,D)=>{
+const AuthorModel=((M,D,order,operations)=>{
   'use strict';
   const copy=structuredClone;
   const uid=prefix=>prefix+'.'+crypto.randomUUID();
@@ -19,8 +19,8 @@ const AuthorModel=((M,D)=>{
     topic:'name parentId',example:'en ru formId practice occurrence ruOccurrence bindings source markup',
     training:'choices.2 choices.3 cards translationIds exampleIds context formId',pair:'translationIds',board:'meaningIds title',
     option:'en ru',photo:'sha256 name',background:'sha256',node:'phrase.en phrase.ru phrase.hint phrase.say to photo',
-    answer:'phrase.en phrase.ru phrase.say phrase.hint to',quest:'name journal when dialog',group:'name',
-    scene:'name doors props',address:'name when',person:'name placements',synonym:'directions confirmed',homophone:'confirmed answer'
+    answer:'phrase.en phrase.ru phrase.say phrase.hint to',quest:'name journal when dialog',group:'name results',
+    scene:'name doors props exercise',flag:'name owner',address:'name when',person:'name placements',synonym:'directions confirmed',homophone:'confirmed answer'
   };
   function sources(town){
     const rows=[];
@@ -141,6 +141,12 @@ const AuthorModel=((M,D)=>{
     if (type==='scene'){const {backdrop,...rest}=r;return rest;}
     return r;
   }
+  // При повторной загрузке прежнего пакета учитываем локально выданные ID.
+  // Сравниваем запись целиком, не переносим ID по порядку строк.
+  function samePerson(current,value){
+    if(!current || !Array.isArray(value?.placements) || !value.placements.every(r=>r && r.id===undefined))return false;
+    return same({...current,placements:current.placements.map(({id,...fields})=>fields)},value);
+  }
   function locate(row,field){
     const parts=field.split('.'),last=parts.pop();
     const parent=parts.reduce((o,k)=>o?.[k],row);
@@ -169,7 +175,8 @@ const AuthorModel=((M,D)=>{
       }else{
         assert(c.value && indexKey(c.value)===c.key && !['node','answer','form','translation','voice'].includes(c.type),
           'Для вложенной записи нужен родитель '+key(c));
-        status=!row?'add':same(current,c.value)?'same':'conflict';
+        const unchanged=same(current,c.value) || (c.type==='person' && samePerson(current,c.value));
+        status=!row?'add':unchanged?'same':'conflict';
       }
       return {c,current,status};
     });
@@ -187,6 +194,7 @@ const AuthorModel=((M,D)=>{
     bump('nodes',nodes);bump('answers',answers);
     bump('commands',[...nodes,...answers].flatMap(n=>n.commands??[]));
     bump('doors',town.scenes.flatMap(s=>s.doors));
+    bump('results',M.storyResults(town));
   }
   function write(state,c,assets){
     const rows=tables(state),list=rows[c.type],i=list.findIndex(r=>indexKey(r)===c.key);
@@ -215,7 +223,7 @@ const AuthorModel=((M,D)=>{
       }else assert(row.path,'Укажите путь изображения');
     }
   }
-  function prepareImport(state,pack,choices){
+  function prepareImport(state,pack,choices,version=0){
     const report=compare(state,pack),next=copy(state),done=new Set(),pending=[];
     for(const item of report){
       const {c,status}=item;
@@ -239,14 +247,23 @@ const AuthorModel=((M,D)=>{
         done.add(c.id);
       }
       checkShape(next);
+      M.placementIds(next.town,state.town,true);
       counters(next.town);
       sync(next);
     }
-    return {next,report,accepted};
+    const operation=accepted?operations.review(state.town,next.town,version):null;
+    return {next,report,accepted,operation,version};
+  }
+  function commitImport(state,prepared,version){
+    operations.checkVersion(prepared.version,version);
+    const {operation,next}=prepared;
+    if(operation)operations.commit(state.town,operation,version,next.town);
+    return next;
   }
   function apply(state,pack,choices){
     const result=prepareImport(state,pack,choices);
     assert(!duplicates(result.next.dictionary).length,'Сначала разрешите совпадения значений');
+    commitImport(state,result,0);
     return result;
   }
   // Пунктуация может менять смысл фразы. Сравниваем только заполненные поля.
@@ -391,8 +408,11 @@ const AuthorModel=((M,D)=>{
   }
   // Ошибки содержимого можно разбирать в черновике. Неверный тип поля
   // отсекаем до замены состояния, чтобы карточка оставалась редактируемой.
-  function checkShape({dictionary:d,training:h}){
+  function checkShape({dictionary:d,training:h,town}){
     const array=Array.isArray;
+    for(const g of town.groups)if(g.results!==undefined)assert(array(g.results) && g.results.every(r=>
+      Number.isSafeInteger(r?.id) && typeof r.name==='string' && Number.isSafeInteger(r.source)),
+      'Проверьте структуру результатов истории №'+g.id);
     const strings=v=>array(v) && v.every(x=>typeof x==='string');
     for(const e of d.entries){
       assert(typeof e.en==='string' && ['word','phrase','pattern'].includes(e.kind) &&
@@ -447,6 +467,31 @@ const AuthorModel=((M,D)=>{
       for(const g of e.groups)for(const f of g.forms)ids.delete(f.id);
     return ids;
   }
+  function missingPresets(town){
+    const ids=Object.fromEntries(['quests','sms','mail','flags'].map(type=>[type,new Set(town[type].map(r=>r.id))]));
+    const missing=[];
+    for(const preset of town.testHistories??[]){
+      for(const [field,type] of Object.entries(M.presetRefs)){
+        for(const target of preset[field]??[])if(!ids[type].has(target))
+          missing.push({id:preset.id,name:preset.name,field,type,target});
+      }
+    }
+    return missing;
+  }
+  // Для удаления показываем только связи, которые исчезнут именно от этого действия.
+  function removalImpact(before,after,dictionary){
+    const remaining=new Set(sources(after).map(l=>l.id)),counts=new Map();
+    for(const e of dictionary.examples)if(e.source){
+      const id=sourceId(e.source);
+      counts.set(id,(counts.get(id)??0)+1);
+    }
+    const removed=sources(before).filter(l=>!remaining.has(l.id) && counts.has(l.id));
+    return {
+      sources:removed.map(l=>({...l,count:counts.get(l.id)})),
+      lost:order.lostEntries(before,after),
+      presets:missingPresets(after).filter(r=>get(before[r.type],r.target))
+    };
+  }
   function inspect(state,live){
     const {dictionary:d,training:h,town:t}=state,rows=tables(state),issues=[];
     const lines=new Map(sources(t).map(l=>[l.id,l]));
@@ -479,7 +524,8 @@ const AuthorModel=((M,D)=>{
       const line=e.source && lines.get(sourceId(e.source));
       const invalidMarkup=e.markup!==undefined && (e.source || !D.practiceHighlights(e));
       if(!e.en || invalidMarkup || (e.source? !line || !D.highlights(line,e):!e.ru))
-        add('critical','example',e.id,'en','Проверьте пример и номер вхождения в исходном тексте',m?.entryId,m?.id);
+        add('critical','example',e.id,'en','Проверьте пример «'+e.en+'» и номер вхождения'+
+          (e.source?' · '+sourceId(e.source):' в исходном тексте'),m?.entryId,m?.id);
       if(e.source){
         const key=sourceMarkKey(e);
         if(markedSources.has(key))add('critical','example',e.id,'occurrence','Вхождение уже связано с этим значением',m?.entryId,m?.id);
@@ -588,7 +634,23 @@ const AuthorModel=((M,D)=>{
       const node=get(get(s.kind==='quest'?check.quests:check.sms,s.id).dialog.nodes,s.node);
       (s.answer?get(node.answers,s.answer):node).to=0;
     }
-    try{M.validate(check,undefined,true);}catch(error){add('critical','project','town','dialog',error.message);}
+    try{M.validate(check,undefined,true);}catch(error){
+      add('critical','project','town','dialog',error.message);
+      return issues;
+    }
+    if(live?.town && !broken.length && live.town!==t){
+      for(const row of order.lostEntries(live.town,check)){
+        const type={quests:'quest',scenes:'scene',sms:'sms',mail:'mail'}[row.type];
+        add('critical',type,row.id,'reachability',
+          'Пропал путь к шагу «'+row.title+'» ('+row.kind+' №'+row.id+'). Проверьте условия открытия, команды и доступ к сцене.');
+        Object.assign(issues.at(-1),{cardType:row.type,story:row.group});
+      }
+    }
+    for(const ref of missingPresets(check)){
+      const type={quests:'Задание',sms:'СМС',mail:'Письмо',flags:'Метка'}[ref.type];
+      add('critical','project',ref.id,'testHistories.'+ref.field+'.'+ref.target,
+        'В предыстории «'+ref.name+'» осталась ссылка на удалённую карточку «'+type+' №'+ref.target+'».');
+    }
     return issues;
   }
   function cardSection({type,field}){
@@ -875,8 +937,10 @@ const AuthorModel=((M,D)=>{
     const dictionary={...state.dictionary,examples:state.dictionary.examples.filter(e=>!e.source || ids.has(sourceId(e.source)))};
     return {dictionary,training:state.training,lines,exercises,version};
   }
-  return {initial,release,compare,apply,inspect,issueState,current,learning,owner,fields,tables,sourceId,sources,categoryIndex,topicSelection,filterTopics,entryChanges,
+  return {initial,release,compare,apply,commitImport,inspect,removalImpact,issueState,current,learning,owner,fields,tables,sourceId,sources,categoryIndex,topicSelection,filterTopics,entryChanges,
     exampleHighlights,checkSourceMark,setTranslationExample,removeExample,translationLinks,translationInTraining,replaceTranslationLink,cardTranslations,preferredMeaning,reviewNeighbors,entryMeaning,duplicates,duplicateTranslations,resolveDuplicate,prepareImport,cardSection,get,key,target,uid,stable,same,sync,names};
 })(typeof module!=='undefined'?require('../game/town-model'):TownModel,
-   typeof module!=='undefined'?require('../game/dictionary'):TownDictionary);
+   typeof module!=='undefined'?require('../game/dictionary'):TownDictionary,
+   typeof module!=='undefined'?require('./town-story-order'):TownStoryOrder,
+   typeof module!=='undefined'?require('./town-operations'):TownOperations);
 if(typeof module!=='undefined')module.exports=AuthorModel;

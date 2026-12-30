@@ -1,0 +1,22 @@
+{
+  "formatVersion": 1,
+  "id": "lit.test.result-source",
+  "title": "Источник результата о корице",
+  "description": "Проверка замены №13 на №43 без изменения условий СМС и магазина.",
+  "kind": "update",
+  "created": "2026-12-29",
+  "author": "Live in Town",
+  "files": [],
+  "dependencies": ["group:3", "quest:43"],
+  "changes": [
+    {
+      "id": "cinnamon",
+      "type": "group",
+      "key": 3,
+      "field": "results",
+      "baseVersion": "837f7b4662647128319fb09e9bde3a2f98e82386dc3e05d01ab78766560549ad",
+      "base": [{"id": 2, "name": "Корица передана Нине", "source": 13}],
+      "value": [{"id": 2, "name": "Корица передана Нине", "source": 43}]
+    }
+  ]
+}

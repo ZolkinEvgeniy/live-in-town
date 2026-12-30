@@ -17,7 +17,9 @@
     "commands": 92,
     "nodes": 452,
     "answers": 146,
-    "codes": 3
+    "codes": 3,
+    "placements": 17,
+    "results": 8
   },
   "testHistories": [
     {
@@ -29,7 +31,11 @@
       ],
       "acceptedMail": [
         1
-      ]
+      ],
+      "owner": {
+        "type": "groups",
+        "id": 1
+      }
     },
     {
       "id": "recipe-requested",
@@ -42,7 +48,11 @@
       ],
       "accepted": [
         13
-      ]
+      ],
+      "owner": {
+        "type": "groups",
+        "id": 3
+      }
     },
     {
       "id": "mia-photo",
@@ -64,7 +74,11 @@
       ],
       "flags": [
         1
-      ]
+      ],
+      "owner": {
+        "type": "groups",
+        "id": 6
+      }
     },
     {
       "id": "school-bell-start",
@@ -115,7 +129,11 @@
         1,
         2,
         4
-      ]
+      ],
+      "owner": {
+        "type": "groups",
+        "id": 8
+      }
     },
     {
       "id": "gallery-open",
@@ -166,7 +184,11 @@
         1,
         2,
         4
-      ]
+      ],
+      "owner": {
+        "type": "groups",
+        "id": 9
+      }
     },
     {
       "id": "gallery-bell",
@@ -224,7 +246,11 @@
         1,
         2,
         4
-      ]
+      ],
+      "owner": {
+        "type": "groups",
+        "id": 9
+      }
     },
     {
       "id": "gallery-george",
@@ -283,33 +309,84 @@
         1,
         2,
         4
-      ]
+      ],
+      "owner": {
+        "type": "groups",
+        "id": 9
+      }
     }
   ],
   "groups": [
     {
       "id": 1,
-      "name": "Поручение баристы"
+      "name": "Поручение баристы",
+      "results": [
+        {
+          "id": 5,
+          "name": "Посылка передана баристе",
+          "source": 2
+        }
+      ]
     },
     {
       "id": 2,
-      "name": "Первая фотография в городе"
+      "name": "Первая фотография в городе",
+      "results": [
+        {
+          "id": 1,
+          "name": "Мия подарила фотографию",
+          "source": 38
+        },
+        {
+          "id": 6,
+          "name": "Знакомство в кафе завершено",
+          "source": 35
+        }
+      ]
     },
     {
       "id": 3,
-      "name": "Яблоки для Нины"
+      "name": "Яблоки для Нины",
+      "results": [
+        {
+          "id": 2,
+          "name": "Корица передана Нине",
+          "source": 13
+        }
+      ]
     },
     {
       "id": 6,
-      "name": "Тропа к реке"
+      "name": "Тропа к реке",
+      "results": [
+        {
+          "id": 3,
+          "name": "Софи получила замечания жителей",
+          "source": 53
+        }
+      ]
     },
     {
       "id": 7,
-      "name": "Где стояла будка?"
+      "name": "Где стояла будка?",
+      "results": [
+        {
+          "id": 4,
+          "name": "История снимка Рут раскрыта",
+          "source": 75
+        }
+      ]
     },
     {
       "id": 8,
-      "name": "Куда пропал школьный звонок?"
+      "name": "Куда пропал школьный звонок?",
+      "results": [
+        {
+          "id": 7,
+          "name": "Колокольчик найден",
+          "source": 83
+        }
+      ]
     },
     {
       "id": 9,
@@ -319,19 +396,35 @@
   "flags": [
     {
       "id": 1,
-      "name": "Знаком с Мией"
+      "name": "Знаком с Мией",
+      "owner": {
+        "type": "groups",
+        "id": 2
+      }
     },
     {
       "id": 2,
-      "name": "Нина попросила найти рецепт"
+      "name": "Нина попросила найти рецепт",
+      "owner": {
+        "type": "groups",
+        "id": 3
+      }
     },
     {
       "id": 3,
-      "name": "Отложил просьбу Нины"
+      "name": "Отложил просьбу Нины",
+      "owner": {
+        "type": "groups",
+        "id": 3
+      }
     },
     {
       "id": 4,
-      "name": "Софи уже показала набросок"
+      "name": "Софи уже показала набросок",
+      "owner": {
+        "type": "groups",
+        "id": 6
+      }
     }
   ],
   "addresses": [
@@ -422,8 +515,7 @@
             "stage": "done"
           },
           {
-            "quest": 13,
-            "stage": "done"
+            "result": 2
           },
           {
             "quest": 53,
@@ -477,8 +569,7 @@
             "stage": "accepted"
           },
           {
-            "quest": 53,
-            "stage": "done"
+            "result": 3
           }
         ]
       }
@@ -523,6 +614,9 @@
             "y": 81,
             "w": 29,
             "h": 13
+          },
+          "owner": {
+            "type": "world"
           }
         }
       ],
@@ -536,7 +630,11 @@
           },
           "during": [
             4
-          ]
+          ],
+          "owner": {
+            "type": "quests",
+            "id": 2
+          }
         }
       ]
     },
@@ -555,6 +653,9 @@
             "y": 84,
             "w": 22,
             "h": 13
+          },
+          "owner": {
+            "type": "world"
           }
         }
       ],
@@ -575,7 +676,11 @@
           },
           "during": [
             2
-          ]
+          ],
+          "owner": {
+            "type": "quests",
+            "id": 1
+          }
         }
       ]
     },
@@ -602,6 +707,9 @@
             "y": 85,
             "w": 29,
             "h": 13
+          },
+          "owner": {
+            "type": "world"
           }
         },
         {
@@ -613,6 +721,9 @@
             "y": 85,
             "w": 37,
             "h": 13
+          },
+          "owner": {
+            "type": "world"
           }
         },
         {
@@ -626,8 +737,11 @@
             "h": 13
           },
           "when": {
-            "quest": 75,
-            "stage": "done"
+            "result": 4
+          },
+          "owner": {
+            "type": "groups",
+            "id": 9
           }
         }
       ],
@@ -642,8 +756,11 @@
           },
           "layer": 1,
           "when": {
-            "quest": 75,
-            "stage": "done"
+            "result": 4
+          },
+          "owner": {
+            "type": "groups",
+            "id": 9
           }
         }
       ]
@@ -663,6 +780,9 @@
             "y": 85,
             "w": 40,
             "h": 13
+          },
+          "owner": {
+            "type": "world"
           }
         },
         {
@@ -676,8 +796,11 @@
             "h": 13
           },
           "when": {
-            "quest": 75,
-            "stage": "done"
+            "result": 4
+          },
+          "owner": {
+            "type": "groups",
+            "id": 9
           }
         }
       ],
@@ -698,6 +821,9 @@
             "y": 85,
             "w": 40,
             "h": 13
+          },
+          "owner": {
+            "type": "world"
           }
         }
       ],
@@ -937,7 +1063,11 @@
         "when": {
           "flag": 2
         },
-        "shelfSize": 3
+        "shelfSize": 3,
+        "owner": {
+          "type": "groups",
+          "id": 3
+        }
       }
     },
     {
@@ -970,7 +1100,11 @@
             124,
             125,
             126
-          ]
+          ],
+          "owner": {
+            "type": "quests",
+            "id": 37
+          }
         },
         {
           "image": "gazebo-camera",
@@ -981,7 +1115,11 @@
           "during": [
             125,
             126
-          ]
+          ],
+          "owner": {
+            "type": "quests",
+            "id": 37
+          }
         },
         {
           "image": "gazebo-parking-plan",
@@ -989,8 +1127,7 @@
           "when": {
             "all": [
               {
-                "quest": 38,
-                "stage": "done"
+                "result": 1
               },
               {
                 "any": [
@@ -1005,6 +1142,10 @@
                 ]
               }
             ]
+          },
+          "owner": {
+            "type": "groups",
+            "id": 6
           }
         }
       ]
@@ -1021,6 +1162,9 @@
           "layer": 1,
           "when": {
             "all": []
+          },
+          "owner": {
+            "type": "world"
           }
         }
       ]
@@ -1049,7 +1193,10 @@
             "w": 13,
             "h": 22
           },
-          "to": 23
+          "to": 23,
+          "owner": {
+            "type": "world"
+          }
         }
       ]
     },
@@ -1069,7 +1216,10 @@
             "w": 18,
             "h": 24
           },
-          "to": 22
+          "to": 22,
+          "owner": {
+            "type": "world"
+          }
         }
       ]
     },
@@ -1089,6 +1239,9 @@
             "y": 85,
             "w": 40,
             "h": 13
+          },
+          "owner": {
+            "type": "world"
           }
         },
         {
@@ -1100,6 +1253,9 @@
             "y": 85,
             "w": 43,
             "h": 13
+          },
+          "owner": {
+            "type": "world"
           }
         }
       ],
@@ -1107,20 +1263,26 @@
         {
           "image": "gallery-poster",
           "when": {
-            "quest": 75,
-            "stage": "done"
+            "result": 4
           },
-          "layer": 2
+          "layer": 2,
+          "owner": {
+            "type": "groups",
+            "id": 9
+          }
         },
         {
           "image": "gallery-bell",
           "when": {
-            "quest": 83,
-            "stage": "done"
+            "result": 7
           },
           "layer": 3,
           "slot": "base-1",
-          "card": 2
+          "card": 2,
+          "owner": {
+            "type": "groups",
+            "id": 9
+          }
         }
       ],
       "cards": [
@@ -1147,8 +1309,7 @@
           ],
           "compare": true,
           "when": {
-            "quest": 75,
-            "stage": "done"
+            "result": 4
           },
           "sections": []
         },
@@ -1171,8 +1332,7 @@
             "school-bell-before"
           ],
           "when": {
-            "quest": 83,
-            "stage": "done"
+            "result": 7
           },
           "sections": [
             {
@@ -1253,6 +1413,7 @@
       },
       "placements": [
         {
+          "id": 1,
           "scene": 2,
           "image": "none",
           "area": {
@@ -1266,6 +1427,9 @@
           "priority": 0,
           "when": {
             "all": []
+          },
+          "owner": {
+            "type": "world"
           }
         }
       ]
@@ -1282,6 +1446,7 @@
       },
       "placements": [
         {
+          "id": 2,
           "scene": 5,
           "image": "none",
           "area": {
@@ -1295,6 +1460,9 @@
           "priority": 0,
           "when": {
             "all": []
+          },
+          "owner": {
+            "type": "world"
           }
         }
       ]
@@ -1311,6 +1479,7 @@
       },
       "placements": [
         {
+          "id": 3,
           "scene": 4,
           "image": "mia-table",
           "area": {
@@ -1334,9 +1503,14 @@
               }
             ]
           },
-          "stayUntilExit": true
+          "stayUntilExit": true,
+          "owner": {
+            "type": "groups",
+            "id": 2
+          }
         },
         {
+          "id": 4,
           "scene": 11,
           "image": "mia-gazebo",
           "area": {
@@ -1373,9 +1547,14 @@
             "y": 35.69405099150141,
             "w": 24.691358024691358,
             "h": 64.30594900849859
+          },
+          "owner": {
+            "type": "groups",
+            "id": 2
           }
         },
         {
+          "id": 5,
           "scene": 6,
           "image": "mia-studio",
           "area": {
@@ -1390,9 +1569,13 @@
           "when": {
             "quest": 37,
             "stage": "done"
+          },
+          "owner": {
+            "type": "world"
           }
         },
         {
+          "id": 6,
           "scene": 24,
           "priority": 5,
           "layer": 1,
@@ -1411,8 +1594,7 @@
                 "scene": 24
               },
               {
-                "quest": 75,
-                "stage": "done"
+                "result": 4
               },
               {
                 "any": [
@@ -1427,6 +1609,10 @@
                 ]
               }
             ]
+          },
+          "owner": {
+            "type": "quests",
+            "id": 86
           }
         }
       ]
@@ -1443,6 +1629,7 @@
       },
       "placements": [
         {
+          "id": 7,
           "scene": 7,
           "image": "ruth",
           "area": {
@@ -1456,9 +1643,13 @@
           "priority": 0,
           "when": {
             "all": []
+          },
+          "owner": {
+            "type": "world"
           }
         },
         {
+          "id": 8,
           "scene": 24,
           "priority": 5,
           "layer": 1,
@@ -1477,8 +1668,7 @@
                 "scene": 24
               },
               {
-                "quest": 75,
-                "stage": "done"
+                "result": 4
               },
               {
                 "any": [
@@ -1493,6 +1683,10 @@
                 ]
               }
             ]
+          },
+          "owner": {
+            "type": "quests",
+            "id": 86
           }
         }
       ]
@@ -1509,6 +1703,7 @@
       },
       "placements": [
         {
+          "id": 9,
           "scene": 8,
           "image": "nina",
           "area": {
@@ -1522,9 +1717,13 @@
           "priority": 0,
           "when": {
             "all": []
+          },
+          "owner": {
+            "type": "world"
           }
         },
         {
+          "id": 10,
           "scene": 24,
           "priority": 5,
           "layer": 1,
@@ -1543,8 +1742,7 @@
                 "scene": 24
               },
               {
-                "quest": 75,
-                "stage": "done"
+                "result": 4
               },
               {
                 "any": [
@@ -1559,6 +1757,10 @@
                 ]
               }
             ]
+          },
+          "owner": {
+            "type": "quests",
+            "id": 86
           }
         }
       ]
@@ -1575,6 +1777,7 @@
       },
       "placements": [
         {
+          "id": 11,
           "scene": 10,
           "image": "none",
           "area": {
@@ -1588,6 +1791,9 @@
           "priority": 0,
           "when": {
             "all": []
+          },
+          "owner": {
+            "type": "world"
           }
         }
       ]
@@ -1604,6 +1810,7 @@
       },
       "placements": [
         {
+          "id": 12,
           "scene": 11,
           "image": "sophie-gazebo",
           "area": {
@@ -1618,8 +1825,7 @@
           "when": {
             "all": [
               {
-                "quest": 38,
-                "stage": "done"
+                "result": 1
               },
               {
                 "any": [
@@ -1634,9 +1840,14 @@
                 ]
               }
             ]
+          },
+          "owner": {
+            "type": "groups",
+            "id": 6
           }
         },
         {
+          "id": 13,
           "scene": 14,
           "image": "sophie-workshop",
           "area": {
@@ -1683,6 +1894,10 @@
                 ]
               }
             ]
+          },
+          "owner": {
+            "type": "quests",
+            "id": 79
           }
         }
       ]
@@ -1699,6 +1914,7 @@
       },
       "placements": [
         {
+          "id": 14,
           "scene": 21,
           "image": "none",
           "area": {
@@ -1712,6 +1928,9 @@
           "priority": 1,
           "when": {
             "all": []
+          },
+          "owner": {
+            "type": "world"
           }
         }
       ]
@@ -1728,6 +1947,7 @@
       },
       "placements": [
         {
+          "id": 15,
           "scene": 23,
           "image": "none",
           "area": {
@@ -1741,9 +1961,13 @@
           "priority": 0,
           "when": {
             "all": []
+          },
+          "owner": {
+            "type": "world"
           }
         },
         {
+          "id": 16,
           "scene": 8,
           "image": "none",
           "area": {
@@ -1774,6 +1998,10 @@
                 ]
               }
             ]
+          },
+          "owner": {
+            "type": "quests",
+            "id": 83
           }
         }
       ]
@@ -1944,8 +2172,7 @@
       "group": 2,
       "mode": "fact",
       "when": {
-        "quest": 2,
-        "stage": "done"
+        "result": 5
       },
       "pause": {
         "any": []
@@ -3195,8 +3422,7 @@
       "when": {
         "any": [
           {
-            "quest": 2,
-            "stage": "done"
+            "result": 5
           },
           {
             "quest": 3,
@@ -4263,8 +4489,7 @@
       "scene": 11,
       "person": 10,
       "when": {
-        "quest": 38,
-        "stage": "done"
+        "result": 1
       },
       "pause": {
         "any": []
@@ -9025,12 +9250,10 @@
       "when": {
         "all": [
           {
-            "quest": 53,
-            "stage": "done"
+            "result": 3
           },
           {
-            "quest": 75,
-            "stage": "done"
+            "result": 4
           }
         ]
       },
@@ -10534,8 +10757,7 @@
       "when": {
         "all": [
           {
-            "quest": 75,
-            "stage": "done"
+            "result": 4
           },
           {
             "scene": 24
@@ -10712,12 +10934,10 @@
       "when": {
         "all": [
           {
-            "quest": 13,
-            "stage": "done"
+            "result": 2
           },
           {
-            "quest": 38,
-            "stage": "done"
+            "result": 1
           }
         ]
       },
@@ -10947,8 +11167,7 @@
       "when": {
         "all": [
           {
-            "quest": 35,
-            "stage": "done"
+            "result": 6
           }
         ]
       },
@@ -11024,8 +11243,7 @@
   ],
   "ending": {
     "when": {
-      "quest": 53,
-      "stage": "done"
+      "result": 3
     },
     "text": "Софи учла просьбы трёх жителей и взяла исправленный план на обсуждение."
   },

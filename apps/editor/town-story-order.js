@@ -1,4 +1,4 @@
-const TownStoryOrder = (() => {
+const TownStoryOrder = ((model) => {
   'use strict';
   const every=(...terms)=>({every:terms});
   const any=(...terms)=>({any:terms});
@@ -8,9 +8,10 @@ const TownStoryOrder = (() => {
   const accessKey=id=>'access/'+id;
   const milestone=(type,id,stage)=>keyOf(type,id)+'/'+stage;
 
-  function analyze(project,stages){
+  function analyze(project,stages={},withLinks=true){
+    const results=new Map(model.storyResults(project).map(r=>[r.id,r]));
     const entries=new Map(), rules=new Map(), rank=new Map();
-    const byId=(type,id)=>TownModel.byId(project[type],id);
+    const byId=(type,id)=>model.byId(project[type],id);
     const name=(type,id)=>byId(type,id)?.name||'#'+id;
     function addRule(key,term,steps=0){
       if(!rules.has(key))rules.set(key,[]);
@@ -40,13 +41,18 @@ const TownStoryOrder = (() => {
       if(!c)return yes;
       if(c.all)return every(...c.all.map(condition));
       if(c.any)return any(...c.any.map(condition));
+      if(c.result){
+        const result=results.get(c.result);
+        return result?reference(milestone('quests',result.source,'done'),result.name):no;
+      }
       if(c.quest){
+        if(!byId('quests',c.quest))return no;
         if(c.stage==='new')return yes;
         const label=name('quests',c.quest)+' · '+(stages[c.stage]||c.stage);
         return reference(milestone('quests',c.quest,c.stage),label);
       }
       if(c.sms)return reference(milestone('sms',c.sms,c.stage),name('sms',c.sms)+' · '+(stages[c.stage]||c.stage));
-      if(c.flag)return reference(keyOf('flags',c.flag),name('flags',c.flag));
+      if(c.flag)return byId('flags',c.flag)?reference(keyOf('flags',c.flag),name('flags',c.flag)):no;
       if(c.scene)return scene(c.scene);
       return yes;
     }
@@ -58,6 +64,7 @@ const TownStoryOrder = (() => {
         const parts=items.map(describe);
         return parts.length===1?parts[0]:'('+parts.join(c.all?' И ':' ИЛИ ')+')';
       }
+      if(c.result)return results.get(c.result)?.name??'Нет результата №'+c.result;
       if(c.quest||c.sms)return condition(c).label||name('quests',c.quest)+' · '+stages.new;
       if(c.flag)return name('flags',c.flag);
       if(c.scene)return name('scenes',c.scene);
@@ -81,7 +88,7 @@ const TownStoryOrder = (() => {
       if(['auto','scene'].includes(mode))addRule(milestone('quests',id,'active'),eligible);
       if(constant(pause)!==false)addRule(milestone('quests',id,'paused'),every(available('quests',id,'active'),condition(pause)));
       if(!quest.dialog||mode==='fact')continue;
-      const characters=mode==='spot'?quest.participants:[quest.person,...quest.participants];
+      const characters=model.meetingPeople(quest);
       const place=every(scene(quest.scene),...characters.map(id=>presence(id,quest.scene)));
       const gate=every(eligible,condition(dialogWhen));
       const opened=addEntry('quests',id,group,title,'Задание',every(gate,place),[
@@ -115,9 +122,12 @@ const TownStoryOrder = (() => {
     for(const location of project.scenes){
       const ex=location.exercise;
       if(!ex)continue;
-      const opened=addEntry('scenes',location.id,byId('quests',ex.quest)?.group,ex.name,'Упражнение',
+      const opened=addEntry('scenes',location.id,ex.owner?model.ownerGroup(project,ex.owner):byId('quests',ex.quest)?.group,ex.name,'Упражнение',
         every(scene(location.id),condition(ex.when)),[['Сцена',location.name],['Условие',describe(ex.when)]]);
-      if(ex.options.some(option=>option.correct))addRule(milestone('quests',ex.quest,'done'),opened);
+      if(ex.options.some(option=>option.correct)){
+        addRule(milestone('quests',ex.quest,'done'),opened);
+        addRule(accessKey(ex.destination),opened);
+      }
     }
 
     function addDialogue(type,owner,opened){
@@ -196,7 +206,7 @@ const TownStoryOrder = (() => {
     const links=[];
     for(const entry of entries.values()){
       entry.level=rank.get(entry.key);
-      if(entry.level===undefined)continue;
+      if(!withLinks || entry.level===undefined)continue;
       const incoming=new Map();
       const visited=new Set([entry.key]);
       const direct=trace(rules.get(entry.key)[0].term,visited,'',entry.level);
@@ -214,5 +224,18 @@ const TownStoryOrder = (() => {
     }
     return {entries,links};
   }
-  return {analyze};
-})();
+  // При правке словаря не пересчитываем два одинаковых графа. Фоны и альбом
+  // могут занимать мегабайты и не участвуют в открытии шагов.
+  const graphInput=p=>JSON.stringify([model.storyResults(p).map(r=>[r.id,r.source]),p.flags.map(f=>f.id),p.quests,p.sms,p.mail,p.people,p.addresses,
+    p.scenes.map(({id,doors,exercise})=>[id,doors,exercise])]);
+  // Сравниваем только сохранившиеся шаги. Для проверки не нужно строить линии графа.
+  function lostEntries(before,after){
+    if(graphInput(before)===graphInput(after))return [];
+    const old=analyze(before,{},false).entries;
+    const next=analyze(after,{},false).entries;
+    return [...next.values()].filter(e=>e.level===undefined && old.get(e.key)?.level!==undefined)
+      .map(({type,id,group,title,kind})=>({type,id,group,title,kind}));
+  }
+  return {analyze,lostEntries};
+})(typeof module!=='undefined'?require('../game/town-model'):TownModel);
+if(typeof module!=='undefined')module.exports=TownStoryOrder;

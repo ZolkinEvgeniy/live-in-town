@@ -1,9 +1,169 @@
 /* Shared by the editor, the game and the local project server. */
 const TownModel = (() => {
   const types = ['groups','flags','codes','addresses','scenes','devices','people','quests','sms','mail'];
-  const counted = [...types,'doors','nodes','answers','commands'];
+  const counted = [...types,'doors','nodes','answers','commands','results'];
   const byId = (list,id) => list.find(item => item.id === id);
   const targetType = {finish:'quests',accept:'quests',flag:'flags',deliver:'mail'};
+  const storyTypes = ['mail','quests','sms'];
+  const presetRefs={finished:'quests',accepted:'quests',answered:'sms',acceptedMail:'mail',flags:'flags'};
+  const storyResults=project=>project.groups.flatMap(group=>(group.results??[]).map(result=>({...result,group:group.id})));
+
+  function meetingPeople(quest){
+    if(quest.mode==='fact'||!quest.dialog)return [];
+    return [...new Set([quest.mode==='spot'?0:quest.person,...(quest.participants??[])].filter(Boolean))];
+  }
+
+  // Владелец задаёт область правки. Доступность определяется отдельно.
+  function ownerGroup(project,owner){
+    if(owner?.type==='groups')return owner.id;
+    if(owner?.type==='quests')return byId(project.quests,owner.id)?.group;
+  }
+
+  function placementImpact(project,personId,rule){
+    const person=byId(project.people,personId);
+    // Исключаем заведомо разные сцены. Пересечение сюжетных условий требует прохождения.
+    function possible(c,scene){
+      if(c.all)return c.all.every(part=>possible(part,scene));
+      if(c.any)return c.any.some(part=>possible(part,scene));
+      return !c.scene || c.scene===scene;
+    }
+    const meetings=[],competitors=[];
+    const byScene=new Map();
+    for(const q of project.quests){
+      if(!meetingPeople(q).includes(personId))continue;
+      if(q.scene===rule.scene)meetings.push(q.id);
+      if(!byScene.has(q.scene))byScene.set(q.scene,[]);
+      byScene.get(q.scene).push(q.id);
+    }
+    for(const other of person.placements){
+      if(other.id===rule.id)continue;
+      const higher=other.priority>rule.priority || other.priority===rule.priority && other.id<rule.id;
+      const scene=higher?rule.scene:other.scene;
+      if(!possible(rule.when,scene) || !possible(other.when,scene))continue;
+      const affected=other.scene===rule.scene?[]:byScene.get(scene)??[];
+      competitors.push({id:other.id,scene:other.scene,higher,affected});
+    }
+    return {meetings,competitors};
+  }
+
+  // Предложение для формы. До подтверждения счётчик и данные проекта не меняются.
+  function planPlacement(project,questId,personId,settings={}){
+    const q=byId(project.quests,questId),person=byId(project.people,personId);
+    if(!q || !person || !meetingPeople(q).includes(personId) || !byId(project.scenes,q.scene))
+      throw Error('Выберите участника разговора и сцену встречи.');
+    const existing=person.placements.filter(r=>r.scene===q.scene);
+    if(settings.reuse){
+      const rule=byId(existing,settings.reuse);
+      if(!rule)throw Error('Для этой встречи нет такого размещения.');
+      return {reuse:true,rule:structuredClone(rule),impact:placementImpact(project,personId,rule)};
+    }
+    const ownerType=settings.owner??'groups';
+    const owner=ownerType==='world'?{type:'world'}:ownerType==='quests'?{type:'quests',id:q.id}:{type:'groups',id:q.group};
+    if(owner.type!==ownerType || owner.type==='groups' && !byId(project.groups,q.group))
+      throw Error('Проверьте владельца размещения.');
+    const stage=value=>({quest:q.id,stage:value});
+    const open={any:[stage('new'),stage('active')]};
+    const all=settings.local===false?[]:[{scene:q.scene}];
+    switch(settings.period??'meeting'){
+      case 'meeting':{
+        // У заданий по нажатию сама встреча может быть первым действием.
+        if(['auto','scene'].includes(q.mode))all.push(stage('active'));
+        else{
+          const gate=q.mode==='accept'?stage('accepted'):{any:[structuredClone(q.when),stage('accepted')]};
+          all.push({any:[{all:[stage('new'),gate]},stage('active')]});
+        }
+        break;
+      }
+      case 'after':
+        if(settings.after===q.id || !byId(project.quests,settings.after))throw Error('Выберите другое задание для начала периода.');
+        all.push({quest:settings.after,stage:'done'},open);
+        break;
+      case 'until':all.push(open);break;
+      case 'always':break;
+      default:throw Error('Выберите период появления.');
+    }
+    const source=existing[0]??person.placements.find(r=>!r.dialogOnly);
+    const image=settings.image??source?.image??'none',priority=settings.priority??1;
+    if(!art.person.includes(image)||!Number.isFinite(priority))throw Error('Проверьте изображение и приоритет.');
+    const rule={id:project.next.placements,owner,scene:q.scene,image,
+      area:structuredClone(source?.area??area()),scale:source?.scale??1,layer:source?.layer??2,priority,when:{all}};
+    if(source?.visual && image===source.image)rule.visual=structuredClone(source.visual);
+    if(settings.dialogOnly??existing[0]?.dialogOnly)rule.dialogOnly=true;
+    return {reuse:false,rule,impact:placementImpact(project,personId,rule)};
+  }
+
+  function addPlacement(project,questId,personId,settings){
+    const {rule,reuse}=planPlacement(project,questId,personId,settings);
+    if(!reuse){
+      rule.id=take(project,'placements');
+      byId(project.people,personId).placements.push(rule);
+    }
+    return rule.id;
+  }
+
+  // Позиция в массиве нужна только для пути к полю текущей редакции.
+  function placementRelations(project){
+    const results=storyResults(project);
+    const meetings=new Map(),rules=[];
+    for(const quest of project.quests)for(const person of meetingPeople(quest)){
+      const key=person+'/'+quest.scene;
+      if(!meetings.has(key))meetings.set(key,[]);
+      meetings.get(key).push(quest.id);
+    }
+    const targets={quest:'quests',sms:'sms',scene:'scenes',flag:'flags'};
+    for(const person of project.people)person.placements.forEach((place,index)=>{
+      const refs=new Map();
+      function collect(condition,path){
+        if(!condition)return;
+        if(condition.result){
+          const result=byId(results,condition.result);
+          if(result){
+            const key='quests/'+result.source;
+            if(!refs.has(key))refs.set(key,{type:'quests',id:result.source,paths:[]});
+            refs.get(key).paths.push(path+'.result');
+          }
+          return;
+        }
+        for(const op of ['all','any'])if(Array.isArray(condition[op]))
+          return condition[op].forEach((child,i)=>collect(child,path+'.'+op+'['+i+']'));
+        const field=Object.keys(targets).find(key=>condition[key]);
+        if(!field)return;
+        const type=targets[field],id=condition[field],key=type+'/'+id;
+        if(!refs.has(key))refs.set(key,{type,id,paths:[]});
+        refs.get(key).paths.push(path+'.'+field);
+      }
+      collect(place.when,'placements['+index+'].when');
+      rules.push({person:person.id,id:place.id,scene:place.scene,priority:place.priority,
+        owner:place.owner,ownerGroup:ownerGroup(project,place.owner),
+        links:[...refs.values()],meetings:meetings.get(person.id+'/'+place.scene)??[]});
+    });
+    return rules;
+  }
+
+  // Состав истории задаёт group. Ссылки на общий мир и условия размещений
+  // нужны для навигации, по ним нельзя определять владельца при удалении.
+  function storyScope(project,id){
+    const story=byId(project.groups,id);
+    if(!story)return null;
+    const cards=[],people=new Set(),scenes=new Set();
+    const members={quests:new Set(),sms:new Set()};
+    for(const type of storyTypes)for(const row of project[type]){
+      if(row.group!==id)continue;
+      const fact=type==='quests' && row.mode==='fact';
+      cards.push({type,id:row.id,name:row.name,fact});
+      members[type]?.add(row.id);
+      if(fact)continue;
+      if(row.person)people.add(row.person);
+      for(const participant of row.participants??[])people.add(participant);
+      const scene=type==='quests'?row.scene:type==='sms'?(row.deliveryScene??1):1;
+      if(scene)scenes.add(scene);
+    }
+
+    const placements=placementRelations(project)
+      .filter(place=>place.ownerGroup===id || place.links.some(link=>members[link.type]?.has(link.id)))
+      .map(place=>({...place,links:place.links.filter(link=>members[link.type])}));
+    return {id,name:story.name,cards,world:{people:[...people],scenes:[...scenes]},placements};
+  }
   const art = {
     scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo','workshop',
       'grocery-checkout','police-station','station-square','station-ticket-office-george','exhibition'],
@@ -154,7 +314,7 @@ const TownModel = (() => {
       for(const card of scene.cards||[]){
         if(!card.board)continue;
         if(card.board===3)card.board=2;
-        const plot=card.group??byId(saved.quests,card.when?.quest)?.group;
+        const plot=card.group??byId(saved.quests,card.when?.quest)?.group??byId(storyResults(saved),card.when?.result)?.group;
         if(!plot||used.has(plot)||prints.has(cover(card))){
           delete card.board;
           continue;
@@ -165,13 +325,24 @@ const TownModel = (() => {
     }
     return saved;
   }
+  // Только для старых авторских копий. Сохраняем порядок правил и выделяем
+  // отдельный диапазон для локальных правок, не угадывая связь с текущей игрой.
+  function upgradePlacementIds(saved,bundled){
+    if(saved.next.placements===undefined && saved.people.every(person=>person.placements.every(rule=>rule.id===undefined))){
+      saved.next.placements=bundled.next.placements;
+      for(const person of saved.people)for(const rule of person.placements)
+        rule.id=take(saved,'placements');
+    }
+    return saved;
+  }
   function readBrowserProject(storage,bundled,changes){
+    const readDraft=raw=>upgradePlacementIds(JSON.parse(raw),bundled);
     try{
       const latest=storage.getItem(browserProjectKey);
-      if(latest)return validate(migratePhotoBoards(JSON.parse(latest),bundled));
+      if(latest)return validate(migratePhotoBoards(readDraft(latest),bundled));
       const raw=storage.getItem('town.project.v2');
       if(!raw)return null;
-      const saved=validate(JSON.parse(raw));
+      const saved=validate(readDraft(raw));
       // Only update drafts containing the retired meeting with Nina in the shop.
       const oldMeeting=byId(saved.quests,19);
       if(oldMeeting?.person!==5 || oldMeeting.scene!==10 || byId(bundled.scenes,10)?.art!=='grocery-checkout')return saved;
@@ -218,9 +389,46 @@ const TownModel = (() => {
     resolve(p);return p;
   }
   const take = (p,type) => { const n=p.next[type] || 1; p.next[type]=n+1; return n; };
+  // При импорте сначала резервируем все явные ID пакета, затем выдаём новые.
+  // Старые пакеты могут прислать нового персонажа целиком без ID размещений.
+  function placementIds(p,old,importing=false){
+    const previous=new Map(),people=new Map(),seen=new Set(),pending=[];
+    const first=old?.next.placements??1;
+    let next=p.next.placements;
+    if(!Number.isSafeInteger(next)||next<first)throw Error('Проверьте счётчик ID размещений.');
+    for(const person of old?.people??[]){
+      people.set(person.id,person);
+      for(const rule of person.placements)previous.set(rule.id,person.id);
+    }
+    for(const person of p.people){
+      const path='Персонаж #'+person.id+' · размещения';
+      if(!Array.isArray(person.placements))throw Error(path+' · ожидается список.');
+      const prior=people.get(person.id);
+      const start=pending.length;
+      for(const rule of person.placements){
+        if(!rule || typeof rule!=='object' || Array.isArray(rule))throw Error(path+' · проверьте запись.');
+        const id=rule.id;
+        if(id===undefined && old && (!prior || importing)){
+          pending.push(rule);
+          continue;
+        }
+        if(!Number.isSafeInteger(id)||id<1||seen.has(id))throw Error(path+' · недопустимый или повторный ID '+id);
+        if(id<first && previous.get(id)!==person.id)throw Error(path+' · ID уже зарезервирован: '+id);
+        if(importing)next=Math.max(next,id+1);
+        if(id>=next || !Number.isSafeInteger(next))throw Error(path+' · проверьте счётчик ID.');
+        seen.add(id);
+      }
+      if(prior && pending.length>start && prior.placements.some(rule=>!seen.has(rule.id)))
+        throw Error(path+' · сохраните ID существующих правил. Удаление и добавление без ID выполните отдельно.');
+    }
+    if(!Number.isSafeInteger(next+pending.length))throw Error('Исчерпаны ID размещений.');
+    p.next.placements=next;
+    for(const rule of pending)rule.id=take(p,'placements');
+  }
   function entities(p,visit) {
     for (const type of types) for (const row of p[type]) {
       visit(type,row);
+      if(type==='groups')for(const result of row.results??[])visit('results',result);
       for (const d of row.doors || []) visit('doors',d);
       for (const node of row.dialog?.nodes || []) {
         visit('nodes',node);
@@ -229,13 +437,16 @@ const TownModel = (() => {
       }
     }
   }
-  function structure(d) {
+  function structure(d,sources) {
     if (!d) return '';
     const commands = list => list.map(c=>[c.id,c.type,c.target]);
-    return JSON.stringify([d.start,d.alternateStart,d.nodes.map(n=>[n.id,n.speaker,n.to,commands(n.commands),
-      n.answers.map(a=>[a.id,a.to,a.fallback,commands(a.commands)])])]);
+    return JSON.stringify([d.start,d.alternateStart,d.onExit??'resume',d.nodes.map(n=>[n.id,n.speaker,n.to,commands(n.commands),
+      n.answers.map(a=>[a.id,a.to,a.when,a.fallback,commands(a.commands)])])],
+      (key,value)=>key==='result'?[value,sources.get(value)]:value);
   }
   function prepare(p,old) {
+    const sources=project=>new Map(storyResults(project).map(r=>[r.id,r.source]));
+    const before=sources(old),after=sources(p);
     const prior = new Map();
     entities(old,(type,row)=>{if(type==='commands') prior.set(row.id,row);});
     entities(p,(type,row)=>{
@@ -244,7 +455,7 @@ const TownModel = (() => {
     });
     for(const type of ['quests','sms']) for(const row of p[type]) if(row.dialog) {
       const d=byId(old[type],row.id)?.dialog;
-      row.dialog.version=d ? d.version + Number(structure(row.dialog)!==structure(d)) : 1;
+      row.dialog.version=d ? d.version + Number(structure(row.dialog,after)!==structure(d,before)) : 1;
     }
     return p;
   }
@@ -264,6 +475,9 @@ const TownModel = (() => {
     for(const type of counted){ids[type]=new Set();previous[type]=new Set();}
     if(old) entities(old,(t,r)=>previous[t].add(r.id));
     for(const type of types) if(!Array.isArray(p[type])) fail(type,'Ожидается список.');
+    for(const group of p.groups)if(group.results!==undefined && (!Array.isArray(group.results) || group.results.some(r=>!r || typeof r!=='object')))
+      fail('История #'+group.id,'Проверьте список результатов.');
+    placementIds(p,old);
     entities(p,(t,r)=>{
       if(!Number.isSafeInteger(r.id)||r.id<1||ids[t].has(r.id)) fail(t,'Недопустимый или повторный ID '+r.id);
       if(old && r.id<(old.next[t]||1) && !previous[t].has(r.id)) fail(t,'ID уже зарезервирован: '+r.id);
@@ -272,8 +486,21 @@ const TownModel = (() => {
     for(const t of counted) if(!Number.isSafeInteger(p.next[t]||1)||(p.next[t]||1)<=Math.max(0,...ids[t]) || old && (p.next[t]||1)<(old.next[t]||1)) fail(t,'Проверьте счётчик ID.');
     const ref=(type,id,path,optional=false)=>{if(!(optional && id===0) && !ids[type].has(id)) fail(path,'Нет ссылки '+type+' #'+id);};
     const choice=(value,list,path)=>{if(!list.includes(value))fail(path,'Недопустимое значение '+value);};
+    function checkOwner(owner,path){
+      if(owner===undefined)return; // Старые материалы не содержат владельца.
+      const field=path+' / владелец';
+      if(!owner || !['world','groups','quests'].includes(owner.type))fail(field,'Выберите мир, историю или задание.');
+      if(owner.type==='world'){
+        if(owner.id!==undefined)fail(field,'Для общего мира ID не нужен.');
+      }else ref(owner.type,owner.id,field);
+    }
+    for(const preset of p.testHistories??[])checkOwner(preset.owner,'Предыстория '+preset.id);
     function condition(c,path) {
       if(!c || typeof c!=='object')fail(path,'Ожидается условие.');
+      if('result' in c){
+        if(Object.keys(c).length!==1)fail(path,'Результат истории задаётся одной ссылкой.');
+        return ref('results',c.result,path+' / результат истории');
+      }
       if('all' in c || 'any' in c) {
         const list=c.all??c.any;
         if(!Array.isArray(list))fail(path,'Укажите список условий.');
@@ -299,10 +526,21 @@ const TownModel = (() => {
     for(const type of types) for(const r of p[type]) {
       const path=type+' #'+r.id+' «'+r.name+'»';
       if(!r.name?.trim())fail(path,'Заполните название.');
+      if(type==='flags')checkOwner(r.owner,path);
+      if(type==='groups'){
+        const names=new Set();
+        for(const result of r.results??[]){
+          const field=path+' / результат #'+result.id;
+          const name=typeof result.name==='string' && result.name.trim().toLowerCase();
+          if(!name || names.has(name))fail(field,'Укажите уникальное название результата внутри истории.');
+          names.add(name);
+          if(byId(p.quests,result.source)?.group!==r.id)fail(field,'Выберите задание или факт этой истории.');
+        }
+      }
       if(['addresses','quests','sms','mail'].includes(type))condition(r.when,path+' / условие');
       if(type==='codes' && (typeof r.value!=='string' || !/^\d+$/.test(r.value)))fail(path,'Код должен содержать цифры.');
       if(r.area || type==='quests' && r.mode==='spot')rect(r.area,path+' / область');
-      if(['quests','sms','mail'].includes(type))ref('groups',r.group,path+' / сюжет');
+      if(storyTypes.includes(type))ref('groups',r.group,path+' / сюжет');
       if(type==='addresses'){ref('scenes',r.entry,path+' / вход'); rect(r.area,path);}
       if(type==='devices'){rect(r.area,path);number(r.layer,path);choice(r.image,art.device,path+' / значок');if(r.visual)rect(r.visual,path+' / размещение значка');}
       if(type==='scenes'){
@@ -311,6 +549,7 @@ const TownModel = (() => {
         choice(r.art,art.scene,path);
         if(r.exercise){
           const ex=r.exercise;
+          checkOwner(ex.owner,path+' / мини-игра');
           if(!ex.name?.trim())fail(path,'Назовите упражнение.');
           if(ex.when)condition(ex.when,path);
           if(ex.shelfSize!==undefined && !(Number.isInteger(ex.shelfSize)&&ex.shelfSize>0))fail(path,'Укажите число книг на полке.');
@@ -322,6 +561,7 @@ const TownModel = (() => {
           for(const o of ex.options){choice(o.color,['red','green','blue'],path);line(o.phrase,path);if(o.reaction)line(o.reaction,path);for(const recipe of o.recipes||[]){line(recipe.title,path);line(recipe.text,path);}}
         }
         for(const d of r.doors){
+          checkOwner(d.owner,path+' / переход #'+d.id);
           ref('scenes',d.to,path+' / переход '+d.name);rect(d.area,path);
           if(!d.name?.trim())fail(path,'Назовите переход.');
           if(d.when)condition(d.when,path+' / условие перехода');
@@ -361,6 +601,7 @@ const TownModel = (() => {
           if(!Array.isArray(marker.cards)||!marker.cards.length||marker.cards.some(id=>!cards.has(id))||new Set(marker.cards).size!==marker.cards.length)fail(path,'Выберите истории для отметки «'+marker.name+'».');
         }
         for(const item of r.props){
+          checkOwner(item.owner,path+' / предмет '+item.image);
           if(item.image==='seated-parking-plan')item.image='gazebo-parking-plan';
           choice(item.image,art.prop,path);
           if(item.image==='album-print')checkPhotos([item.print],path+' / отпечаток');
@@ -382,8 +623,9 @@ const TownModel = (() => {
         }
       }
       if(type==='people'){
-        choice(r.avatar,art.portrait,path);line(r.idle,path);if(!r.placements.length)fail(path,'Добавьте базовое размещение.');
+        choice(r.avatar,art.portrait,path);line(r.idle,path);
         for(const a of r.placements){
+          checkOwner(a.owner,path+' / размещение #'+a.id);
           if(a.stayUntilExit!==undefined && typeof a.stayUntilExit!=='boolean')fail(path,'Проверьте настройку размещения до выхода из сцены.');
           if(a.dialogOnly!==undefined && typeof a.dialogOnly!=='boolean')fail(path,'Проверьте показ аватара в диалоге.');
         }
@@ -449,6 +691,7 @@ const TownModel = (() => {
   }
   function duplicate(p,type,row) {
     const copy=structuredClone(row);copy.id=take(p,type);copy.name+=' (копия)';
+    if(type==='people')for(const rule of copy.placements)rule.id=take(p,'placements');
     if(copy.dialog){
       const links=new Map(copy.dialog.nodes.map(n=>[n.id,take(p,'nodes')]));
       if(copy.dialog.alternateStart)copy.dialog.alternateStart.node=links.get(copy.dialog.alternateStart.node);
@@ -468,6 +711,7 @@ const TownModel = (() => {
       Object.values(v).forEach(remap);};
     remap(copy);p[type].push(copy);return copy;
   }
-  return {types,art,album,photos,comparisonLabels,boards,cover,slots,slotArea,displayGroups,exhibition,empty,phrase,area,take,byId,targetType,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
+  return {types,art,album,photos,comparisonLabels,boards,cover,slots,slotArea,displayGroups,exhibition,empty,phrase,area,take,byId,targetType,meetingPeople,placementRelations,placementIds,upgradePlacementIds,
+    ownerGroup,placementGroup:ownerGroup,presetRefs,placementImpact,planPlacement,addPlacement,storyScope,storyResults,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
 })();
 if(typeof module!=='undefined') module.exports=TownModel;

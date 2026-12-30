@@ -1,23 +1,39 @@
 const TownEngine = (() => {
   const get = (rows,id) => rows.find(row=>row.id===id);
   function create(project,saved) {
+    const resultSources=new Map(project.groups.flatMap(g=>(g.results??[]).map(r=>[r.id,r.source])));
     const s=saved?.version===1 ? structuredClone(saved) : {version:1,scene:1,quests:{},sms:{},mail:{},flags:{},addresses:{},positions:{},executed:{},queue:{},tick:0,journal:[],log:[],automatic:null};
     const getQuest=id=>s.quests[id] ||= {stage:'new',accepted:null};
     const stage=id=>s.quests[id]?.stage || 'new';
     function test(c,sceneId=s.scene) {
       if(c.all)return c.all.every(part=>test(part,sceneId));
       if(c.any)return c.any.some(part=>test(part,sceneId));
+      if(c.result)return stage(resultSources.get(c.result))==='done';
       if(c.quest)return c.stage==='accepted'?Boolean(s.quests[c.quest]?.accepted):stage(c.quest)===c.stage;
       if(c.sms)return Boolean(s.sms[c.sms]?.[c.stage]);
       if(c.scene)return sceneId===c.scene;
       return Boolean(s.flags[c.flag]);
     }
-    const placement=(person,sceneId=s.scene)=>person.placements.filter(a=>test(a.when,sceneId)).sort((a,b)=>b.priority-a.priority)[0];
+    // Старое поле содержало индексы массива. Они не являются ID размещений.
+    delete s.visitPlacements;
+    function placement(person,sceneId=s.scene){
+      let best;
+      for(const rule of person.placements){
+        if(!test(rule.when,sceneId))continue;
+        if(!best || rule.priority>best.priority || rule.priority===best.priority && rule.id<best.id)best=rule;
+      }
+      return best;
+    }
+    function retainedPlacement(person){
+      const id=s.visitPlacementIds?.[person.id];
+      if(!id)return;
+      const rule=get(person.placements,id);
+      if(rule?.stayUntilExit && rule.scene===s.scene)return rule;
+    }
     function visiblePlacement(person){
       const current=placement(person);
       if(current?.scene===s.scene)return current;
-      const retained=person.placements[s.visitPlacements?.[person.id]];
-      return retained?.stayUntilExit && retained.scene===s.scene?retained:current;
+      return retainedPlacement(person)??current;
     }
     const present=(id,sceneId)=>{const p=get(project.people,id);return p && placement(p,sceneId)?.scene===sceneId;};
     const here=(q,sceneId=s.scene)=>(!q.dialogWhen || test(q.dialogWhen,sceneId)) && q.scene===sceneId &&
@@ -64,14 +80,14 @@ const TownEngine = (() => {
           s.sms[m.id] ||= {delivered:true,read:false,done:false};
         }
       }
+      const retained={};
       for(const person of project.people){
         const current=placement(person);
-        if(current?.scene!==s.scene)continue;
-        if(current.stayUntilExit){
-          s.visitPlacements ||= {};
-          s.visitPlacements[person.id]=person.placements.indexOf(current);
-        }else if(s.visitPlacements)delete s.visitPlacements[person.id];
+        const visible=current?.scene===s.scene?current:retainedPlacement(person);
+        if(visible?.stayUntilExit)retained[person.id]=visible.id;
       }
+      if(Object.keys(retained).length)s.visitPlacementIds=retained;
+      else delete s.visitPlacementIds;
       const tick=++s.tick;
       for(const q of project.quests){
         if(eligible(q))s.queue[q.id] ??= tick;
@@ -164,7 +180,7 @@ const TownEngine = (() => {
       enterScene(exercise.destination);return true;
     }
     function enterScene(to){
-      if(s.scene!==to)delete s.visitPlacements;
+      if(s.scene!==to)delete s.visitPlacementIds;
       s.scene=to;
       settle();
     }

@@ -139,6 +139,22 @@ first.commands.push({id:model.take(deferred,'commands'),type:'flag',target:1});
 const test=create(deferred);test.s.quests[36]={stage:'done'};test.settle();
 assert.ok(test.begin('sms',4));assert.ok(test.advance('sms',4,first.answers[0].id));
 assert.equal(test.s.flags[1],undefined);
+for(const change of ['condition','exit','wording']){
+  const draft=copy(deferred),d=row('sms',4,draft).dialog,a=d.nodes[0].answers[0];
+  if(change==='condition')a.when={flag:1};
+  if(change==='exit')d.onExit='restart';
+  if(change==='wording')a.phrase.en+='!';
+  model.prepare(draft,deferred);
+  assert.equal(d.version,message.dialog.version+Number(change!=='wording'));
+  const position=create(draft,test.s).s.positions['sms/4'];
+  if(change==='exit')assert.equal(position,undefined);
+  if(change==='wording')assert.deepEqual(position,test.s.positions['sms/4']);
+  if(change==='condition'){
+    assert.deepEqual(position.choices,[]);
+    assert.deepEqual(position.pending,[]);
+    assert.equal(position.node,d.start);
+  }
+}
 const revised=copy(deferred);row('sms',4,revised).dialog.start=tail.id;
 model.prepare(revised,deferred);const resumed=create(revised,test.s);
 assert.equal(resumed.s.positions['sms/4'].pending.length,0);
@@ -533,7 +549,9 @@ for(const group of fullRoom){
 const noteProject=copy(project),noteHall=row('scenes',24,noteProject);
 noteHall.notes=[1,2];
 model.validate(noteProject,project);
-assert.deepEqual(model.exhibition(noteHall,c=>c.quest===75).notes.map(n=>n.card),[1]);
+const noteGame=create(noteProject);
+noteGame.s.quests[75]={stage:'done'};
+assert.deepEqual(model.exhibition(noteHall,noteGame.test).notes.map(n=>n.card),[1]);
 assert.deepEqual(model.exhibition(noteHall,()=>true).notes.map(n=>n.card),[1,2]);
 noteHall.notes=[1,1];
 assert.throws(()=>model.validate(noteProject),/записок/);
@@ -607,6 +625,8 @@ const migratedHall=row('scenes',24,migrated);
 assert.ok(!migratedHall.props.some(item=>item.image==='gallery-map'||item.slot?.startsWith('wall-')));
 assert.deepEqual(model.exhibition(migratedHall,()=>true).panels[0].cards.map(model.cover),['phone-booth-1985']);
 assert.equal(migratedHall.cards[0].group,7);
+oldRoom.cards[0].when={quest:75,stage:'done'};
+assert.equal(row('scenes',24,model.readBrowserProject({getItem:()=>JSON.stringify(legacy)},project)).cards[0].group,7);
 assert.ok(migratedHall.cards.some(card=>!card.board&&card.photos.includes('station-today')));
 assert.deepEqual(migratedHall.markers,hall.markers);
 assert.ok(!migratedHall.props.some(item=>item.slot?.startsWith('print-')));

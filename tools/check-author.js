@@ -5,7 +5,7 @@ const {workspace}=require('./author');
 const A=require('../apps/editor/author-model');
 const R=require('../apps/editor/reference');
 const P=require('../apps/editor/material-package');
-const {town,root,readTown}=require('./project');
+const {town,root,readTown,revision}=require('./project');
 const location=path.join(root,'tests/import/packages');
 function file(name,relative){
   const b=fs.readFileSync(path.join(location,name));
@@ -13,6 +13,8 @@ function file(name,relative){
 }
 async function check(){
   const state=A.initial(learningData(),readTown()),packages=new Map();
+  const replacement=await P.read([file('../inputs/result-source.json')]);
+  assert.equal(A.prepareImport(state,replacement,new Map()).operation.changes[0].to,43);
   {
     const draft=structuredClone(state),h=draft.training;
     const item=h.items.find(i=>i.meaningId==='oven.sense');
@@ -403,6 +405,30 @@ async function check(){
   assert.deepEqual(jump.source,{kind:'quest',id:42,node:136,answer:56});
   assert.equal(A.current(broken,jump).to,999999);
   const complete=apply(state,8).next,partial=apply(state,9).next;
+  {
+    const host=A.get(complete.town.people,9001);
+    assert.equal(host.placements[0].id,state.town.next.placements);
+    assert.equal(complete.town.next.placements,host.placements[0].id+1);
+    assert.equal(apply(complete,8).accepted,0);
+    const incoming=structuredClone(packages.get(8));
+    const rules=incoming.p.changes.find(c=>c.type==='person').value.placements;
+    const explicit=state.town.next.placements+100;
+    rules.push({...structuredClone(rules[0]),id:explicit});
+    const imported=A.apply(state,incoming,new Map()).next.town;
+    assert.deepEqual(A.get(imported.people,9001).placements.map(r=>r.id),[explicit+1,explicit]);
+    assert.equal(imported.next.placements,explicit+2);
+    rules[0].id=explicit;
+    assert.throws(()=>A.apply(state,incoming,new Map()),/повторный ID/);
+    rules[0].id=state.town.people[0].placements[0].id;
+    assert.throws(()=>A.apply(state,incoming,new Map()),/ID/);
+    const patch={p:{kind:'patch',dependencies:[],changes:[{id:'move',type:'person',key:9001,
+      field:'placements',baseVersion:1,base:host.placements,value:[{...host.placements[0],priority:9}]}]}};
+    const updated=A.apply(complete,patch,new Map()).next;
+    assert.equal(A.get(updated.town.people,9001).placements[0].id,host.placements[0].id);
+    assert.equal(updated.town.next.placements,complete.town.next.placements);
+    delete patch.p.changes[0].value[0].id;
+    assert.throws(()=>A.apply(complete,patch,new Map()),/сохраните ID/);
+  }
   const onlyPear=A.release(state,{...apply(partial,1).next,releaseIds:['pear']});
   assert(!A.get(onlyPear.town.groups,9001));
   assert(A.get(onlyPear.dictionary.entries,'pear'));
@@ -487,11 +513,123 @@ async function check(){
     oldForm.en='';
     A.get(edited.dictionary.meanings,m.id).formIds=[];
     assert(A.inspect(edited,after.live).some(i=>i.type==='form' && i.key===oldForm.id && i.level==='critical'));
+    checkStoryChanges(server,server.load());
+    const sample=server.load().live.town,version=revision(sample);
+    const placementId=town.addPlacement(sample,52,10,{owner:'quests',period:'after',after:38,priority:3});
+    const savedRule=town.byId(town.byId(sample.people,10).placements,placementId);
+    assert.ok(server.saveTown({revision:version,data:sample}));
+    const opened=server.load().live.town;
+    assert.deepEqual(town.byId(town.byId(opened.people,10).placements,placementId),savedRule);
+    const invalidOwner=structuredClone(opened);
+    town.byId(town.byId(invalidOwner.people,10).placements,placementId).owner.id=99999;
+    assert.throws(()=>server.saveTown({revision:revision(opened),data:invalidOwner}),/владелец/);
+    assert.deepEqual(server.load().live.town,opened);
+    const operations=require('../apps/editor/town-operations');
+    let story=opened;
+    const newCards={};
+    for(const kind of ['quest','fact','mail','sms']){
+      const request={kind,group:6,name:'Проверка · '+kind,person:10,scene:11};
+      if(kind==='mail')request.target=newCards.quest;
+      if(kind==='sms')Object.assign(request,{gate:'quest',after:newCards.fact});
+      const plan=operations.prepareCard(story,request,1);
+      newCards[kind]=plan.card.row.id;
+      story=operations.commitCard(story,plan,1).next;
+    }
+    assert(server.saveTown({revision:revision(opened),data:story}));
+    const reloaded=server.load().live.town;
+    assert.equal(town.byId(reloaded.mail,newCards.mail).target,newCards.quest);
+    assert.deepEqual(town.byId(reloaded.sms,newCards.sms).when,{quest:newCards.fact,stage:'done'});
+    assert.deepEqual(town.storyScope(reloaded,1),town.storyScope(opened,1));
+    assert.deepEqual(town.storyScope(reloaded,6),town.storyScope(story,6));
+    assert.equal(town.storyScope(reloaded,6).cards.length,town.storyScope(opened,6).cards.length+4);
+    // Составная правка проходит сохранение черновика и выпуск на временной копии.
+    const stories=require('../apps/editor/town-story-operations');
+    function publishStory(options){
+      const current=server.load(),state=A.initial(current.live,current.live.town);
+      const plan=stories.prepare(state,options,current.revision);
+      assert.deepEqual(plan.blockers,[]);
+      const next=stories.commit(state,plan,current.revision);
+      next.phase='ready';
+      const saved=server.save({...current,state:next});
+      const reopened=server.load().saved.state;
+      assert.deepEqual(reopened,next);
+      assert(server.save({...saved,state:reopened,publish:true}));
+      return server.load().live;
+    }
+    const origin=server.load().live;
+    const double=publishStory({action:'copy',id:3,name:'Вторая встреча',destinations:{9:2}});
+    assert(double.dictionary.examples.length>origin.dictionary.examples.length);
+    const restored=publishStory({action:'remove',id:double.town.groups.at(-1).id});
+    assert.deepEqual(restored.dictionary,origin.dictionary);
+    assert.deepEqual(restored.training,origin.training);
+    assert.deepEqual({...restored.town,next:origin.town.next},origin.town);
   }finally{
     assert.equal(path.dirname(fs.realpathSync(folder)),fs.realpathSync(os.tmpdir()));
     assert(path.basename(folder).startsWith('town-author-'));
     fs.rmSync(folder,{recursive:true,force:true});
   }
   console.log('Проверен импорт 16 пакетов в редакторе, контроль версий и публикация на копии проекта.');
+}
+function checkStoryChanges(server,initial){
+  const {live}=initial,original=live.town;
+  const edit=()=>A.initial(live,original);
+  const lost=state=>A.inspect(state,live).filter(i=>i.field==='reachability' && i.level==='critical');
+  const saveTown=town=>server.saveTown({revision:revision(original),data:town});
+  const invalidSource=edit();
+  town.byId(invalidSource.town.groups,3).results[0].source=10;
+  assert.throws(()=>saveTown(invalidSource.town),/Пропал путь/);
+  assert.deepEqual(server.load(),initial);
+  for(const id of [42,52]){
+    const state=edit(),p=state.town;
+    p.quests=p.quests.filter(q=>q.id!==id);
+    const issues=lost(state);
+    assert(issues.some(i=>i.type==='quest' && i.key===(id===42?43:53)),'Потерян путь после удаления №'+id);
+    assert(issues.some(i=>i.type==='quest' && i.key===76),'Косвенная зависимость школьного звонка');
+    assert(!issues.some(i=>i.key===id && i.type==='quest'));
+    const report=A.removalImpact(original,p,state.dictionary);
+    assert.equal(report.lost.length,issues.length);
+    assert(report.presets.some(r=>r.id==='gallery-open'));
+    assert.equal(report.sources.length,id===42?16:0);
+    assert.throws(()=>saveTown(p),id===42?/пример/i:/№53/);
+    assert.deepEqual(server.load(),initial);
+  }
+  const blocked=edit();
+  // Карточки и предыстории сохранены, исчезла только команда принятия.
+  const q=town.byId(blocked.town.quests,52);
+  for(const n of q.dialog.nodes)for(const b of [n,...n.answers])
+    b.commands=b.commands.filter(c=>!(c.type==='accept' && c.target===53));
+  assert.throws(()=>saveTown(blocked.town),/№53/);
+  const repaired=structuredClone(blocked);
+  repaired.town.mail.push({...repaired.town.mail[0],id:town.take(repaired.town,'mail'),target:53});
+  assert.deepEqual(lost(repaired),[]);
+  const brokenText=edit();
+  town.byId(brokenText.town.quests,42).dialog.nodes[0].answers[0].phrase.en='Is there cinnamon here?';
+  assert.throws(()=>saveTown(brokenText.town),/пример/i);
+  assert.deepEqual(server.load(),initial);
+  assert.equal(server.saveTown({revision:'stale',data:original}),null);
+  const draft=server.save({...initial,state:blocked});
+  assert.deepEqual(server.load().live,live);
+  blocked.phase='ready';
+  const ready=server.save({...draft,state:blocked});
+  assert.throws(()=>server.save({...ready,state:blocked,publish:true}),/№53/);
+  assert.deepEqual(server.load().live,live);
+  const example=live.dictionary.examples.find(e=>e.id==='nina.11.67.thanks');
+  const added={...example,id:'barista.test.thanks',source:{kind:'quest',id:2,node:131}};
+  blocked.dictionary.examples.push(added);
+  A.sync(blocked);
+  blocked.releaseIds=[town.byId(blocked.dictionary.meanings,added.meaningId).entryId];
+  const partial=server.save({...ready,state:blocked});
+  server.save({...partial,state:blocked,publish:true});
+  const published=server.load();
+  assert.deepEqual(published.live.town,original);
+  assert(town.byId(published.live.dictionary.examples,added.id));
+  assert(lost(published.saved.state).some(i=>i.key===53));
+  const text=town.byId(repaired.town.quests,42).dialog.nodes[0].answers[0].phrase;
+  text.en+='!';
+  const written=saveTown(repaired.town);
+  assert.equal(written.revision,revision(server.load().live.town));
+  assert.deepEqual(server.load().live.dictionary,published.live.dictionary);
+  assert.equal(saveTown(original),null);
+  console.log('Проверены защита маршрутов и примеров, сохранение черновика и независимый выпуск словарной записи.');
 }
 check().catch(error=>{console.error(error);process.exitCode=1;});

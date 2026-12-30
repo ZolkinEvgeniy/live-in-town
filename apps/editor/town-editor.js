@@ -26,8 +26,9 @@
     'mail-unread':'Конверт компьютера', 'sms-unread':'Конверт телефона'
   };
   let p,base,revision,type='project',selected=0,dirty=false,tab='edit',uid=0,placementScene=0;
-  let graphState={}, closeGraph,author;
+  let graphState={}, closeGraph,author,placementOrigin,localRevision;
   let storyView=false, storyGroup=0, storyState={}, closeStoryGraph;
+  const historySelection=new Map();
   const token=sessionStorage.getItem('town.editor.preview') || globalThis.crypto?.randomUUID?.() || String(Date.now());
   sessionStorage.setItem('town.editor.preview',token);
   const first=t=>p[t][0]?.id||0, thing=()=>type==='project'?p:get(p[type],selected);
@@ -60,16 +61,17 @@
   function choice(parent,title,obj,key,values,dict,after){
     return options(parent,title,obj[key],values.map(v=>[v,dict[v]||v]),v=>modify(()=>{obj[key]=v;after?.();}));
   }
-  function ref(parent,title,obj,key,rows,zero){
+  function ref(parent,title,obj,key,rows,zero,after){
     const n=e('input'),dl=e('datalist');dl.id='refs-'+(++uid);n.setAttribute('list',dl.id);n.type='search';
     const data=rows.map(r=>[r.id,r.name||r.phrase?.en||'']);if(zero)data.unshift([0,zero]);
     const format=r=>'#'+r[0]+' · '+r[1];
     for(const r of data){const o=e('option');o.value=format(r);dl.append(o);}
-    const original=()=>{const r=data.find(r=>r[0]===obj[key]);return r?format(r):String(obj[key]);};
+    n.placeholder='Выберите из списка';
+    const original=()=>{const r=data.find(r=>r[0]===obj[key]);return r?format(r):obj[key]===0?'':String(obj[key]);};
     n.value=original();n.onfocus=()=>n.select();
     n.onchange=()=>{
       const value=n.value.trim().toLowerCase(),found=data.find(r=>format(r).toLowerCase()===value||r[1].toLowerCase()===value||String(r[0])===value.replace(/^#/,''));
-      if(found){obj[key]=found[0];n.value=format(found);changed();refreshArt();}
+      if(found){obj[key]=found[0];n.value=format(found);changed();refreshArt();after?.();}
       else{n.value=original();status('Выберите ссылку по номеру или названию из списка.',true);}
     };
     field(parent,title,n);parent.append(dl);
@@ -106,13 +108,28 @@
     const help=group(box,'Подсказка и произношение');
     input(help,'Пояснение выражения',v,'hint');input(help,'Произношение (пусто — по тексту)',v,'say');
   }
+  function suggestedTarget(collection,condition=false){
+    if(!['quests','sms','mail'].includes(type))return first(collection);
+    if(!condition && collection===type)return selected;
+    const groupId=thing().group;
+    const own=p[collection].find(r=>(r.group??M.ownerGroup(p,r.owner))===groupId &&
+      (collection!==type || r.id!==selected));
+    return own?.id??0;
+  }
   function condition(parent,label,c,depth=0){
     const box=group(parent,label,depth>0),key=Object.keys(c)[0];
+    if(!depth && !box.parentElement.dataset.part){
+      const field=['when','pause','dialogWhen'].find(k=>thing()?.[k]===c);
+      if(field)box.parentElement.dataset.part=field;
+    }
     const kinds={all:'Все условия · И',any:'Любое условие · ИЛИ',quest:'Задание',sms:'СМС',flag:'Метка',scene:'Текущая сцена'};
+    const results=M.storyResults(p);
+    if(results.length||key==='result')kinds.result='Результат истории';
     options(box,'Проверка',key,Object.entries(kinds),v=>modify(()=>{
       for(const k of Object.keys(c))delete c[k];
-      if(v==='all'||v==='any')c[v]=[];else{
-        c[v]=first(({quest:'quests',sms:'sms',flag:'flags',scene:'scenes'})[v]);
+      if(v==='result')c.result=results[0].id;
+      else if(v==='all'||v==='any')c[v]=[];else{
+        c[v]=v==='scene'?(thing()?.scene||first('scenes')):suggestedTarget(({quest:'quests',sms:'sms',flag:'flags'})[v],true);
         if(v==='quest'||v==='sms')c.stage='done';
       }
     }));
@@ -120,7 +137,12 @@
       const list=c.all||c.any;
       if(!list.length)box.append(e('small','muted',key==='all'?'Пустая группа И всегда выполнена.':'Пустая группа ИЛИ никогда не выполнена.'));
       list.forEach((child,i)=>{condition(box,'Условие '+(i+1),child,depth+1);box.append(btn('Убрать условие '+(i+1),()=>modify(()=>list.splice(i,1))));});
-      box.append(btn('+ Условие',()=>modify(()=>list.push({quest:first('quests'),stage:'done'}))));return;
+      box.append(btn('+ Условие',()=>modify(()=>list.push({quest:suggestedTarget('quests',true),stage:'done'}))));return;
+    }
+    if(key==='result'){
+      const items=results.map(r=>[r.id,get(p.groups,r.group).name+' · '+r.name+' (#'+r.id+')']);
+      options(box,'Результат истории',c.result,items,v=>modify(()=>{c.result=Number(v);}));
+      return;
     }
     ref(box,'Проверяемая карточка',c,key,p[({quest:'quests',sms:'sms',flag:'flags',scene:'scenes'})[key]]);
     if(c.stage)choice(box,'Состояние',c,'stage',key==='quest'?['new','accepted','active','paused','done']:['delivered','read','done'],stages);
@@ -140,22 +162,33 @@
     box.append(btn('+ Добавить',()=>modify(()=>items.push(make())),'add'));
   }
   function effects(parent,item){
-    list(parent,'Команды',item.commands,()=>({id:M.take(p,'commands'),type:'finish',target:first('quests')}),(b,c)=>{
-      choice(b,'Действие',c,'type',Object.keys(commands),commands,()=>{c.target=first(M.targetType[c.type]);});
+    list(parent,'Команды',item.commands,()=>({id:M.take(p,'commands'),type:'finish',target:suggestedTarget('quests')}),(b,c)=>{
+      choice(b,'Действие',c,'type',Object.keys(commands),commands,()=>{c.target=suggestedTarget(M.targetType[c.type]);});
       ref(b,'Цель',c,'target',p[M.targetType[c.type]]);
     },c=>'#'+c.id+' · '+commands[c.type],true);
   }
-  function node(speaker){return {id:M.take(p,'nodes'),speaker,phrase:M.phrase(),to:0,commands:[],answers:[]};}
-  function newDialog(person){const n=node(person);return {version:1,start:n.id,nodes:[n]};}
+  const node=speaker=>TownOperations.node(p,speaker);
+  const newDialog=person=>TownOperations.dialog(p,person);
   function dialog(parent,r){
     const d=r.dialog;
     if(!d){parent.append(btn('Создать диалог',()=>modify(()=>r.dialog=newDialog(r.person))));return;}
     const box=group(parent,'Диалог · версия '+d.version,true);
+    function checkRemoval(node,answer){
+      const draft=structuredClone(p),dialog=get(draft[type],r.id).dialog;
+      if(answer){
+        const line=get(dialog.nodes,node.id);
+        line.answers=line.answers.filter(a=>a.id!==answer.id);
+      }else dialog.nodes=dialog.nodes.filter(n=>n.id!==node.id);
+      if(author.removalBlocked(draft))return 'Сначала исправьте зависимости в других материалах.';
+    }
     ref(box,'Начальная реплика',d,'start',d.nodes);
     if(d.alternateStart){
       condition(box,'Условие другого начала',d.alternateStart.when);
       ref(box,'Начальная реплика по условию',d.alternateStart,'node',d.nodes);
-    }
+      box.append(btn('Убрать другое начало',()=>modify(()=>delete d.alternateStart)));
+    }else box.append(btn('+ Другое начало по условию',()=>modify(()=>{
+      d.alternateStart={when:{any:[]},node:d.nodes.find(n=>n.id!==d.start)?.id??d.start};
+    })));
     list(box,'Реплики',d.nodes,()=>node(r.person),(b,n)=>{
       b.parentElement.dataset.graphSource='node-'+n.id;
       ref(b,'Кто говорит',n,'speaker',p.people.filter(w=>w.id===r.person || r.participants?.includes(w.id)),p.hero);
@@ -167,7 +200,7 @@
         photoPicker(ab,a);
         phrase(ab,'Ответ',a.phrase,{kind:type==='sms'?'sms':'quest',id:r.id,node:n.id,answer:a.id});ref(ab,'Следующая реплика',a,'to',d.nodes,'Конец разговора');input(ab,'Запасной ответ',a,'fallback','checkbox');
         condition(ab,'Условие видимости',a.when);effects(ab,a);
-      },a=>'#'+a.id+' · '+a.phrase.en,true);
+      },a=>'#'+a.id+' · '+a.phrase.en,true,a=>checkRemoval(n,a));
     },n=>'#'+n.id+' · '+n.phrase.en,true,removed=>{
       if(d.alternateStart?.node===removed.id)return 'Реплика выбрана для начала диалога по условию.';
       if(d.start===removed.id)return 'Реплика #'+removed.id+' указана в поле «Начальная реплика».';
@@ -176,25 +209,24 @@
         const a=n.answers.find(a=>a.to===removed.id);
         if(a)return 'Ответ #'+a.id+' реплики #'+n.id+' ведёт к реплике #'+removed.id+'.';
       }
+      return checkRemoval(removed);
     });
   }
   const art=(b,title,r,k,group)=>choice(b,title,r,k,M.art[group],arts);
-  const placement=()=>({scene:first('scenes'),image:'none',area:M.area(),scale:1,layer:2,priority:0,when:M.empty()});
+  const placement=()=>({id:M.take(p,'placements'),owner:{type:'world'},scene:first('scenes'),image:'none',area:M.area(),scale:1,layer:2,priority:0,when:M.empty()});
   function defaults(t){
     const r={id:M.take(p,t),name:'Новая карточка'};
     if(t==='codes')r.value='000';
+    if(t==='flags')r.owner={type:'world'};
     if(t==='scenes')Object.assign(r,{art:'table',exit:true,doors:[],props:[]});
     if(t==='addresses')Object.assign(r,{entry:first('scenes'),area:M.area(),when:M.empty()});
-    if(t==='people')Object.assign(r,{idle:M.phrase(),avatar:'mia',placements:[placement()]});
-    if(['quests','sms','mail'].includes(t))Object.assign(r,{group:first('groups'),when:M.empty(),person:first('people')});
-    if(t==='quests')Object.assign(r,{mode:'click',pause:{any:[]},priority:0,hidden:false,journal:'',participants:[],scene:first('scenes'),dialog:newDialog(r.person)});
-    if(t==='sms')r.dialog=newDialog(r.person);
-    if(t==='mail')Object.assign(r,{mode:'condition',target:0,body:M.phrase(),subject:M.phrase()});
+    if(t==='people')Object.assign(r,{idle:M.phrase(),avatar:'mia',placements:[]});
     return r;
   }
-  function select(t,id,initialTab='edit'){
+  function select(t,id,initialTab='edit',scene=0,origin){
     if(storyView)hideStoryGraph();
-    type=t;selected=id;placementScene=0;tab=initialTab;graphState={};render(true);
+    placementOrigin=origin;
+    type=t;selected=id;placementScene=scene;tab=initialTab;graphState={};render(true);
   }
   function nav(){
     const root=$('library'),q=$('search').value.trim().toLowerCase(),expanded=[...root.querySelectorAll('details[open]')].map(d=>d.dataset.type);
@@ -205,7 +237,13 @@
       const rows=p[t].filter(r=>(r.name+' #'+r.id).toLowerCase().includes(q));if(q&&!rows.length)continue;
       const d=e('details');d.dataset.type=t;d.open=!!q||type===t||expanded.includes(t);d.append(e('summary','',label+' · '+p[t].length));
       for(const r of rows)d.append(btn(r.name+'  #'+r.id,()=>select(t,r.id),'navrow '+(t===type&&selected===r.id?'active':'')));
-      if(t!=='devices')d.append(btn('+ Добавить',()=>{const r=defaults(t);p[t].push(r);changed();select(t,r.id);},'add'));
+      if(t!=='devices')d.append(btn('+ Добавить',()=>{
+        if(['quests','mail','sms'].includes(t)){
+          const groupId=type==='groups'?selected:thing()?.group;
+          return createStoryCard(t==='quests'?'quest':t,groupId,true);
+        }
+        const r=defaults(t);p[t].push(r);changed();select(t,r.id);
+      },'add'));
       root.append(d);
     }
   }
@@ -215,7 +253,7 @@
     if(type==='devices')return 1;
     if(type==='scenes')return selected;
     if(type==='quests' && r.mode==='spot')return r.scene;
-    if(type==='people')return placementScene || r.placements[0]?.scene;
+    if(type==='people')return r.placements.find(a=>a.scene===placementScene)?.scene ?? r.placements[0]?.scene;
     return null;
   }
   function refreshArt(){
@@ -391,7 +429,7 @@
       if(!image)continue;
       const select=btn(entry.name,()=>{
         if(addStory){picker.close();addStory(entry,Number(plot.value));return;}
-        const prop={image:'album-print',print:entry.id,slot:slot.id,layer:3,when:M.empty()};
+        const prop={owner:{type:'world'},image:'album-print',print:entry.id,slot:slot.id,layer:3,when:M.empty()};
         picker.close();modify(()=>scene.props.push(prop));focusProp(scene,prop);
       });
       image.loading='lazy';image.alt='';select.prepend(image);gallery.append(select);
@@ -471,6 +509,7 @@
     }
     list(box,'Карточки историй',scene.cards,createCard,(b,card)=>{
       b.parentElement.dataset.storyId=card.id;
+      b.parentElement.dataset.part='card/'+card.id;
       if(scene.art==='exhibition'){
         options(b,'Фотостенд',card.board||0,[[0,'Не размещать'],...M.boards.map(row=>[row.id,row.name])],v=>modify(()=>{
           if(+v)card.board=+v;else delete card.board;
@@ -491,6 +530,7 @@
     });
     if(scene.art==='exhibition'){
       const boxNotes=group(box,'Стенд записок · '+(scene.notes?.length||0)+' из 6');
+      boxNotes.parentElement.dataset.part='notes';
       boxNotes.append(e('p','muted','Выберите карточку для каждой записки. На листке виден английский заголовок, по нажатию открывается история. Доступность задаётся условием карточки.'));
       for(const card of scene.cards){
         const check=e('input');check.type='checkbox';check.checked=!!scene.notes?.includes(card.id);
@@ -501,8 +541,9 @@
         field(boxNotes,cardName(card),check);
       }
     }
-    if(!scene.props.some(item=>item.image==='gallery-map'))return;
-    list(box,'Отметки карты',scene.markers,()=>({name:'Новое место',x:50,y:50,cards:[]}),(b,marker)=>{
+    if(!scene.markers.length && !scene.props.some(item=>item.image==='gallery-map'))return;
+    list(box,'Отметки карты',scene.markers,()=>({name:'Новое место',x:50,y:50,cards:[]}),(b,marker,i)=>{
+      b.parentElement.dataset.part='marker/'+i;
       input(b,'Название места',marker,'name');
       const grid=container(b);
       input(grid,'Слева на карте · %',marker,'x','number');input(grid,'Сверху на карте · %',marker,'y','number');
@@ -516,32 +557,430 @@
       }
     },marker=>marker.name);
   }
+  function ownerName(owner){
+    if(!owner)return 'Владелец не указан';
+    if(owner.type==='world')return 'Общий мир';
+    const title=owner.type==='groups'?'История':'Задание';
+    return title+' №'+owner.id+' · '+(get(p[owner.type]??[],owner.id)?.name??'нет карточки');
+  }
+  function objectOwner(box,rule,label,part){
+    if(part)box.parentElement.dataset.part=part;
+    const selectOwner=e('select');
+    function add(parent,owner){
+      const option=e('option','',ownerName(owner));
+      option.value=owner?JSON.stringify(owner):'';parent.append(option);
+      option.selected=owner?.type===rule.owner?.type && owner?.id===rule.owner?.id;
+    }
+    if(!rule.owner)add(selectOwner,undefined);
+    add(selectOwner,{type:'world'});
+    for(const key of ['groups','quests']){
+      const section=e('optgroup');section.label=labels[key];
+      for(const row of p[key])add(section,{type:key,id:row.id});
+      selectOwner.append(section);
+    }
+    if(rule.owner && rule.owner.type!=='world' && !get(p[rule.owner.type]??[],rule.owner.id))add(selectOwner,rule.owner);
+    selectOwner.onchange=()=>modify(()=>{
+      if(!selectOwner.value)delete rule.owner;
+      else rule.owner=JSON.parse(selectOwner.value);
+    });
+    field(box,label,selectOwner);
+    box.append(e('small','muted','Владелец определяет принадлежность. Условия в игре задаются отдельно.'));
+  }
+  function placementCondition(c){
+    const parts=c.all??c.any;
+    if(parts){
+      if(!parts.length)return c.all?'Всегда':'Никогда';
+      const terms=parts.map(placementCondition);
+      return terms.length===1?terms[0]:'('+terms.join(c.all?' И ':' ИЛИ ')+')';
+    }
+    if(c.result)return 'Результат «'+(get(M.storyResults(p),c.result)?.name??c.result)+'»';
+    if(c.scene)return 'В сцене «'+(get(p.scenes,c.scene)?.name??c.scene)+'»';
+    if(c.flag)return 'Метка «'+(get(p.flags,c.flag)?.name??c.flag)+'»';
+    return (c.quest?'Задание №'+c.quest:'СМС №'+c.sms)+' · '+(stages[c.stage]??c.stage);
+  }
+  function impactText(impact){
+    const numbers=ids=>ids.map(id=>'№'+id).join(', ');
+    const lines=[];
+    for(const other of impact.competitors){
+      const target='№'+other.id+' «'+(get(p.scenes,other.scene)?.name??other.scene)+'»';
+      const description=other.higher?'Преимущество у правила '+target:'Это правило имеет преимущество перед '+target;
+      lines.push(description+(other.affected.length?'. Могут стать недоступны встречи '+numbers(other.affected):''));
+    }
+    return lines.length?'Возможное совпадение условий. '+lines.join('. ')+'.':'';
+  }
+  function choosePlacement(card,person){
+    const picker=e('dialog','placement-picker');
+    const existing=person.placements.filter(rule=>rule.scene===card.scene);
+    const config={reuse:existing[0]?.id,owner:'groups',period:'meeting',local:true};
+    const heading=e('h2','',person.name+' · '+get(p.scenes,card.scene).name);
+    heading.id='placement-title';picker.setAttribute('aria-labelledby',heading.id);picker.append(heading);
+    picker.append(e('p','muted','Задание №'+card.id+' · '+card.name));
+    if(existing.length)options(picker,'Размещение',config.reuse,[
+      ...existing.map(rule=>[rule.id,'Использовать №'+rule.id+' · '+ownerName(rule.owner)]),
+      [0,'Создать новое размещение']
+    ],v=>{config.reuse=Number(v);update();});
+    const fields=container(picker,'placement-fields');
+    const defaults=M.planPlacement(p,card.id,person.id,{}).rule;
+    const grid=container(fields);
+    options(grid,'Владелец размещения',config.owner,[
+      ['groups','История · '+get(p.groups,card.group).name],['quests','Задание · '+card.name],['world','Общий мир']
+    ],v=>{config.owner=v;update();});
+    options(grid,'Период появления',config.period,[
+      ['meeting','По условиям старта задания'],['until','До завершения задания'],
+      ['after','После другого задания и до завершения этого'],['always','Всегда']
+    ],v=>{config.period=v;update();});
+    const after=options(fields,'После завершения',0,[[0,'Выберите задание'],...p.quests.filter(q=>q.id!==card.id).map(q=>[q.id,'№'+q.id+' · '+q.name])],
+      v=>{config.after=Number(v);update();});
+    const view=container(fields);
+    options(view,'Изображение',defaults.image,M.art.person.map(key=>[key,arts[key]??key]),v=>{config.image=v;update();});
+    const priority=e('input');priority.type='number';priority.step='any';priority.value=defaults.priority;
+    priority.oninput=()=>{config.priority=priority.valueAsNumber;update();};
+    field(view,'Приоритет размещения',priority);
+    for(const [key,label,value] of [['local','Только при посещении этой сцены',true],['dialogOnly','Только аватар в диалоге',!!defaults.dialogOnly]]){
+      const check=e('input');check.type='checkbox';check.checked=value;
+      check.onchange=()=>{config[key]=check.checked;update();};
+      const line=e('label','placement-check');line.append(check,label);fields.append(line);
+    }
+    const summary=container(picker,'placement-summary');
+    summary.setAttribute('aria-live','polite');
+    const actions=container(picker,'bar');
+    const apply=btn('',()=>{
+      const id=M.addPlacement(p,card.id,person.id,config);
+      picker.close();
+      if(config.reuse)status('Размещение №'+id+' уже доступно для этой встречи. Условия и приоритеты сохранены.');
+      else{
+        changed();render();
+        status('Добавлено размещение №'+id+' · '+person.name+'. Проверьте положение и область нажатия.');
+      }
+      $('form').querySelector('[data-rule="'+id+'"]')?.focus();
+    },'primary');
+    actions.append(btn('Отмена',()=>picker.close()),apply);
+    function update(){
+      fields.hidden=!!config.reuse;
+      after.parentElement.hidden=config.period!=='after';
+      summary.replaceChildren();
+      apply.disabled=false;apply.textContent=config.reuse?'Использовать существующее':'Создать размещение';
+      try{
+        const {rule,impact,reuse}=M.planPlacement(p,card.id,person.id,config);
+        summary.append(e('strong','',ownerName(rule.owner)),e('p','',placementCondition(rule.when)));
+        if(reuse)summary.append(e('p','muted','Встреча уже использует присутствие персонажа в этой сцене. Все применимые правила продолжают действовать. Копия не создаётся.'));
+        else if(config.period==='meeting')summary.append(e('p','muted','Условие создаётся один раз. После изменения условий старта проверьте его снова.'));
+        const others=impact.meetings.filter(id=>id!==card.id);
+        if(others.length)summary.append(e('p','','Другие встречи в этой сцене · '+others.map(id=>'№'+id).join(', ')));
+        const risk=impactText(impact);
+        if(risk)summary.append(e('p','danger',risk));
+      }catch(error){apply.disabled=true;summary.append(e('p','danger',error.message));}
+    }
+    update();picker.onclose=()=>picker.remove();document.body.append(picker);picker.showModal();
+  }
+  function openPlacement(rule){
+    const origin={type,id:selected,name:thing().name};
+    select('people',rule.person,'edit',rule.scene,origin);
+    const section=$('form').querySelector('[data-placement="'+rule.id+'"]');
+    section.open=true;
+    section.querySelector('summary').focus();
+    section.scrollIntoView({block:'start'});
+  }
+  function placementBackLink(box){
+    const origin=placementOrigin;
+    if(!origin || !get(p[origin.type],origin.id))return;
+    box.prepend(btn('Вернуться · '+origin.name+' #'+origin.id,()=>select(origin.type,origin.id)));
+  }
+  function placementUsage(box,rule,place){
+    const usage=container(box,'placement-usage');
+    const show=row=>{
+      usage.replaceChildren();
+      if(!row)return;
+      function links(title,refs){
+        if(!refs.length)return;
+        const bar=container(usage,'bar');
+        bar.append(e('strong','',title));
+        for(const ref of refs){
+          const card=get(p[ref.type],ref.id);
+          const label=ref.type==='quests'?'Задание':labels[ref.type];
+          const link=btn(label+' #'+ref.id,()=>select(ref.type,ref.id));
+          link.disabled=!card;
+          link.title=[card?.name,get(p.groups,card?.group)?.name,...(ref.paths??[])].filter(Boolean).join(' · ');
+          bar.append(link);
+        }
+      }
+      links('Условие проверяет',row.links);
+      links('Встречи в этой сцене',row.meetings.map(id=>({type:'quests',id})));
+      if(row.meetings.length>1)usage.append(e('small','muted','Это общее правило. Изменение может затронуть несколько разговоров.'));
+      const risk=impactText(M.placementImpact(p,row.person,place));
+      if(risk)usage.append(e('p','danger',risk));
+    };
+    show(rule);
+    box.addEventListener('change',event=>{
+      if(!['search','number'].includes(event.target.type))return;
+      show(M.placementRelations(p).find(r=>r.id===rule.id));
+    });
+  }
+  function cardPlacements(root,card){
+    const host=container(root,'card-placements');
+    function update(){
+      host.replaceChildren();
+      const required=type==='quests'?M.meetingPeople(card):[];
+      const owned=rule=>type==='quests' && rule.owner?.type==='quests' && rule.owner.id===card.id;
+      const rules=M.placementRelations(p).filter(rule=>owned(rule) || type==='quests' && rule.meetings.includes(card.id)
+        || rule.links.some(link=>link.type===type && link.id===card.id));
+      if(!rules.length && !required.length)return;
+      const box=group(host,'Появление персонажей',true);
+      for(const id of required){
+        const person=get(p.people,id);
+        if(!person)continue;
+        const found=rules.some(rule=>rule.person===id && rule.meetings.includes(card.id));
+        const controls=container(box,'bar');
+        if(!found)controls.append(e('span','danger',person.name+' · нет размещения в сцене встречи'));
+        const action=btn((found?'Выбрать или создать · ':'Создать размещение · ')+person.name,()=>choosePlacement(card,person));
+        action.disabled=!get(p.scenes,card.scene)||!get(p.groups,card.group);
+        controls.append(action);
+      }
+      for(const rule of rules){
+        const row=container(box,'bar');
+        const meeting=type==='quests' && rule.meetings.includes(card.id);
+        const checked=rule.links.some(link=>link.type===type && link.id===card.id);
+        const title=get(p.people,rule.person).name+' · '+(get(p.scenes,rule.scene)?.name??'#'+rule.scene);
+        const button=btn(title+' · приоритет '+rule.priority+' · #'+rule.id,()=>openPlacement(rule));
+        button.dataset.rule=rule.id;row.append(button);
+        const notes=[ownerName(rule.owner)];
+        if(owned(rule) && !meeting)notes.push('Владелец этого правила встречу здесь не требует');
+        if(meeting)notes.push('Участник встречи');
+        if(checked)notes.push(type==='sms'?'Зависит от СМС':'Зависит от задания');
+        if(rule.meetings.length>1)notes.push('Встреч в сцене · '+rule.meetings.length);
+        row.append(e('small','muted',notes.join(' · ')));
+      }
+      if(rules.length)box.append(e('small','muted','Нажмите на имя, чтобы изменить общее правило в карточке персонажа.'));
+    }
+    update();
+    return update;
+  }
+  function openStoryObject(obj,path=''){
+    if(obj.placement)return openPlacement(obj.placement);
+    select(obj.type,obj.id);
+    const entry=path.match(/answers#(\d+)/)??path.match(/nodes#(\d+)/);
+    if(entry)return openDialogueEntry((entry[0].startsWith('answers')?'answer-':'node-')+entry[1]);
+    const marker=path.match(/^markers\[(\d+)\]/);
+    const part=obj.part || (marker?'marker/'+marker[1]:path.split(/[.\[]/)[0]);
+    if(!part)return;
+    const section=[...$('form').querySelectorAll('[data-part]')].find(d=>d.dataset.part===part);
+    if(!section)return;
+    for(let d=section;d;d=d.parentElement.closest('details'))d.open=true;
+    section.querySelector('summary').focus();
+    section.scrollIntoView({block:'start'});
+  }
+  const groupName=id=>id?get(p.groups,id)?.name??'История №'+id:'Общий мир';
+  const objectName=obj=>obj.name+(obj.image?' · '+(arts[obj.image]??obj.image):'');
+  const targetNames={...labels,results:'Результат',nodes:'Реплика',cards:'Карточка выставки'};
+  function showLinks(box,links){
+    for(const {from,to,path} of links){
+      const row=container(box,'bar');
+      row.append(btn(objectName(from),()=>openStoryObject(from,path)));
+      row.append(e('small','muted',groupName(from.group)+' · '+path+' → '+groupName(to.group)+' · '+
+        targetNames[to.type]+' №'+to.id+(to.name?' · '+to.name:'')));
+    }
+  }
+  function showLost(box,entries){
+    for(const groupId of new Set(entries.map(l=>l.group))){
+      const affected=entries.filter(l=>l.group===groupId);
+      const row=container(group(box,groupName(groupId)+' ('+affected.length+')'),'bar');
+      for(const entry of affected)row.append(btn(entry.kind+' №'+entry.id+' · '+entry.title,()=>select(entry.type,entry.id)));
+    }
+  }
+  function sourcePicker(item,result,id){
+    const sources=p.quests.filter(q=>q.group===id);
+    const choices=sources.map(q=>[q.id,(q.mode==='fact'?'Факт':'Задание')+' №'+q.id+' · '+q.name]);
+    if(!sources.some(q=>q.id===result.source))choices.unshift([result.source,'Источник №'+result.source+' вне истории']);
+    const picker=options(item,'Источник результата',result.source,choices,value=>{
+      const source=Number(value);
+      pending.replaceChildren();
+      if(source===result.source)return;
+      picker.value=result.source;
+      const request={id:result.id,group:id,from:result.source,to:source};
+      let plan;
+      try{plan=TownOperations.prepare(p,[request],author.version());}
+      catch(error){pending.append(e('strong','',error.message));return;}
+      const {lost,changes:[{users}]}=plan;
+      if(lost.length){
+        pending.append(e('strong','','Замена на №'+source+' закрывает шаги по графу ('+lost.length+'). Источник оставлен прежним.'));
+        return showLost(pending,lost);
+      }
+      const affected=[...new Set(users.map(l=>groupName(l.from.group)))].join(', ');
+      pending.append(e('strong','','Сменить источник с №'+result.source+' на №'+source+' · '+get(sources,source).name+'?'),
+        e('p','muted','Доступные шаги сохраняются. Условие будет проверяться по текущему прогрессу. Ссылок '+users.length+'. '+affected));
+      const apply=btn('Заменить источник',async()=>{
+        apply.disabled=true;
+        try{await author.commitOperation(plan,()=>apply.isConnected);}
+        catch(error){pending.replaceChildren(e('strong','',error.message));}
+      },'primary');
+      container(pending,'bar').append(apply,btn('Отмена',()=>pending.replaceChildren()));
+    });
+    const pending=container(item,'operation-preview');
+    pending.setAttribute('aria-live','polite');
+  }
+  function graphSources(root){
+    const results=M.storyResults(p);
+    if(!results.length)return;
+    const state=storyState,box=group(root,'Источники результатов',!!state.sourcesOpen);
+    box.parentElement.ontoggle=()=>{state.sourcesOpen=box.parentElement.open;};
+    const row=container(box),initial=get(results,state.result)??results.find(r=>r.group===storyGroup)??results[0];
+    options(row,'Результат истории',initial.id,results.map(r=>[r.id,groupName(r.group)+' · '+r.name+' (#'+r.id+')']),draw);
+    const editor=container(row,''),links=container(box,'');
+    function draw(id){
+      const result=get(results,Number(id));
+      state.result=result.id;
+      editor.replaceChildren();links.replaceChildren();
+      sourcePicker(editor,result,result.group);
+      showLinks(links,TownStoryLinks.analyze(p).consumers(result.id));
+    }
+    draw(initial.id);
+  }
+  function storyDependencies(root,id){
+    const story=get(p.groups,id),index=TownStoryLinks.analyze(p);
+    const {owned,incoming,outgoing,tests,indirect,lost}=index.impact(id);
+    const results=story.results??[],sources=p.quests.filter(q=>q.group===id);
+    const box=group(root,'Результаты истории ('+results.length+')',true);
+    box.append(e('small','muted','Результат выполнен, когда завершено выбранное задание или установлен факт. Ссылки используют постоянный номер результата.'));
+    for(const result of results){
+      const users=index.consumers(result.id);
+      const item=group(box,'№'+result.id+' · '+result.name+' · ссылок '+users.length);
+      item.parentElement.dataset.result=result.id;
+      input(item,'Название результата',result,'name').onchange=()=>{
+        item.parentElement.querySelector('summary').textContent='№'+result.id+' · '+result.name+' · ссылок '+users.length;
+      };
+      sourcePicker(item,result,id);
+      if(users.length){
+        item.append(e('small','muted','Для удаления сначала замените все ссылки на результат.'));
+        showLinks(item,users);
+      }else item.append(btn('Удалить результат',()=>modify(()=>results.splice(results.indexOf(result),1)),'danger'));
+    }
+    const add=btn('+ Результат истории',()=>{
+      const result={id:M.take(p,'results'),name:'Новый результат',source:sources[0].id};
+      modify(()=>{(story.results??=[]).push(result);});
+      const section=$('form').querySelector('[data-result="'+result.id+'"]');
+      section.open=true;section.querySelector('input').select();
+    });
+    add.disabled=!sources.length;box.append(add);
+    if(!sources.length)box.append(e('small','muted','Сначала добавьте задание или факт в эту историю.'));
+    const other=owned.filter(o=>!o.placement);
+    const list=group(root,'Объекты истории и предыстории ('+other.length+')');
+    for(const obj of other){
+      container(list,'bar').append(btn(objectName(obj),()=>openStoryObject(obj)),e('small','muted',ownerName(obj.owner)));
+    }
+    const report=group(root,'Связи и последствия удаления или отключения');
+    report.append(e('p','muted','Пробный расчёт без карточек и правил этой истории. При удалении нужно разобрать входящие ссылки. При отключении часть шагов может потерять доступ. Проект не изменяется.'));
+    for(const [title,links] of [['Входящие ссылки',incoming],['Исходящие ссылки',outgoing]]){
+      const section=group(report,title+' ('+links.length+')');
+      showLinks(section,links);
+    }
+    if(indirect.length){
+      const paths=group(report,'Косвенные связи ('+indirect.length+')');
+      paths.append(e('small','muted','Один кратчайший путь от этой истории к каждой следующей. При наличии другого пути шаг может остаться доступным.'));
+      for(const path of indirect)paths.append(btn(path.map(groupName).join(' → '),()=>select('groups',path.at(-1))));
+    }
+    const presets=new Set(tests.map(l=>l.from));
+    const histories=group(report,'Затронутые предыстории ('+presets.size+')');
+    for(const preset of presets){
+      const refs=tests.filter(l=>l.from===preset);
+      showLinks(group(histories,preset.name+' ('+refs.length+')'),refs);
+    }
+    const steps=group(report,'Потеряют доступ по графу ('+lost.length+')',true);
+    steps.append(e('small','muted','Включая косвенные последствия. Граф проверяет открытие шагов, отдельные ветки диалогов нужно пройти в тесте.'));
+    showLost(steps,lost);
+  }
+  function createStoryCard(kind,groupId,chooseGroup=false){
+    if(!p.groups.length)return status('Сначала создайте сюжетную группу.',true);
+    if(!author)return status('Дождитесь загрузки редактора.',true);
+    TownStoryCards.create(p,kind,groupId,chooseGroup,{e,btn,field,options,container,author});
+  }
+  function editHistory(groupId,existing){
+    TownStoryCards.editHistory(p,groupId,existing,{e,btn,field,container,group,save:next=>modify(()=>{
+      if(existing)p.testHistories[p.testHistories.indexOf(existing)]=next;
+      else (p.testHistories??=[]).push(next);
+      historySelection.set(groupId,next.id);
+    })});
+  }
+  function launchStep(preset,key){
+    try{
+      const draft=M.validate(M.prepare(structuredClone(p),base),base,true);
+      const test=TownEngine.createSceneTest(M.playable(draft),1,null,preset && TownOperations.history(p,preset));
+      const [type,rawId]=key.split('/'),id=Number(rawId);
+      if(!test.enterStory(type,id))throw Error('Шаг недоступен. Проверьте условия и предысторию.');
+      const screen=type==='mail'?{kind:'letter',id}:type==='exercise'?{kind:'exercise'}:{kind:'dialog',type,id};
+      tab='test';render(true,{world:test.s,screen});
+    }catch(error){status(error.message,true);}
+  }
+  function storyForm(root,id){
+    const {cards,world,placements}=M.storyScope(p,id);
+    const name=(type,id)=>get(p[type],id)?.name??('#'+id);
+    container(root,'bar').append(btn('Показать на графе сюжетов',()=>openStoryGraph(id)),
+      btn('Скопировать историю',()=>author.storyAction(id,'copy')),
+      btn('Удалить историю',()=>author.storyAction(id,'remove'),'danger'));
+    TownStoryCards.mount(root,cards,{e,btn,group,container,open:select,create:kind=>createStoryCard(kind,id)});
+    TownStoryCards.testPanel(root,p,id,{e,btn,group,options,container,selection:historySelection,
+      edit:preset=>editHistory(id,preset),launch:launchStep});
+    storyDependencies(root,id);
+    if(world.people.length || world.scenes.length){
+      const shared=group(root,'Общий мир',true);
+      shared.append(e('p','muted','Персонажи и места действия из карточек. Изменения здесь видны всем историям.'));
+      for(const type of ['people','scenes']){
+        if(!world[type].length)continue;
+        const row=container(shared,'bar');
+        row.append(e('strong','',labels[type]));
+        for(const target of world[type]){
+          const link=btn(name(type,target),()=>select(type,target));
+          link.disabled=!get(p[type],target);
+          row.append(link);
+        }
+      }
+    }
+    if(!placements.length)return;
+    const rules=group(root,'Появление персонажей ('+placements.length+')',true);
+    rules.append(e('p','muted','Здесь видны собственные размещения истории и правила, которые проверяют её задания или СМС.'));
+    for(const place of placements){
+      const row=container(rules,'bar');
+      const title=name('people',place.person)+' · '+name('scenes',place.scene)+' · приоритет '+place.priority+' · #'+place.id;
+      row.append(btn(title,()=>openPlacement(place)));
+      row.append(e('small','muted',ownerName(place.owner)));
+      for(const ref of place.links){
+        const card=get(p[ref.type],ref.id);
+        const source=card && card.group!==id?' · '+name('groups',card.group):'';
+        const link=btn((ref.type==='quests'?'Задание':'СМС')+' #'+ref.id+source,()=>select(ref.type,ref.id));
+        link.disabled=!card;
+        row.append(link);
+      }
+    }
+  }
   function form(root){
     if(type==='album'){albumForm(root);return;}
     const r=thing();root.append(e('small','over',type==='project'?'ПРОЕКТ':labels[type]+' / #'+r.id));
     const heading=e('h2','',r.name);heading.id='card-title';root.append(heading);
+    if(r.group && get(p.groups,r.group))root.append(btn('К истории · '+groupName(r.group),()=>select('groups',r.group)));
     if(type==='people' && r.placements.length>1){
       const ids=new Set(r.placements.map(a=>a.scene));
       options(root,'Посмотреть размещение в сцене',pictureId(),p.scenes.filter(s=>ids.has(s.id)).map(s=>[s.id,s.name]),v=>{placementScene=Number(v);refreshArt();});
     }
     if(pictureId()!=null){const preview=e('div','scene-preview');preview.id='layout-preview';root.append(preview);refreshArt();}
     input(root,'Название',r,'name');
-    if(type==='groups'){
-      const links=container(root,'bar');
-      links.append(btn('Показать на графе сюжетов',()=>openStoryGraph(r.id)));
-      for(const t of ['mail','quests','sms'])for(const child of p[t].filter(x=>x.group===r.id))
-        links.append(btn(labels[t]+' #'+child.id+' · '+child.name,()=>select(t,child.id)));
-    }
+    if(type==='groups')storyForm(root,r.id);
+    if(type==='flags')objectOwner(root,r,'Владелец метки');
     if(type==='project'){
       input(root,'Имя героя',p,'hero');art(root,'Рисунок карты',p,'mapArt','map');
-      if(p.ending){const end=group(root,'Финал прототипа');input(end,'Текст после завершения',p.ending,'text');condition(end,'Условие финала',p.ending.when);}
+      const histories=group(root,'Тестовые предыстории ('+(p.testHistories?.length??0)+')');
+      for(const preset of p.testHistories??[]){
+        const box=group(histories,preset.name);
+        objectOwner(box,preset,'Владелец предыстории','history/'+preset.id);
+        box.append(btn('Изменить предысторию',()=>editHistory(M.ownerGroup(p,preset.owner),preset)));
+        box.append(e('small','muted','Используется только при тестировании. ID '+preset.id));
+      }
+      if(p.ending){const end=group(root,'Финал прототипа');end.parentElement.dataset.part='ending';input(end,'Текст после завершения',p.ending,'text');condition(end,'Условие финала',p.ending.when);}
       return;
     }
     if(type==='codes'){
       input(root,'Цифры кода',r,'value');
       root.append(e('p','muted','Вставьте {code:'+r.id+'} для показа цифрами или {digits:'+r.id+'} для записи по-английски. Письма, реплики и журнал используют одно значение.'));
     }
-    if(r.group!==undefined)ref(root,'Сюжетная группа',r,'group',p.groups);
+    if(r.group!==undefined)ref(root,'Сюжетная группа',r,'group',p.groups,undefined,()=>render());
     if(type==='addresses'){
       if(r.id!==1)ref(root,'Входная сцена',r,'entry',p.scenes);
       area(root,r.area);
@@ -552,7 +991,8 @@
     }
     if(type==='scenes'){
       art(root,'Рисунок сцены',r,'art','scene');input(root,'Есть выход на карту',r,'exit','checkbox');
-      list(root,'Внутренние переходы',r.doors,()=>({id:M.take(p,'doors'),name:'Перейти',area:M.area(),to:first('scenes')}),(b,d)=>{
+      list(root,'Внутренние переходы',r.doors,()=>({id:M.take(p,'doors'),owner:{type:'world'},name:'Перейти',area:M.area(),to:first('scenes')}),(b,d)=>{
+        objectOwner(b,d,'Владелец перехода','door/'+d.id);
         input(b,'Название действия',d,'name');ref(b,'Куда ведёт',d,'to',p.scenes);area(b,d.area);
         if(d.when)condition(b,'Когда доступен переход',d.when);
         b.append(btn(d.when?'Убрать условие перехода':'Добавить условие перехода',()=>modify(()=>{
@@ -562,6 +1002,7 @@
       const ex=r.exercise;
       if(ex){
         const box=group(root,'Мини-игра · выбор предмета',true);
+        objectOwner(box,ex,'Владелец мини-игры','exercise');
         input(box,'Название',ex,'name');exitMode(box,ex);
         if(ex.when)condition(box,'Когда доступен поиск',ex.when);
         if(ex.shelfSize)input(box,'Книг на полке',ex,'shelfSize','number');
@@ -580,16 +1021,16 @@
         ref(box,'Кто принимает предмет',ex,'person',p.people);phrase(box,'Финальная реплика',ex.success);
         box.append(btn('Убрать мини-игру',()=>modify(()=>delete r.exercise)));
       }else root.append(btn('+ Мини-игра выбора',()=>modify(()=>{
-        const result=defaults('quests');
-        Object.assign(result,{name:'Выбрать предмет · результат',mode:'fact',scene:0,person:0,journal:'Предмет выбран.'});
-        delete result.dialog;
+        const result={id:M.take(p,'quests'),group:first('groups'),name:'Выбрать предмет · результат',mode:'fact',
+          scene:0,person:0,journal:'Предмет выбран.',when:M.empty(),pause:{any:[]},participants:[],priority:0,hidden:false};
         p.quests.push(result);
-        r.exercise={name:'Выбрать предмет',onExit:'restart',prompt:M.phrase(),wrong:M.phrase(),success:M.phrase(),
+        r.exercise={owner:{type:'groups',id:result.group},name:'Выбрать предмет',onExit:'restart',prompt:M.phrase(),wrong:M.phrase(),success:M.phrase(),
           options:[{phrase:M.phrase(),color:'red',correct:false},{phrase:M.phrase(),color:'green',correct:true}],
           quest:result.id,destination:r.id,person:first('people')};
       })));
       exhibitionForm(root,r);
-      list(root,'Предметы',r.props,()=>({image:'coffee',layer:3,when:M.empty()}),(b,item,i)=>{
+      list(root,'Предметы',r.props,()=>({owner:{type:'world'},image:'coffee',layer:3,when:M.empty()}),(b,item,i)=>{
+        objectOwner(b,item,'Владелец предмета','prop/'+i);
         b.parentElement.dataset.prop=i;
         propForm(b,r,item);
         input(b,'Слой',item,'layer','number');condition(b,'Когда показать',item.when);
@@ -611,16 +1052,49 @@
     }
     if(type==='people'){
       art(root,'Аватар',r,'avatar','portrait');phrase(root,'Обычная реплика',r.idle);
+      root.append(e('p','muted','Базовое место необязательно. Без размещений персонаж не появляется в сценах. Для появления только по сюжету задайте условие.'));
+      const tie=e('p','muted');
+      root.append(tie);
+      function showTies(){
+        const priorities=new Set(r.placements.map(rule=>rule.priority));
+        tie.hidden=priorities.size===r.placements.length;
+        tie.textContent='Есть размещения с одинаковым приоритетом. Если одновременно подходят несколько правил с наивысшим приоритетом, выбирается меньшее по ID.';
+      }
+      showTies();
+      const rules=new Map(M.placementRelations(p).map(rule=>[rule.id,rule]));
+      const title=a=>(get(p.scenes,a.scene)?.name??'#'+a.scene)+' · приоритет '+a.priority+' · #'+a.id;
       list(root,'Размещения',r.placements,placement,(b,a)=>{
-        ref(b,'Сцена',a,'scene',p.scenes);art(b,'Изображение',a,'image','person');visual(b,a);const grid=container(b);
+        b.parentElement.dataset.placement=a.id;
+        placementBackLink(b);
+        objectOwner(b,a,'Владелец размещения');
+        placementUsage(b,rules.get(a.id),a);
+        const updateTitle=()=>{b.parentElement.querySelector('summary').textContent=title(a);};
+        ref(b,'Сцена',a,'scene',p.scenes,undefined,()=>{placementScene=a.scene;render();});
+        art(b,'Изображение',a,'image','person');visual(b,a);const grid=container(b);
         input(b,'Оставаться до выхода из сцены',a,'stayUntilExit','checkbox');
         input(b,'Только аватар в диалоге',a,'dialogOnly','checkbox');
-        input(grid,'Приоритет',a,'priority','number');input(grid,'Слой',a,'layer','number');input(grid,'Масштаб',a,'scale','number');area(b,a.area);condition(b,'Условие размещения',a.when);
-      },a=>get(p.scenes,a.scene)?.name+' · приоритет '+a.priority);
+        input(grid,'Приоритет',a,'priority','number').addEventListener('input',()=>{showTies();updateTitle();});
+        input(grid,'Слой',a,'layer','number');input(grid,'Масштаб',a,'scale','number');area(b,a.area);condition(b,'Условие размещения',a.when);
+      },title,false,a=>{
+        const {meetings}=M.placementImpact(p,r.id,a);
+        if(!meetings.length)return;
+        const last=!r.placements.some(other=>other!==a && other.scene===a.scene);
+        const effect=last?'Это последнее размещение для встреч':'Проверьте оставшиеся условия для встреч';
+        if(!confirm(effect+' '+meetings.map(id=>'№'+id).join(', ')+'. Убрать размещение №'+a.id+'?'))return 'Размещение оставлено без изменений.';
+      });
     }
-    if(r.when && !(type==='mail'&&r.mode==='command'))condition(root,'Условие открытия',r.when);
+    const updatePlacements=(type==='quests'||type==='sms')?cardPlacements(root,r):undefined;
+    if(r.when && r.mode!=='fact' && !(type==='mail'&&r.mode==='command')){
+      if(r.when.any?.length===0)root.append(e('p','muted','Условие открытия выключено. Добавьте проверку в группу ИЛИ или выберите пустую группу И для доступа с начала игры.'));
+      condition(root,'Условие открытия',r.when);
+    }
     if(type==='quests'){
-      if(r.dialogWhen)condition(root,'Когда доступен разговор',r.dialogWhen);
+      if(r.mode!=='fact'){
+        if(r.dialogWhen)condition(root,'Когда доступен разговор',r.dialogWhen);
+        root.append(btn(r.dialogWhen?'Убрать условие разговора':'+ Условие разговора',()=>modify(()=>{
+          if(r.dialogWhen)delete r.dialogWhen;else r.dialogWhen=M.empty();
+        })));
+      }
       choice(root,'Способ старта',r,'mode',Object.keys(modes),modes,()=>{
         if(r.mode==='spot')r.area??=M.area();
         else if(!r.person)r.person=first('people');
@@ -629,8 +1103,8 @@
       });
       input(root,'Скрытое задание',r,'hidden','checkbox');input(root,'Запись журнала',r,'journal','textarea');
       if(r.mode!=='fact'){
-        const grid=container(root);ref(grid,'Сцена',r,'scene',p.scenes);
-        ref(grid,'Инициатор',r,'person',p.people,r.mode==='spot'?p.hero:undefined);
+        const grid=container(root);ref(grid,'Сцена',r,'scene',p.scenes,undefined,updatePlacements);
+        ref(grid,'Инициатор',r,'person',p.people,r.mode==='spot'?p.hero:undefined,updatePlacements);
         input(grid,'Приоритет',r,'priority','number');
         if(r.mode==='spot')area(root,r.area);
         const parts=group(root,'Дополнительные участники');
@@ -651,25 +1125,30 @@
     const bar=container(root,'bar divider');
     if(['quests','sms'].includes(type))bar.append(btn('Создать независимую копию',()=>{
       const copy=M.duplicate(p,type,r);changed();select(type,copy.id);status('Создана копия #'+copy.id+'. Реплик: '+(copy.dialog?.nodes.length||0)+'. Самоссылки обновлены, внешние цели сохранены.');}));
-    if(type!=='devices' && !(['scenes','addresses'].includes(type)&&r.id===1))bar.append(btn('Удалить карточку',()=>{
+    if(!['devices','groups'].includes(type) && !(['scenes','addresses'].includes(type)&&r.id===1))bar.append(btn('Удалить карточку',()=>{
       const draft=structuredClone(p);draft[type]=draft[type].filter(x=>x.id!==r.id);
-      try{M.validate(draft);}catch(err){status(err.message,true);return;}
+      try{
+        M.validate(draft,undefined,true);
+        if(author.removalBlocked(draft))return;
+      }catch(err){status(err.message,true);return;}
       if(confirm('Удалить «'+r.name+'» из проекта?')){p=draft;changed();select('project',0);}
     },'danger'));
   }
-  function testView(){
+  function testView(seed){
+    const testToken=seed?token+'.story.'+selected:token;
     const root=$('test');root.replaceChildren();const frame=e('iframe');frame.title='Изолированное прохождение';
     function launch(reset){
       try{
         const draft=M.validate(M.prepare(structuredClone(p),base),base,true);
-        window.townPreview={token,draft,learning:author?.preview()};
-        try{sessionStorage.setItem('town.draft.'+token,JSON.stringify(draft));}catch{sessionStorage.removeItem('town.draft.'+token);}
-        if(reset)sessionStorage.removeItem('town.test.'+token);
-        frame.src='../game/?preview='+token+'&run='+Date.now();
+        window.townPreview={token:testToken,draft,learning:author?.preview()};
+        try{sessionStorage.setItem('town.draft.'+testToken,JSON.stringify(draft));}catch{sessionStorage.removeItem('town.draft.'+testToken);}
+        if(reset && seed)sessionStorage.setItem('town.test.'+testToken,JSON.stringify(seed));
+        else if(reset)sessionStorage.removeItem('town.test.'+testToken);
+        frame.src='../game/?preview='+testToken+'&run='+Date.now();
       }catch(error){status(error.message,true);}
     }
-    const row=container(root,'bar previewbar');row.append(btn('Начать тест заново',()=>launch(true)),btn('Обновить проект в тесте',()=>launch(false)));
-    root.append(frame);launch(false);
+    const row=container(root,'bar previewbar');row.append(btn(seed?'Повторить с шага':'Начать тест заново',()=>launch(true)),btn('Обновить проект в тесте',()=>launch(false)));
+    root.append(frame);launch(!!seed);
   }
   function openDialogueEntry(key){
     tab='edit';render(true);
@@ -697,19 +1176,34 @@
     render();
     window.scrollTo(0,0);
   }
-  function render(fresh=false){
+  // Вставка вложенного условия не должна менять раскрытие соседних разделов.
+  function formSections(root){
+    const sections=new Map(),paths=new Map(),positions=new Map();
+    for(const node of root.querySelectorAll('details')){
+      const {placement,result,graphSource}=node.dataset;
+      const parent=paths.get(node.parentElement.closest('details'))??'form';
+      const title=node.firstElementChild.textContent.replace(/ \(\d+\)$/,'').replace(/предысторий \d+$/,'предысторий');
+      const label=placement?'placement/'+placement:result?'result/'+result:graphSource??title;
+      const path=parent+'/'+label,index=positions.get(path)??0;
+      const key=path+'/'+index;
+      paths.set(node,key);sections.set(key,node);positions.set(path,index+1);
+    }
+    return sections;
+  }
+  function render(fresh=false,seed){
+    author?.operationHistory();
     if(storyView){
       const root=$('story-graph');
       closeStoryGraph?.();root.replaceChildren();
       closeStoryGraph=TownStoryGraph.mount(root,{
-        project:p,stages,openCard:select,initialGroup:storyGroup,state:storyState,
+        project:p,stages,openCard:select,initialGroup:storyGroup,state:storyState,graphSources,
         close:()=>{hideStoryGraph();render(true);$('story-graph-open').focus();}
       });
       return;
     }
     const formRoot=$('form'), graphRoot=$('graph');
     const canGraph=(type==='quests'||type==='sms')&&Boolean(thing()?.dialog);
-    const open=fresh?null:[...formRoot.querySelectorAll('details')].map(d=>d.open);
+    const open=fresh?null:formSections(formRoot);
     closeGraph?.();closeGraph=undefined;
     if(tab==='graph'&&!canGraph)tab='edit';
     nav();formRoot.replaceChildren();graphRoot.replaceChildren();
@@ -722,12 +1216,14 @@
     }
     if(tab==='edit'){
       form(formRoot);
-      if(open)formRoot.querySelectorAll('details').forEach((d,i)=>{if(i<open.length)d.open=open[i];});
+      if(open)for(const [key,node] of formSections(formRoot)){
+        if(open.has(key))node.open=open.get(key).open;
+      }
     }else if(tab==='graph'){
       closeGraph=TownDialogueGraph.mount(graphRoot,{
         project:p,owner:thing(),type,state:graphState,commands,stages,openDialogueEntry,openCard:select
       });
-    }else testView();
+    }else testView(seed);
   }
   $('search').oninput=()=>nav();
   $('story-graph-open').onclick=()=>{
@@ -742,9 +1238,13 @@
     const save=$('save');
     try{
       const draft=M.validate(M.prepare(structuredClone(p),base),base);
+      if(!author.canSaveTown(draft))return;
       save.disabled=true;document.querySelector('.layout').inert=true;$('story-graph').inert=true;
       if(townStandalone){
-        localStorage.setItem(M.browserProjectKey,JSON.stringify(draft));
+        if(localStorage.getItem(M.browserProjectKey)!==localRevision)throw Error('Проект изменён в другой вкладке. Скачайте свои правки и обновите страницу.');
+        const raw=JSON.stringify(draft);
+        localStorage.setItem(M.browserProjectKey,raw);
+        localRevision=raw;
         p=draft;
       }else{
         const response=await fetch('../api/town',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,data:draft})});
@@ -768,7 +1268,10 @@
     }catch(err){status(err.message,true);}
   };
   async function openProject(){
-    if(townStandalone)p=M.readBrowserProject(localStorage,townProject,ninaCheckoutUpdate) || structuredClone(townProject);
+    if(townStandalone){
+      localRevision=localStorage.getItem(M.browserProjectKey);
+      p=M.readBrowserProject(localStorage,townProject,ninaCheckoutUpdate) || structuredClone(townProject);
+    }
     else{
       const response=await fetch('../api/town');
       if(!response.ok)throw Error(await response.text());
@@ -776,7 +1279,24 @@
     }
     base=structuredClone(p);render(true);
     author=await AuthorStudio.mount({
-      token,project:()=>p,replace(value){p=value;if(!['project','album'].includes(type)&&!thing()){type='project';selected=0;}render(true);},
+      openStoryObject,
+      storyChange(value,id,message){
+        p=value;dirty=true;
+        if(get(p.groups,id))select('groups',id);else select('project',0);
+        status(message+' · сохраните рабочую редакцию.');
+      },
+      localCurrent:()=>localStorage.getItem(M.browserProjectKey)===localRevision,
+      validateCardChange(value){M.validate(structuredClone(value),base,true);},
+      operation(value,card){
+        p=value;dirty=true;
+        if(card){
+          const {row,action}=card;
+          if(action==='remove')select('groups',row.group);
+          else select(card.type,row.id);
+          status((action==='remove'?'Создание отменено':'Карточка создана')+' · '+row.name+' №'+row.id+'. Есть несохранённые изменения.');
+        }else{render();status('Источник изменён. Есть несохранённые изменения.');}
+      },
+      token,project:()=>p,openCard:select,replace(value){p=M.upgradePlacementIds(value,base);if(!['project','album'].includes(type)&&!thing()){type='project';selected=0;}render(true);},
       saved(){dirty=false;},published(value){base=structuredClone(value);dirty=false;},
       goto(s,selection){
         select(s.kind==='quest'?'quests':s.kind,s.id);

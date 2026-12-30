@@ -133,7 +133,7 @@ assert.equal(placed.size, pairs.size);
 function available(seen, boardId) {
   return boards.get(boardId).meaningIds.every(id => items.get(id).exampleIds.some(key => {
     const s = examples.get(key).source;
-    return seen.has([s.id, s.node, s.answer].filter(Boolean).join('/'));
+    return s?.kind==='quest' && seen.has([s.id, s.node, s.answer].filter(Boolean).join('/'));
   }));
 }
 const basic = new Set(['12/46', '12/48', '13/76', '13/132']);
