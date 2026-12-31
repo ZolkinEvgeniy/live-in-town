@@ -16,7 +16,7 @@
   const e=(tag,cls='',text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const btn=(text,click,cls='')=>{const n=e('button',cls,text);n.onclick=click;return n;};
   const status=(msg,error=false)=>{$('status').textContent=msg;$('status').classList.toggle('error',error);};
-  function changed(){dirty=true;status('Есть несохранённые изменения');author?.projectChanged();}
+  function changed(group,label){dirty=true;status('Есть несохранённые изменения');author?.projectChanged(group,label);}
   function modify(fn){fn();changed();render();}
   function container(parent,cls='grid'){const n=e('div',cls);parent.append(n);return n;}
   function group(parent,title,open=false){
@@ -31,7 +31,12 @@
     if(kind!=='textarea')n.type=kind;
     if(kind==='checkbox')n.checked=obj[key];else n.value=obj[key]??'';
     if(kind==='number')n.step='any';
-    n.oninput=()=>{obj[key]=kind==='checkbox'?n.checked:kind==='number'?n.valueAsNumber:n.value;changed();};
+    let session;
+    n.addEventListener('focus',()=>session=Symbol());
+    n.oninput=()=>{
+      obj[key]=kind==='checkbox'?n.checked:kind==='number'?n.valueAsNumber:n.value;
+      changed(kind==='checkbox'?null:session,'поле «'+title+'»');
+    };
     n.onchange=()=>{if(key==='name' && obj===thing()){nav();const h=$('card-title');if(h)h.textContent=obj[key];}if(kind==='number')refreshArt();};
     return field(parent,title,n);
   }
@@ -128,10 +133,25 @@
     ref(box,'Проверяемая карточка',c,key,p[({quest:'quests',sms:'sms',flag:'flags',scene:'scenes'})[key]]);
     if(c.stage)choice(box,'Состояние',c,'stage',key==='quest'?['new','accepted','active','paused','done']:['delivered','read','done'],stages);
   }
-  function list(parent,label,items,make,draw,summary,ordered=false,removalProblem){
+  const deferred=new WeakMap();
+  function expandNode(node){
+    const fill=deferred.get(node);
+    if(fill){deferred.delete(node);fill();}
+  }
+  function list(parent,label,items,make,draw,summary,ordered=false,removalProblem,lazy=false){
     const box=group(parent,label+' ('+items.length+')',true);
     items.forEach((item,i)=>{
-      const section=group(box,summary(item,i));draw(section,item,i);
+      const section=group(box,summary(item,i));
+      if(lazy){
+        const node=section.parentElement;
+        node.dataset.graphSource='node-'+item.id;
+        deferred.set(node,()=>{
+          const actions=section.lastElementChild;
+          draw(section,item,i);
+          section.append(actions);
+        });
+        node.ontoggle=()=>{if(node.open && node.isConnected)expandNode(node);};
+      }else draw(section,item,i);
       const bar=container(section,'bar');
       if(ordered && i)bar.append(btn('↑ Выше',()=>modify(()=>{[items[i-1],items[i]]=[items[i],items[i-1]];})));
       bar.append(btn('Убрать',()=>{
@@ -171,7 +191,6 @@
       d.alternateStart={when:{any:[]},node:d.nodes.find(n=>n.id!==d.start)?.id??d.start};
     })));
     list(box,'Реплики',d.nodes,()=>node(r.person),(b,n)=>{
-      b.parentElement.dataset.graphSource='node-'+n.id;
       ref(b,'Кто говорит',n,'speaker',p.people.filter(w=>w.id===r.person || r.participants?.includes(w.id)),p.hero);
       if(n.recipe)phrase(b,'Карточка рецепта',n.recipe);
       photoPicker(b,n);
@@ -192,7 +211,7 @@
         if(a)return 'Ответ #'+a.id+' реплики #'+n.id+' ведёт к реплике #'+removed.id+'.';
       }
       return checkRemoval(removed);
-    });
+    },true);
   }
   const art=(b,title,r,k,group)=>choice(b,title,r,k,M.art[group],arts);
   const placement=()=>({id:M.take(p,'placements'),owner:{type:'world'},scene:first('scenes'),image:'none',area:M.area(),scale:1,layer:2,priority:0,when:M.empty()});
@@ -348,9 +367,11 @@
       const back=e('textarea');back.rows=2;back.value=TownArt.inscription(entry);
       back.placeholder='Пустое поле отключает переворот';
       field(card,'Надпись на обороте',back);
+      let session;
+      back.onfocus=()=>session=Symbol();
       back.oninput=()=>{
         p.album=M.album(p).map(photo=>photo.id===entry.id?{...photo,inscription:back.value}:photo);
-        changed();
+        changed(session,'подпись фотографии');
       };
       card.append(btn('Удалить',()=>removePhoto(entry),'danger'));
     }
@@ -1206,7 +1227,12 @@
   }
   function openDialogueEntry(key){
     tab='edit';render(true);
-    const entry=[...$('form').querySelectorAll('[data-graph-source]')].find(item=>item.dataset.graphSource===key);
+    const number=Number(key.split('-')[1]);
+    const id=key.startsWith('answer-')?thing()?.dialog?.nodes.find(n=>get(n.answers,number))?.id:number;
+    const owner=$('form').querySelector('[data-graph-source="node-'+id+'"]');
+    if(!owner)return;
+    expandNode(owner);
+    const entry=key.startsWith('answer-')?owner.querySelector('[data-graph-source="answer-'+number+'"]'):owner;
     if(!entry)return;
     for(let parent=entry;parent && parent!==$('form');parent=parent.parentElement){
       if(parent.tagName==='DETAILS')parent.open=true;
@@ -1270,6 +1296,13 @@
     }
     if(tab==='edit'){
       form(formRoot);
+      if(open){
+        // Восстановить содержимое до поиска вложенных секций и ответов.
+        for(const node of open.values())if(node.open && node.dataset.graphSource?.startsWith('node-')){
+          const next=formRoot.querySelector('[data-graph-source="'+node.dataset.graphSource+'"]');
+          if(next)expandNode(next);
+        }
+      }
       if(open)for(const [key,node] of formSections(formRoot)){
         if(open.has(key))node.open=open.get(key).open;
       }
@@ -1344,7 +1377,7 @@
           status((action==='remove'?'Создание отменено':'Карточка создана')+' · '+row.name+' №'+row.id+'. Есть несохранённые изменения.');
         }else{render();status('Источник изменён. Есть несохранённые изменения.');}
       },
-      token,project:()=>p,openCard:select,replace(value){p=M.upgradeDraft(value,base);if(!['project','album'].includes(type)&&!thing()){type='project';selected=0;}render(true);},
+      token,project:()=>p,openCard:select,replace(value,keep=false){p=M.upgradeDraft(value,base);if(!['project','album'].includes(type)&&!thing()){type='project';selected=0;}render(!keep);},
       saved(){dirty=false;},published(value){base=structuredClone(value);dirty=false;},
       goto(s,selection){
         select(s.kind==='quest'?'quests':s.kind,s.id);

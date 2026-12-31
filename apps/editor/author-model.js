@@ -451,15 +451,105 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
     for(const pair of h.pairs)assert(strings(pair.translationIds),'Проверьте пару '+pair.meaningId);
     for(const board of h.boards)assert(strings(board.meaningIds),'Проверьте поле '+board.id);
   }
-  function sync(state){
+  function byKey(rows,key){
+    const map=new Map();
+    for(const row of rows){
+      const id=key(row);
+      if(!map.has(id))map.set(id,[]);
+      map.get(id).push(row);
+    }
+    return map;
+  }
+  // Индексы живут только в открытой мастерской и содержат ссылки на строки.
+  // После добавления, удаления или смены владельца строим их заново.
+  function indexes(state){
+    const d=state.dictionary,rows=tables(state),by={},owners=new Map();
+    for(const [type,list] of Object.entries(rows)){
+      const map=by[type]=new Map();
+      for(const row of list)if(!map.has(indexKey(row)))map.set(indexKey(row),row);
+    }
+    const lines=new Map(sources(state.town).map(l=>[l.id,l]));
+    const meanings=byKey(d.meanings,m=>m.entryId),examples=byKey(d.examples,e=>e.meaningId);
+    const bySource=byKey(d.examples.filter(e=>e.source),e=>sourceId(e.source));
+    const dependents=new Map();
+    const link=(key,id)=>{
+      if(!key)return;
+      if(!dependents.has(key))dependents.set(key,new Set());
+      dependents.get(key).add(id);
+    };
+    for(const m of d.meanings){
+      for(const tr of m.translations)owners.set('translation:'+tr.id,m.entryId);
+      for(const part of m.parts??[])link(by.meaning.get(part.meaningId)?.entryId,m.entryId);
+    }
+    for(const e of d.entries){
+      for(const v of e.voices)owners.set('voice:'+v.id,e.id);
+      for(const g of e.groups)for(const f of g.forms)owners.set('form:'+f.id,e.id);
+    }
+    for(const e of d.examples)for(const binding of Object.values(e.bindings??{}))
+      link(by.meaning.get(binding?.meaningId)?.entryId,by.meaning.get(e.meaningId)?.entryId);
+    function entryOf(c){
+      if(c.type==='entry')return c.key;
+      if(['translation','form','voice'].includes(c.type))return owners.get(key(c));
+      return by.meaning.get(c.type==='example'?by.example.get(c.key)?.meaningId:c.key)?.entryId;
+    }
+    function card(id){
+      const entry=by.entry.get(id),items=meanings.get(id)??[];
+      const ids=new Set(items.map(m=>m.id));
+      return {entries:entry?[entry]:[],meanings:items,examples:items.flatMap(m=>examples.get(m.id)??[]),
+        homophones:d.homophones.filter(h=>ids.has(h.meaningId)),synonyms:d.synonyms.filter(s=>s.ends.some(id=>ids.has(id)))};
+    }
+    const terms=new Map();
+    function match(m,q,scope,raw=q){
+      if(!q)return {rank:0,reason:''};
+      const e=by.entry.get(m.entryId),group=e && get(e.groups,m.groupId);
+      if(!group)return {rank:4};
+      if(!terms.has(m.id)){
+        const ex=examples.get(m.id)??[];
+        const ids=[e.id,m.id,m.groupId,m.voiceId,...m.formIds,...m.translations.map(t=>t.id),...ex.map(x=>x.id)];
+        const fields=[['Заголовок',e.en],['ID',e.id],['ID',m.id],...m.translations.map(t=>['Перевод',t.ru]),
+          ...group.forms.filter(f=>m.formIds.includes(f.id)).flatMap(f=>[f.en,...(f.alternatives??[])].map(v=>['Форма',v])),
+          ...(m.spellings??[]).map(v=>['Написание',v]),...ex.flatMap(x=>{
+            const line=x.source && lines.get(sourceId(x.source));
+            return [x.en,x.ru,line?.en,line?.ru].filter(Boolean).map(v=>['Пример',v]);
+          })];
+        terms.set(m.id,{ids,fields:fields.map(([kind,value])=>[kind,value,D.norm(value||'')])});
+      }
+      const {ids,fields}=terms.get(m.id);
+      if(scope==='id')return ids.includes(raw)?{rank:0,reason:'ID · '+raw}:{rank:4};
+      let rank=4,reason='';
+      for(const [kind,value,v] of fields){
+        if(scope==='examples' && kind!=='Пример')continue;
+        const score=v===q?0:v.startsWith(q)?1:v.includes(q)?2:4;
+        if(score<rank){rank=score;reason=kind+' · '+value;}
+        if(!rank)break;
+      }
+      return {rank,reason};
+    }
+    const invalidate=id=>{for(const m of meanings.get(id)??[])terms.delete(m.id);};
+    return {training:state.training,match,invalidate,rows,by,lines,meanings,examples,bySource,entryOf,card,dependents};
+  }
+  // Для ввода в поле сравниваем с сохранённой копией только одну запись.
+  function fieldChanges(before,after,id){
+    const subset=ix=>{
+      const dictionary=ix.card(id),h=ix.training;
+      const ids=new Set(dictionary.meanings.map(m=>m.id)),owned=row=>ids.has(row.meaningId);
+      const items=h.items.filter(owned),used=new Set(items.flatMap(r=>Object.values(r.choices??{}).flat()));
+      return {dictionary,training:{items,pairs:h.pairs.filter(owned),boards:h.boards.filter(b=>b.meaningIds.some(id=>ids.has(id))),
+        options:h.options.filter(o=>owned(o)||used.has(o.id)),materials:h.materials?.filter(owned)}};
+    };
+    return entryChanges(subset(before),subset(after)).get(id);
+  }
+  function sync(state,ix){
     const {dictionary:d,training:h}=state;
+    const meanings=ix?.by.meaning??new Map(d.meanings.map(m=>[m.id,m]));
+    const examples=ix?.examples??byKey(d.examples,e=>e.meaningId);
     for(const item of h.items){
-      const m=get(d.meanings,item.meaningId);
+      const m=meanings.get(item.meaningId);
       if(!m)continue;
       const allowed=m.translations.filter(t=>t.practice);
       const main=allowed.find(t=>t.primary);
       item.translationIds=[...new Set([main?.id,...item.translationIds.filter(id=>get(allowed,id))].filter(Boolean))];
-      item.exampleIds=d.examples.filter(e=>e.meaningId===m.id && e.source && e.practice!==false).map(e=>e.id);
+      item.exampleIds=(examples.get(m.id)??[]).filter(e=>e.source && e.practice!==false).map(e=>e.id);
     }
   }
   function owner(state,c){
@@ -511,15 +601,28 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
       presets:missingPresets(after).filter(r=>get(before[r.type],r.target))
     };
   }
-  function inspect(state,live){
-    const {dictionary:d,training:h,town:t}=state,rows=tables(state),issues=[];
-    const lines=new Map(sources(t).map(l=>[l.id,l]));
+  function inspect(state,live,ix=indexes(state),cache){
+    const {dictionary:d,training:h,town:t}=state,{rows,lines,by,examples}=ix,issues=[];
+    const reuse=(part,id,changed)=>{
+      if(!cache)return false;
+      if(!cache[part])cache[part]=new Map();
+      const saved=cache[part];
+      if(!changed && saved.has(id)){
+        issues.push(...saved.get(id));return true;
+      }
+      saved.set(id,[]);
+      active=saved.get(id);
+      return false;
+    };
+    let active;
+    const changed=id=>!cache?.changed || cache.changed.has(id);
     const add=(level,type,key,field,message,entryId,meaningId)=>{
       const item={id:[type,key,field].join('.'),type,key,field,level,message,entryId,meaningId};
-      item.entryId??=owner(state,item);
+      item.entryId??=ix.entryOf(item);
+      active?.push(item);
       issues.push(item);
     };
-    for(const [type,list] of Object.entries(rows)){
+    if(!reuse('global','ids',cache?.town))for(const [type,list] of Object.entries(rows)){
       const ids=new Set();
       for(const row of list){
         const id=indexKey(row);
@@ -527,18 +630,14 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
         ids.add(id);
       }
     }
-    for(const {other,exception} of duplicates(d)){
-      const m=get(d.meanings,other);
+    if(!reuse('global','matches',cache?.changed?.size))for(const {other,exception} of duplicates(d)){
+      const m=by.meaning.get(other);
       add('critical','meaning',other,'duplicate','Совпадают заголовок, часть речи и перевод «'+exception.ru+'». Объедините значения или подтвердите исключение.',m.entryId,other);
     }
     const markedSources=new Set();
-    const examples=new Map(),addEx=e=>{
-      if(!examples.has(e.meaningId))examples.set(e.meaningId,[]);
-      examples.get(e.meaningId).push(e);
-    };
     for(const e of d.examples){
-      const m=get(d.meanings,e.meaningId);
-      addEx(e);
+      const m=by.meaning.get(e.meaningId);
+      if(reuse('example',e.id,changed(m?.entryId)))continue;
       if(!m || e.formId && !m.formIds.includes(e.formId))add('critical','example',e.id,'meaningId','Не найдены значение или форма',m?.entryId,m?.id);
       const line=e.source && lines.get(sourceId(e.source));
       const invalidMarkup=e.markup!==undefined && (e.source || !D.practiceHighlights(e));
@@ -553,40 +652,42 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
     }
     const unused=unusedForms(state,live);
     for(const e of d.entries){
-      if(!e.en?.trim() || !d.meanings.some(m=>m.entryId===e.id))add('critical','entry',e.id,'en','Заполните заголовок и добавьте значение');
+      if(reuse('entry',e.id,changed(e.id)))continue;
+      if(!e.en?.trim() || !ix.meanings.has(e.id))add('critical','entry',e.id,'en','Заполните заголовок и добавьте значение');
       for(const v of e.voices)if(!v.ipa?.trim())add('warning','voice',v.id,'ipa','Нет транскрипции en-US',e.id);
       for(const g of e.groups)for(const f of g.forms)if(!unused.has(f.id) && (!f.en?.trim() || !get(e.voices,f.voiceId)))
         add('critical','form',f.id,'en','Не заполнена форма или её произношение',e.id);
     }
-    const slotTables={meanings:new Map(d.meanings.map(x=>[x.id,x])),entries:new Map(d.entries.map(x=>[x.id,x])),
-      forms:new Map(rows.form.map(x=>[x.id,x])),topics:new Map(d.topics.map(x=>[x.id,x]))};
+    const slotTables={meanings:by.meaning,entries:by.entry,forms:by.form,topics:by.topic};
     for(const m of d.meanings){
-      const e=get(d.entries,m.entryId),g=e && get(e.groups,m.groupId);
+      if(reuse('meaning',m.id,changed(m.entryId)))continue;
+      const e=by.entry.get(m.entryId),g=e && get(e.groups,m.groupId);
       const problem=(field,message,level='critical')=>add(level,'meaning',m.id,field,message,m.entryId,m.id);
       if(!g || m.formIds.some(id=>!get(g.forms,id)) || m.voiceId && !get(e.voices,m.voiceId))problem('groupId','Проверьте грамматическую группу, формы и голос');
       else if(e.kind==='word' && !m.formIds.length)problem('groupId','Выберите хотя бы одну форму слова');
-      if(!m.topicIds.length || m.topicIds.some(id=>!get(d.topics,id)))problem('topicIds','Выберите существующую тему');
+      if(!m.topicIds.length || m.topicIds.some(id=>!by.topic.get(id)))problem('topicIds','Выберите существующую тему');
       if(m.translations.filter(tr=>tr.primary).length!==1 || m.translations.some(tr=>!tr.ru?.trim()))problem('translations','Нужны переводы и один основной вариант');
       const repeats=duplicateTranslations(m);
       if(repeats.length){
         const words=repeats.map(([tr])=>'«'+tr.ru.trim()+'»').join(', ');
         problem('duplicateTranslations','В значении «'+(e?.en||m.id)+'» '+(repeats.length===1?'повторяется перевод ':'повторяются переводы ')+words+'. Исправьте или удалите повторы.');
       }
-      if(m.translations.some(tr=>tr.exampleIds?.some(id=>get(d.examples,id)?.meaningId!==m.id)))
+      if(m.translations.some(tr=>tr.exampleIds?.some(id=>by.example.get(id)?.meaningId!==m.id)))
         problem('translations','Проверьте привязку перевода к примерам');
       if(!examples.has(m.id))problem('examples','Добавьте пример употребления','recommendation');
-      if(m.parts?.some(part=>!get(d.meanings,part.meaningId)||!e?.en.includes(part.en)))problem('parts','Проверьте состав выражения');
+      if(m.parts?.some(part=>!by.meaning.get(part.meaningId)||!e?.en.includes(part.en)))problem('parts','Проверьте состав выражения');
       if(e?.kind==='pattern' && (!e.slots?.length || e.slots.some(slot=>
         slot.topicIds?.some(id=>!slotTables.topics.has(id)) || slot.meaningIds?.some(id=>!slotTables.meanings.has(id))) ||
         examples.get(m.id)?.some(x=>!D.filled(slotTables,e,m,x))))problem('slots','Проверьте позиции, темы и подстановки');
     }
+    active=null;
     for(const link of d.synonyms){
-      const m=get(d.meanings,link.ends[0])??get(d.meanings,link.ends[1]);
-      if(link.ends.some(id=>!get(d.meanings,id)) || link.ends[0]===link.ends[1])
+      const m=by.meaning.get(link.ends[0])??by.meaning.get(link.ends[1]);
+      if(link.ends.some(id=>!by.meaning.get(id)) || link.ends[0]===link.ends[1])
         add('critical','synonym',link.id,'ends','Проверьте значения синонимов',m?.entryId,m?.id);
       const seen=new Set();
       for(const dir of link.directions){
-        const from=get(d.meanings,dir.from);
+        const from=by.meaning.get(dir.from);
         if(!from || !link.ends.includes(dir.from) || seen.has(dir.from) ||
           dir.translationIds?.some(id=>!get(from.translations,id)) ||
           dir.contextIds?.some(id=>!examples.get(from.id)?.some(x=>x.source && x.id===id))){
@@ -599,7 +700,7 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
     const choiceTables={...slotTables,synonyms:d.synonyms,
       groups:new Map(d.entries.flatMap(e=>e.groups.map(g=>[g.id,g]))),
       translations:new Map(d.meanings.flatMap(m=>m.translations.map(t=>[t.id,{...t,meaningId:m.id}]))),
-      items:new Map(h.items.map(item=>[item.meaningId,item])),options:new Map(h.options.map(o=>[o.id,o]))};
+      items:by.training,options:by.option};
     for(const item of h.items){
       const m=choiceTables.meanings.get(item.meaningId);
       if(!m){add('critical','training',item.meaningId,'meaningId','Не найдено значение');continue;}
@@ -616,20 +717,21 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
       }
     }
     for(const link of d.homophones){
-      const m=get(d.meanings,link.meaningId);
+      const m=by.meaning.get(link.meaningId);
       if(!m || !link.answer?.trim() || link.formId && !m.formIds.includes(link.formId) ||
-        link.exampleId && get(d.examples,link.exampleId)?.meaningId!==m.id)
+        link.exampleId && by.example.get(link.exampleId)?.meaningId!==m.id)
         add('critical','homophone',link.id,'answer','Проверьте значение, написание, форму и контекст омофона',m?.entryId,link.meaningId);
     }
     for(const pair of h.pairs){
-      const m=get(d.meanings,pair.meaningId);
+      const m=by.meaning.get(pair.meaningId);
       const item=choiceTables.items.get(pair.meaningId);
       if(!m || !pair.translationIds.length || pair.translationIds.some(id=>!get(m.translations,id)?.practice || !item?.translationIds.includes(id)))
         add('error','pair',pair.meaningId,'translationIds','Проверьте переводы пары',m?.entryId,m?.id);
     }
     for(const board of h.boards)if(board.meaningIds.length!==5 || new Set(board.meaningIds).size!==5 ||
-      board.meaningIds.some(id=>!h.pairs.some(p=>p.meaningId===id)))
+      board.meaningIds.some(id=>!by.pair.has(id)))
       add('error','board',board.id,'meaningIds','Для поля нужны пять разных пар');
+    if(reuse('global','story',cache?.town))return issues;
     for(const row of [...rows.background,...rows.photo])if(row.path && !row.data && !row.resource)
       add('critical',rows.photo.includes(row)?'photo':'background',row.id,'sha256','Ожидается файл '+row.path);
     const broken=[];
@@ -678,6 +780,33 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
         'В предыстории «'+ref.name+'» осталась ссылка на удалённую карточку «'+type+' №'+ref.target+'».');
     }
     return issues;
+  }
+  // Узкий путь разрешён только для текстовых полей при неизменных ID.
+  // Структурные операции, импорт и публикация всегда проходят полную проверку.
+  function reviewer(){
+    let cache,ix,issues,prior,base,fields=new Set(),town=false;
+    function reset(){cache=ix=issues=undefined;fields.clear();town=false;}
+    function update(state,live){
+      if(prior!==state || live!==base)reset();
+      if(issues && !town && !fields.size)return {issues,ix};
+      if(!ix || town){
+        const old=ix;
+        ix=indexes(state);
+        if(old)for(const [id,rows] of ix.bySource)if(!same(old.lines.get(id),ix.lines.get(id)))
+          for(const row of rows)fields.add(ix.by.meaning.get(row.meaningId)?.entryId);
+      }
+      for(const id of fields)for(const owner of ix.dependents.get(id)??[])fields.add(owner);
+      if(!cache)cache={};
+      for(const id of fields)ix.invalidate(id);
+      cache.town=town;
+      cache.changed=fields;
+      // Уже при первом обходе нельзя брать сохранённый результат одноимённой строки.
+      if(Object.keys(ix.by).some(type=>ix.by[type].size!==ix.rows[type].length))cache=undefined;
+      issues=inspect(state,live,ix,cache);
+      prior=state;base=live;town=false;fields=new Set();
+      return {issues,ix};
+    }
+    return {reset,update,field:id=>fields.add(id),story:()=>{town=true;}};
   }
   function cardSection({type,field}){
     if(field==='id')return 'info';
@@ -963,7 +1092,7 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
     const dictionary={...state.dictionary,examples:state.dictionary.examples.filter(e=>!e.source || ids.has(sourceId(e.source)))};
     return {dictionary,training:state.training,lines,exercises,version};
   }
-  return {initial,release,compare,apply,commitImport,inspect,removalImpact,issueState,current,learning,owner,fields,tables,sourceId,sources,categoryIndex,topicSelection,filterTopics,entryChanges,
+  return {indexes,reviewer,fieldChanges,byKey,initial,release,compare,apply,commitImport,inspect,removalImpact,issueState,current,learning,owner,fields,tables,sourceId,sources,categoryIndex,topicSelection,filterTopics,entryChanges,
     exampleHighlights,checkSourceMark,setTranslationExample,removeExample,translationLinks,translationInTraining,replaceTranslationLink,cardTranslations,preferredMeaning,reviewNeighbors,entryMeaning,duplicates,duplicateTranslations,resolveDuplicate,prepareImport,cardSection,get,key,target,uid,stable,same,sync,names};
 })(typeof module!=='undefined'?require('../game/town-model'):TownModel,
    typeof module!=='undefined'?require('../game/dictionary'):TownDictionary,

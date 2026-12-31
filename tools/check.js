@@ -35,6 +35,7 @@ require('./check-story-cards');
 require('./check-story-lifecycle');
 require('./check-stage-three');
 require('./check-publishing');
+require('./check-editor-scale');
 require('./check-nina-dictionary');
 require('./check-nina-training');
 require('./check-reference');
