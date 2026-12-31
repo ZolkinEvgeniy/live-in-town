@@ -37,17 +37,13 @@ const townFile = path.join(root,'content/town.json');
 const readTown = () => town.validate(JSON.parse(fs.readFileSync(townFile,'utf8')));
 const artDir = path.join(root,'content/art');
 const layers = JSON.parse(fs.readFileSync(path.join(artDir,'layers.json'),'utf8'));
-const images = [
-  layers.map.background,
-  ...['alex','barista','clerk','mia','ruth','nina','lena','sophie','officer','george'].map(name=>'portraits/'+name+'.png'),
-  ...Object.values(layers.photos).map(photo=>photo.file),
-  ...Object.values(layers.scenes).flatMap(scene=>[scene.background,...Object.values(scene.layers).map(item=>item.file)])
-];
+const resources=require('../apps/game/town-resources');
+const images=resources.files;
 const iconDir = path.join(root,'apps/game/icons');
 const icons = Object.fromEntries(fs.readdirSync(iconDir).filter(file=>file.endsWith('.svg')).map(file=>[
   path.basename(file,'.svg'), fs.readFileSync(path.join(iconDir,file),'utf8')
 ]));
-const assetsBundle = () => 'const townLayers = '+JSON.stringify(layers)+';\nconst townIcons = '+JSON.stringify(icons)+';\n';
+const assetsBundle = () => 'const townCatalog = '+JSON.stringify(require('../content/art/catalog.json'))+';\nconst townLayers = '+JSON.stringify(layers)+';\nconst townIcons = '+JSON.stringify(icons)+';\n';
 const ninaUpdate = require('../content/updates/nina-checkout.json');
 const townBundle = (standalone=false) => 'const townStandalone = '+standalone+';\nconst townProject = '+JSON.stringify(readTown())+';\nconst ninaCheckoutUpdate = '+JSON.stringify(ninaUpdate)+';\n';
 module.exports = {root,read,revision,validate,bundle,town,townFile,readTown,townBundle,artDir,images,assetsBundle};

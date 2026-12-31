@@ -165,41 +165,8 @@ const TownModel = (() => {
       .map(place=>({...place,links:place.links.filter(link=>members[link.type])}));
     return {id,name:story.name,cards,world:{people:[...people],scenes:[...scenes]},placements};
   }
-  const art = {
-    scene:['home','counter','table','pickup','studio','library-counter','library-reading-room','library-shelves','grocery','gazebo','workshop',
-      'grocery-checkout','police-station','station-square','station-ticket-office-george','exhibition'],
-    portrait:['barista','mia','clerk','player','ruth','nina','lena','sophie','officer','george'],
-    person:['none','mia-counter','mia-table','mia-studio','ruth','nina','nina-grocery','mia-gazebo','sophie-workshop','sophie-gazebo'],
-    prop:['coffee','post-parcel','studio-parcel','gazebo-books','gazebo-camera','workshop-foreground',
-      'gazebo-parking-plan','gallery-map','gallery-poster','gallery-ruth','gallery-flowers','gallery-bell','gallery-george','album-print'],
-    device:['none','mail-unread','sms-unread'],
-    photo:['none','old-gazebo','alex-gazebo'],
-    map:['town-map']
-  };
-  const defaultAlbum = [
-    {id:'phone-booth-1985',name:'Девушка у будки'},
-    {id:'phone-booth-back',name:'Оборот снимка'},
-    {id:'phone-booth-bird-detail',name:'Птица на старом снимке'},
-    {id:'phone-booth-place-today',name:'Фотография Алекса на площади'},
-    {id:'station-1985',name:'Архивный снимок Джорджа'},
-    {id:'station-lamps-detail',name:'Два фонаря'},
-    {id:'station-then-and-now',name:'Тогда и сейчас'},
-    {id:'station-today',name:'Площадь сегодня'},
-    {id:'two-phone-booths',name:'Две будки'},
-    {id:'young-ruth-closeup',name:'Девушка с чемоданом'},
-    {id:'grocery-phone-booth',name:'Снимок Лены'},
-    {id:'old-gazebo',name:'Старый снимок беседки'},
-    {id:'alex-gazebo',name:'Фотография Алекса'},
-    {id:'sophie-notice',name:'Объявление о парковке'},
-    {id:'sophie-path',name:'Вход на тропу'},
-    {id:'sophie-draft',name:'Первый набросок Софи'},
-    {id:'sophie-final',name:'Исправленное предложение Софи'},
-    {id:'school-bell-clue',name:'Снимок полицейского'},
-    {id:'school-bell-before',name:'Вчерашний снимок Нины'},
-    {id:'school-bell-station-box',name:'Снимок школьного стола'},
-    {id:'school-bell-open-box',name:'Ящик Джорджа'},
-    {id:'school-bell-george',name:'Джордж у двери вокзала'}
-  ];
+  const resources=typeof module!=='undefined'?require('./town-resources'):TownResources;
+  const {art,album:defaultAlbum}=resources;
   const album = project => project.album ?? defaultAlbum;
   const photos = line => line.photos ?? (line.photo && line.photo!=='none'?[line.photo]:[]);
   const comparisonLabels = part => ['Тогда','Сейчас'].map((fallback,i)=>part?.compareLabels?.[i]?.trim() || fallback);
@@ -430,7 +397,8 @@ const TownModel = (() => {
           continue;
         }
         if(!Number.isSafeInteger(id)||id<1||seen.has(id))throw Error(path+' · недопустимый или повторный ID '+id);
-        if(id<first && previous.get(id)!==person.id)throw Error(path+' · ID уже зарезервирован: '+id);
+        if(id<first && previous.get(id)!==person.id && old?.publication?.reserved?.placements?.[id]!==person.id)
+          throw Error(path+' · ID уже зарезервирован: '+id);
         if(importing)next=Math.max(next,id+1);
         if(id>=next || !Number.isSafeInteger(next))throw Error(path+' · проверьте счётчик ID.');
         seen.add(id);
@@ -497,7 +465,7 @@ const TownModel = (() => {
     const photoIds=new Set();
     for(const entry of albumRows){
       if(!entry || typeof entry.id!=='string' || !entry.id || photoIds.has(entry.id) || !entry.name?.trim())fail('Фотоальбом','Проверьте название и идентификатор снимка.');
-      if(!(draft && entry.path && !entry.sha256) && !defaultAlbum.some(item=>item.id===entry.id) && (typeof entry.data!=='string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(entry.data)))fail('Фотоальбом','Отсутствует изображение JPEG.');
+      if(!(draft && entry.path && !entry.sha256) && !defaultAlbum.some(item=>item.id===entry.id) && !resources.file(entry) && (typeof entry.data!=='string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(entry.data)))fail('Фотоальбом','Отсутствует изображение JPEG.');
       if(entry.inscription!==undefined && typeof entry.inscription!=='string')fail('Фотоальбом','Надпись на обороте должна быть текстом.');
       photoIds.add(entry.id);
     }
@@ -511,7 +479,7 @@ const TownModel = (() => {
     placementIds(p,old);
     entities(p,(t,r)=>{
       if(!Number.isSafeInteger(r.id)||r.id<1||ids[t].has(r.id)) fail(t,'Недопустимый или повторный ID '+r.id);
-      if(old && r.id<(old.next[t]||1) && !previous[t].has(r.id)) fail(t,'ID уже зарезервирован: '+r.id);
+      if(old && r.id<(old.next[t]||1) && !previous[t].has(r.id) && !old.publication?.reserved?.[t]?.[r.id]) fail(t,'ID уже зарезервирован: '+r.id);
       ids[t].add(r.id);
     });
     for(const t of counted) if(!Number.isSafeInteger(p.next[t]||1)||(p.next[t]||1)<=Math.max(0,...ids[t]) || old && (p.next[t]||1)<(old.next[t]||1)) fail(t,'Проверьте счётчик ID.');
@@ -713,6 +681,7 @@ const TownModel = (() => {
             line(b.phrase,bp);
             if(b.to!==0 && !own.has(b.to))fail(bp,'Переход должен вести в реплику этого диалога.');
             if(b!==n)condition(b.when,bp);
+            if(b.rehearsal!==undefined && (b===n || typeof b.rehearsal!=='string'))fail(bp,'Проверьте задачу для репетиции ответа.');
             for(const c of b.commands){
               choice(c.type,Object.keys(targetType),bp);ref(targetType[c.type],c.target,bp+' / команда #'+c.id);
             }
@@ -750,7 +719,7 @@ const TownModel = (() => {
       Object.values(v).forEach(remap);};
     remap(copy);p[type].push(copy);return copy;
   }
-  return {types,art,album,photos,comparisonLabels,boards,cover,slots,slotArea,displayGroups,exhibition,empty,phrase,area,take,byId,targetType,meetingPeople,placementRelations,placementIds,upgradePlacementIds,upgradeDraft,exerciseRows,overlaps,
+  return {types,art,album,photos,comparisonLabels,boards,cover,slots,slotArea,displayGroups,exhibition,empty,phrase,area,take,byId,targetType,meetingPeople,placementRelations,placementIds,upgradePlacementIds,upgradeDraft,exerciseRows,overlaps,entities,
     ownerGroup,placementGroup:ownerGroup,presetRefs,placementImpact,planPlacement,addPlacement,storyScope,storyResults,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
 })();
 if(typeof module!=='undefined') module.exports=TownModel;

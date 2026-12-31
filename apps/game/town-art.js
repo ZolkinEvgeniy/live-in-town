@@ -1,27 +1,13 @@
 /* Both clients use the same frame coordinates and PNG catalog. */
 const TownArt = (() => {
   const assetRoot = new URL('art/', document.currentScript.src);
-  const scenes = {home:'home', counter:'cafe-counter', table:'cafe-window', pickup:'post', studio:'photolab'};
-  const images = {
-    ...Object.fromEntries(Object.keys(townLayers.scenes.exhibition.layers).map(key=>[key,['exhibition',key]])),
-    'mia-counter':['cafe-counter','mia'], 'mia-table':['cafe-window','mia'], 'mia-studio':['photolab','mia'],
-    'mia-gazebo':['gazebo','mia'], 'gazebo-books':['gazebo','books'], 'gazebo-camera':['gazebo','camera'],
-    'sophie-gazebo':['gazebo','sophie'],
-    'gazebo-parking-plan':['gazebo','parking-plan'],
-    'sophie-workshop':['workshop','sophie'], 'workshop-foreground':['workshop','foreground'],
-    coffee:['cafe-counter','coffee'], 'post-parcel':['post','parcel'], 'studio-parcel':['photolab','parcel'],
-    'nina-grocery':['grocery','nina'], ruth:['library-counter','ruth'], nina:['library-reading-room','nina'],
-    'mail-unread':['home','mail-unread'], 'sms-unread':['home','sms-unread']
-  };
-  const portraits = {mia:'mia', barista:'barista', clerk:'clerk', player:'alex', ruth:'ruth', nina:'nina', lena:'lena', sophie:'sophie', officer:'officer', george:'george'};
   const src = file => new URL(file, assetRoot).href;
   function frame(key) {
-    return key === 'town-map' ? townLayers.map : townLayers.scenes[scenes[key] || key];
+    return TownResources.byId.get((key==='town-map'?'map/':'scene/')+key)?.sheet || townLayers.scenes[key];
   }
   function location(image) {
-    if (!Object.hasOwn(images,image)) return null;
-    const [scene,key]=images[image];
-    const canvas=townLayers.scenes[scene], layer=canvas.layers[key];
+    const {sheet:canvas,sprite:layer}=TownResources.sprites.get(image)??{};
+    if(!layer)return null;
     const viewport=canvas.viewport || {x:0,y:0,width:canvas.width,height:canvas.height};
     return {
       file:layer.file,
@@ -86,9 +72,10 @@ const TownArt = (() => {
     background.width=info.width;background.height=info.height;
     background.className='art-background';background.alt='';
     const fullFrame=layers.map(item=>info.layers?.[item.image]).find(layer=>layer?.fullFrame);
-    const backdrop=backdropFile?.data || src(fullFrame?.file||info.background);
-    background.style.opacity=backdropFile && !backdropFile.data?'0.18':'';
-    background.title=backdropFile && !backdropFile.data?'Ожидается фон · '+backdropFile.path:'';
+    const custom=backdropFile?.data || (TownResources.file(backdropFile) && src(TownResources.file(backdropFile)));
+    const backdrop=custom || src(fullFrame?.file||info.background);
+    background.style.opacity=backdropFile && !custom?'0.18':'';
+    background.title=backdropFile && !custom?'Ожидается фон · '+backdropFile.path:'';
     if(background.src!==backdrop)background.src=backdrop;
     const ordered=[...layers].sort((a,b)=>(a.layer??1)-(b.layer??1));
     let stands;
@@ -160,7 +147,7 @@ const TownArt = (() => {
   function avatar(key) {
     const img=document.createElement('img');
     img.className='avatar';img.alt='';
-    img.src=src('portraits/'+(portraits[key]||portraits.player)+'.png');
+    img.src=src((TownResources.byId.get('portrait/'+key)??TownResources.byId.get('portrait/player')).file);
     return img;
   }
   function inscription(entry) {
@@ -168,9 +155,10 @@ const TownArt = (() => {
   }
   function photo(entry) {
     const file=townLayers.photos?.[entry.id];
-    if(!file?.file && !entry.data)return null;
+    const source=entry.data || TownResources.file(entry) && src(TownResources.file(entry)) || file?.file && src(file.file);
+    if(!source)return null;
     const img=document.createElement('img');
-    img.className='dialog-photo';img.alt=file?.alt||entry.name;img.src=file?.file?src(file.file):entry.data;
+    img.className='dialog-photo';img.alt=file?.alt||entry.name;img.src=source;
     return img;
   }
   return {render,place,location,propArea,avatar,photo,inscription,src,pinPhotos};

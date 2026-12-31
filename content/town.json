@@ -3399,7 +3399,11 @@
           },
           {
             "quest": 13,
-            "stage": "accepted"
+            "stage": "active"
+          },
+          {
+            "quest": 39,
+            "stage": "new"
           }
         ]
       },
@@ -4170,6 +4174,7 @@
             "answers": [
               {
                 "id": 56,
+                "rehearsal": "Поздоровайся и спроси, есть ли корица.",
                 "phrase": {
                   "en": "Hi. Do you have any cinnamon?",
                   "ru": "Здравствуйте. У вас есть корица?",
@@ -4199,6 +4204,7 @@
             "answers": [
               {
                 "id": 57,
+                "rehearsal": "Попроси маленький пакетик молотой корицы.",
                 "phrase": {
                   "en": "Ground cinnamon, please. A small packet.",
                   "ru": "Молотую, пожалуйста. Маленький пакетик.",

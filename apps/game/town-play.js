@@ -10,8 +10,10 @@
   const editedProject=townStandalone && TownModel.readBrowserProject(localStorage,townProject,ninaCheckoutUpdate);
   let draft;
   try{if(preview && parent!==window && parent.townPreview?.token===preview)draft=parent.townPreview;}catch{}
-  const project=TownModel.playable(draft?.draft || (preview && read('town.draft.'+preview)) || editedProject || townProject);
-  let snapshot=read(key),game=TownEngine.create(project,snapshot?.world);
+  const sourceProject=TownModel.playable(draft?.draft || (preview && read('town.draft.'+preview)) || editedProject || townProject);
+  const createGame=world=>TownEngine.create(sourceProject,world,{preview:Boolean(preview)});
+  let snapshot=read(key),game=createGame(snapshot?.world),project=game.project;
+  const unreadIn=type=>project[type].some(m=>game.s[type][m.id] && !game.s[type][m.id].read);
   let learningError='',lastLine='';
   function reportLearningError(error){
     learningError='Учебный прогресс не сохранён';
@@ -209,7 +211,7 @@
           add('resume','Продолжить · '+q.name,null,()=>begin('quests',q.id));
       }
       if(game.s.scene===1)for(const d of project.devices){
-        const unread=Object.values(game.s[d.kind]).some(s=>!s.read);
+        const unread=unreadIn(d.kind);
         add('device',d.name,d.area,()=>d.kind==='sms'?openPhone():show(d.kind),{layer:d.layer,image:unread?d.image:'none',visual:d.visual,unread});
       }
       for(const p of project.people){
@@ -351,6 +353,56 @@
     confirm.disabled=!chosen;
     selection.append(confirm,button('Выйти',leave));
   }
+  async function conversations(){
+    const body=modal('Мои разговоры');
+    const page=el('section','rehearsal','Загружаем разговоры…');
+    body.append(page);
+    try{
+      const db=await learning,groups=await db.conversations();
+      page.replaceChildren(el('h3','','Разговор с пропущенной ролью'));
+      if(!groups.length)page.append(el('p','muted','Здесь появятся знакомые реплики после встреч в городе.'));
+      for(const {title,steps} of groups){
+        const pending=steps.findIndex(s=>s.pending);
+        const start=pending>=0?pending:Math.max(0,steps.findIndex(s=>!s.last));
+        const repeat=steps.filter(s=>s.repeat);
+        page.append(button((pending>=0 || start?'Продолжить · ':'')+title,()=>play(steps,start),'primary'));
+        if(repeat.length && pending<0)page.append(button('Повторить трудные реплики · '+repeat.length,()=>play(repeat,0)));
+      }
+      function play(steps,index){
+        silence();
+        const step=steps[index];
+        if(!step){
+          const rated=steps.filter(s=>s.last);
+          page.replaceChildren(el('h3','','Репетиция завершена'),el('p','','Ответ до образца · '+rated.filter(s=>s.last.beforeModel).length+
+            ' из '+rated.length+'. С подсказкой · '+rated.filter(s=>s.last.help).length+'.'),
+            button('Мои разговоры',conversations),button('К компьютеру',()=>$('modal').close(),'primary'));
+          return;
+        }
+        page.replaceChildren(el('small','meta','Реплика '+(index+1)+' из '+steps.length),lineCard(step.cue),
+          el('strong','',step.task));
+        const row=el('div','actions');
+        function option(text,action){
+          row.append(button(text,async()=>{
+            for(const b of row.children)b.disabled=true;
+            try{
+              const next=await db.rehearse(step.id,action);
+              if(!page.isConnected || !$('modal').open)return;
+              steps[index]=next;
+              play(steps,next.pending?index:index+1);
+            }catch(error){reportLearningError(error);page.append(button('Открыть заново',conversations));}
+          }));
+        }
+        if(step.model){
+          page.append(el('p','meta','Образец'),lineCard(step.model),el('p','','Как получилось?'));
+          option('Легко','easy');option('С трудом','hard');
+        }else{
+          page.append(el('p','muted','Ответьте вслух и сверьтесь с образцом. Микрофон не нужен.'));
+          option('Я ответил · сверить','spoken');option('Нужна подсказка','help');
+        }
+        page.append(row);
+      }
+    }catch(error){reportLearningError(error);page.textContent='Не удалось открыть разговоры.';}
+  }
   function device(panel){
     const mail=screen.kind==='mail',list=mail?project.mail:project.sms;
     title(panel,mail?'КОМПЬЮТЕР':'ТЕЛЕФОН',mail?'FreeMail':'Сообщения');
@@ -364,7 +416,9 @@
       b.append(TownArt.avatar(person(r.person).avatar),text);menu.append(b);
     }
     if(!menu.children.length)menu.append(el('p','muted','Сообщений пока нет.'));
-    panel.append(menu,button('Закрыть',leave,'back'));
+    panel.append(menu);
+    if(mail)panel.append(button('Мои разговоры',conversations));
+    panel.append(button('Закрыть',leave,'back'));
   }
   function letter(panel){
     const m=find(project.mail,screen.id);
@@ -626,7 +680,7 @@
     else if(screen.kind==='display')displayPanel(panel,view.group,list);
     if(screen.kind==='card')exhibitPanel(panel,find(collection.cards,screen.id),all);
     $('phone').onclick=openPhone;
-    const unread=Object.values(game.s.sms).some(m=>!m.read);
+    const unread=unreadIn('sms');
     $('phone').classList.toggle('unread',unread);
     $('phone').setAttribute('aria-label',unread?'Телефон, есть непрочитанные сообщения':'Телефон');
     if(screen.kind==='exercise')exercisePanel(panel);
@@ -667,7 +721,8 @@
   $('journal').onclick=()=>{
     const body=modal('Журнал');
     const entries=game.s.journal.filter(j=>j.text).reverse().map(j=>({
-      text:j.text,stage:find(project.quests,j.id)?game.stage(j.id):'unavailable'
+      text:j.text,stage:find(project.quests,j.id) || game.stage(j.id)==='done'?game.stage(j.id):
+        game.hidden.has(find(sourceProject.quests,j.id)?.group)?'paused':'unavailable'
     }));
     if(!entries.length)body.append(el('p','muted','Здесь появятся принятые поручения.'));
     const statuses={new:'Принято',active:'В процессе',paused:'На паузе',done:'Закончено',unavailable:'Недоступно в этой версии'};
@@ -694,6 +749,7 @@
   $('stories').onclick=()=>{
     const body=modal('Сюжеты'),entries=game.storyEntries();
     for(const group of project.groups){
+      if(game.hidden.has(group.id))continue;
       const options=entries.filter(entry=>entry.group===group.id);
       const section=el('section','menu');
       section.append(el('h3','',group.name));
@@ -729,9 +785,9 @@
       ...histories.map(h=>[h.id,h.name])]);
     body.append(button('Запустить в тестовом сохранении',()=>{
       const preset=histories.find(h=>h.id===history.value);
-      const test=TownEngine.createSceneTest(project,Number(destination.value),history.value==='current'?game.s:undefined,preset);
+      const test=TownEngine.createSceneTest(sourceProject,Number(destination.value),history.value==='current'?game.s:undefined,preset);
       if(preview){
-        game=test;underPhone=null;$('modal').close();show('world');return;
+        game=test;project=game.project;underPhone=null;$('modal').close();show('world');return;
       }
       const token='scene-launch';
       try{
@@ -754,7 +810,7 @@
       body.replaceChildren(el('p','','Сбросить прогресс этого прохождения?'),button('Сбросить',async event=>{
         event.currentTarget.disabled=true;
         try{await (await learning).reset();}catch(error){reportLearningError(error);}
-        silence();game=TownEngine.create(project);underPhone=null;$('modal').close();show('world');
+        silence();game=createGame();project=game.project;underPhone=null;$('modal').close();show('world');
       },'primary'),button('Отмена',()=>$('modal').close()));
     });body.append(reset);
   };

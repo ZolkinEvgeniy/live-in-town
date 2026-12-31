@@ -11,7 +11,9 @@ function learningData() {
   const {sources,sourceId}=require('../apps/editor/author-model');
   const ids=new Set(data.dictionary.examples.filter(e=>e.source).map(e=>sourceId(e.source)));
   // Только текст источника. Сюжетные команды в учебный модуль не передаются.
-  data.lines=sources(readTown()).filter(l=>l.group===data.training.storyGroupId || ids.has(l.id));
+  const lines=sources(readTown());
+  for(const line of lines)if(line.rehearsal)ids.add(sourceId({...line.source,answer:undefined}));
+  data.lines=lines.filter(l=>l.group===data.training.storyGroupId || ids.has(l.id) || l.rehearsal);
   return {...data, version:revision(data)};
 }
 const learningBundle = () => 'const townLearningData = ' + JSON.stringify(learningData()) + ';\n';

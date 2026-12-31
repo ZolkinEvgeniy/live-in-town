@@ -169,6 +169,9 @@ dialog::backdrop { background: #352a2290; }
 dialog header { display: flex; justify-content: space-between; align-items: center; }
 dialog header h2 { margin: 0; }
 #modal-body { margin-top: 10px; }
+.rehearsal { display:grid; gap:12px; }
+.rehearsal > :is(h3,p) { margin:0; }
+.rehearsal .actions { display:flex; flex-wrap:wrap; gap:8px; }
 #modal-body label { display: block; margin: 9px 0; }
 #inspector { margin: 10px; padding: 12px; }
 #inspector select { padding: 6px; max-width: 100%; }

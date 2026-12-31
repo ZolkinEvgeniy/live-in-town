@@ -205,7 +205,7 @@ const AuthorStudio=(()=>{
       dest.push(plan.card?{card:inverse}:{changes:inverse});
       if(dest.length>10)dest.shift();
       state.town=next;
-      if(managed)touch();else serial++;
+      if(!townStandalone || managed)touch();else serial++;
       bridge.operation(next,plan.card);
       if(mode!=='project')render();
       return true;
@@ -352,7 +352,7 @@ const AuthorStudio=(()=>{
       }
       status();
     }
-    async function save(publish=false){
+    async function save(publish=false,story){
       if(rendering)return;
       if(resolveEdits())return;
       rendering=true;nav.inert=true;root.inert=true;main.inert=true;$('save').disabled=true;
@@ -360,23 +360,25 @@ const AuthorStudio=(()=>{
         clearTimeout(autosave);
         state.town=bridge.project();
         if(townStandalone){
-          if(publish)throw Error('Для публикации в файлы проекта запустите npm start');
+          if(publish || story)throw Error('Для публикации в файлы проекта запустите npm start');
           const latest=await fetchState();
           if(latest.revision!==server.revision){await backup();return conflict(latest);}
           const value=copy(info());await storage('working',value);server.saved=value;server.revision=value.at;
         }else{
+          await TownPublishingUI.upload(state.town);
           const res=await fetch('../api/author',{method:'PUT',headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({revision:server.revision,base:server.base,state,publish})});
+            body:JSON.stringify({revision:server.revision,base:server.base,state,publish,story})});
           if(res.status===409){await backup();return conflict(await fetchState());}
           if(!res.ok)throw Error(await res.text());
           server={...server,...await res.json()};
-          if(publish){
-            server=await fetchState();live=server.live;applyState(copy(server.saved.state));
-            bridge.published(live.town);undo=[];redo=[];checked.clear();
+          if(publish || story){
+            server=await fetchState();live=server.live;bridge.published(live.town);
+            applyState(copy(server.saved.state));undo=[];redo=[];checked.clear();
           }
         }
-        dirty=false;managed=true;bridge.saved();await storage?.(recovery,null);
-        render();notice(publish?'Редакция опубликована':'Рабочая редакция сохранена. Игра не изменилась.');
+        dirty=false;managed=true;bridge.saved();editions.refreshCard();await storage?.(recovery,null);
+        render();notice(publish?'Редакция опубликована':story?'Состояние истории обновлено':'Рабочая редакция сохранена. Игра не изменилась.');
+        return true;
       }catch(e){notice(e.message,true);await backup();}
       finally{rendering=false;nav.inert=false;root.inert=false;main.inert=false;$('save').disabled=false;}
     }
@@ -421,6 +423,12 @@ const AuthorStudio=(()=>{
       const next={draft:'testing',testing:'ready',ready:'published'}[state.phase];
       const action=async()=>{
         if(critical.length && next!=='testing')throw Error('Сначала исправьте критические ошибки');
+        if(next==='ready' && !state.releaseIds?.length){
+          const candidate=copy(release.town);
+          for(const {id} of candidate.groups)
+            if(TownPublishing.compatibility(live.town,candidate,id).kind==='review')
+              TownPublishing.advance(candidate,live.town,id,state.continuations?.[id]);
+        }
         if(next==='published'){
           if(!confirm('Обновить действующие файлы словаря, тренажёра и проекта этой редакцией?'))return;
           dialog.close();await save(true);
@@ -433,7 +441,7 @@ const AuthorStudio=(()=>{
         bar(phases[state.phase],small('Изменено объектов · '+diff.length),small('Критических ошибок · '+critical.length)),
         bar(button('Открыть проблемы',()=>{dialog.close();switchTo('issues');}),button('Предпросмотр проекта',test),
           next && primary(next==='published'?'Опубликовать':'Перевести · '+phases[next],action)),
-        ...critical.map(x=>text(x.message)),...diff);
+        ...(state.releaseIds?.length?[]:editions.policies(live,state)),...critical.map(x=>text(x.message)),...diff);
     }
 
     function openStoryCard(type,id,part){
@@ -2557,7 +2565,8 @@ const AuthorStudio=(()=>{
             item.append(details('Сравнить',conflict,compareBox(c.base,current,c.value)));
             if(['photo','background'].includes(c.type)){
               const existing=A.tables(state)[c.type].find(r=>r.id===c.key);
-              for(const image of [existing?.data,assets.get(existing?.path??c.value?.path)?.data])if(image){
+              const file=TownResources.file(existing);
+              for(const image of [existing?.data || file && TownArt.src(file),assets.get(existing?.path??c.value?.path)?.data])if(image){
                 const pic=el('img','au-image');pic.src=image;pic.alt='Изображение пакета';item.append(pic);
               }
             }
@@ -2756,7 +2765,7 @@ const AuthorStudio=(()=>{
       nav.replaceChildren(...Object.entries({project:'Проект',dictionary:'Словарь',import:'Импорт',issues:'Проблемы'}).map(([k,v])=>{
         const node=button(v,()=>switchTo(k),mode===k?'au-on':'');
         node.setAttribute('aria-pressed',mode===k);return node;
-      }),summary);
+      }),button('Выпуск историй',editions.list),button('Ресурсы',editions.resources),summary);
       root.replaceChildren();redraw=null;
       if(project){operationHistory();if(managed)status();else{updateChanges();message.textContent='';}return;}
       status();
@@ -2771,6 +2780,8 @@ const AuthorStudio=(()=>{
       if(mode==='import')importPanel();
       if(mode==='issues')issuePanel();
     }
+    const editions=TownPublishingUI.create({el,box,bar,small,text,button,primary,select,field,tick,details,modal,input,guard,
+      read:()=>({state,server,live}),save,test,openStoryCard,publication,phases,differences,edit:()=>{bridge.replace(state.town);touch();}});
     let redraw;
     try{storage=await cache();}catch{notice('Локальные копии недоступны',true);}
     await refresh();current=get(state.dictionary.meanings,settings.current)?.id;
@@ -2796,13 +2807,14 @@ const AuthorStudio=(()=>{
     window.addEventListener('pagehide',rememberPlace);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberPlace();});
     if(await storage?.(recovery))notice('Есть локальные изменения. Сравните их в разделе «Копии».');
-    return {markup,save,refresh,preview,removalBlocked,canSaveTown,version,commitOperation,operationHistory,storyAction,
-      manages:()=>managed || mode!=='project',
+    return {editions,markup,save,refresh,preview,removalBlocked,canSaveTown,version,commitOperation,operationHistory,storyAction,
+      manages:()=>!townStandalone || managed || mode!=='project',
       projectChanged(){
         state.town=bridge.project();
         // Автор мог удалить созданную карточку обычной кнопкой в форме.
         undo=undo.filter(entry=>!entry.card || get(state.town[entry.card.type],entry.card.row.id));
-        if(managed)touch();else serial++;
+        if(!townStandalone || managed)touch();else serial++;
+        editions.refreshCard();
       }};
   }
   return {mount};

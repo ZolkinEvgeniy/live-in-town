@@ -1,7 +1,7 @@
 // Сцена определяет место, факт — сюжетное последствие. Попытка принадлежит игре.
 const TownExercise=(()=>{
   'use strict';
-  function create({state,scenes,test,stage,finish}){
+  function create({state,scenes,test,stage,finish,paused,begin}){
     const games=new Map(),locations=new Map();
     for(const scene of scenes){
       const rows=[...scene.exercises??[]].sort((a,b)=>a.id-b.id);
@@ -48,6 +48,7 @@ const TownExercise=(()=>{
     }
     function reset(leaving=false){
       for(const [key,attempt] of Object.entries(state.exerciseAttempts??{})){
+        if(paused?.has(Number(key)))continue;
         const ex=games.get(Number(key))?.ex;
         if(!ex || !saved(ex) || stage(ex.quest)==='done' || (!attempt.bookmarked && ex.onExit==='restart'))
           delete state.exerciseAttempts[key];
@@ -70,6 +71,7 @@ const TownExercise=(()=>{
       delete attempt.suspended;
       if(bookmarked)attempt.bookmarked=true;
       (state.exerciseAttempts??={})[id]=attempt;
+      begin?.(ex);
       return {kind:'exercise',id,origin:state.scene,quest:ex.quest};
     }
     function active(view){

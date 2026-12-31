@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const {root,read,bundle,townBundle,assetsBundle,artDir,images} = require('./project');
+const {root,read,readTown,bundle,townBundle,assetsBundle,artDir,images} = require('./project');
 
 const output = path.join(root,'dist');
 const stage = path.join(root,'dist.tmp');
@@ -20,7 +20,7 @@ fs.writeFileSync(path.join(game,'lines.js'),bundle(read()));
 fs.writeFileSync(path.join(game,'town-data.js'),townBundle(true));
 fs.writeFileSync(path.join(game,'learning-data.js'),require('./learning-data').learningBundle());
 fs.writeFileSync(path.join(game,'town-assets.js'),assetsBundle());
-for(const file of images){
+for(const file of [...images,...require('./resources').verify(root,readTown())]){
   const target=path.join(game,'art',file);
   fs.mkdirSync(path.dirname(target),{recursive:true});
   fs.copyFileSync(path.join(artDir,file),target);

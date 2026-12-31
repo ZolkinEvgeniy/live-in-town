@@ -86,11 +86,64 @@ const TownLearning = ((Catalog,Store,Dictionary) => {
         }
       }
     });
+    // У репетиции есть только учебные тексты и свой ключ в профиле.
+    // При изменении фраз новый образец откроется после встречи с ним.
+    const exchanges=new Map();
+    for(const answer of tables.lines.values())if(answer.rehearsal){
+      const {kind,id,node}=answer.source,cue=tables.lines.get(Catalog.sourceId({kind,id,node}));
+      if(!cue)continue;
+      const signature=JSON.stringify([cue.en,answer.en,answer.rehearsal]);
+      exchanges.set(answer.id,{id:'rehearsal/'+answer.id,conversation:kind+'/'+id,cue,answer,signature});
+    }
+    function exchangeStep({cue,answer},row){
+      return copy({id:answer.id,cue,task:answer.rehearsal,seen:row.seen,
+        last:row.last,pending:row.pending,model:row.pending?answer:null,
+        repeat:row.last?.help || row.last?.selfRating==='hard'});
+    }
+    function conversations(){
+      return run(['state'],false,async tx=>{
+        const groups=new Map();
+        for(const row of await tx.rows('state')){
+          const item=exchanges.get(row.answerId);
+          if(!item || item.signature!==row.signature)continue;
+          const {conversation,cue}=item;
+          if(!groups.has(conversation))groups.set(conversation,{title:cue.title,steps:[]});
+          groups.get(conversation).steps.push(exchangeStep(item,row));
+        }
+        for(const g of groups.values())g.steps.sort((a,b)=>a.seen-b.seen || a.id.localeCompare(b.id));
+        return [...groups.values()];
+      });
+    }
+    function rehearse(answerId,action){
+      return run(['state'],true,async tx=>{
+        const item=exchanges.get(answerId),row=item && await tx.get('state',item.id);
+        check(row && row.signature===item.signature,'Сначала откройте реплику в игре');
+        if(action==='spoken'||action==='help'){
+          check(!row.pending,'Образец уже открыт');
+          row.pending={beforeModel:action==='spoken',help:action==='help'};
+        }else{
+          check(row.pending && ['easy','hard'].includes(action),'Сначала откройте образец');
+          row.last={...row.pending,selfRating:action,at:Date.now()};
+          delete row.pending;
+        }
+        tx.put('state',row);
+        return exchangeStep(item,row);
+      });
+    }
     function encounter(lines) {
       const examples = lines.flatMap(({source,phrase})=>catalog.examplesFor(source,phrase));
-      if (!examples.length) return Promise.resolve([]);
+      const shown=lines.map(({source,phrase})=>{
+        const item=exchanges.get(Catalog.sourceId(source));
+        if(item && phrase?.en===item.answer.en && lines.some(l=>
+          Catalog.sourceId(l.source)===item.cue.id && l.phrase?.en===item.cue.en))return item;
+      }).filter(Boolean);
+      if (!examples.length && !shown.length) return Promise.resolve([]);
       const now = Date.now();
-      return run(['encounters','progress'],true,async tx => {
+      return run(['encounters','progress','state'],true,async tx => {
+        for(const {id,answer,signature} of shown){
+          const old=await tx.get('state',id);
+          if(old?.signature!==signature)tx.put('state',{id,answerId:answer.id,signature,seen:now});
+        }
         const ids = new Set();
         for (const e of examples) {
           const old = await tx.get('encounters',e.id);
@@ -312,7 +365,7 @@ const TownLearning = ((Catalog,Store,Dictionary) => {
       return run([table],false,tx=>tx.rows(table,index,key));
     };
     return {
-      version,encounter,mark,start,record,checkpoint,finish,rows,
+      version,encounter,conversations,rehearse,mark,start,record,checkpoint,finish,rows,
       dictionary:()=>run(['state','progress','encounters'],false,readProfile).then(dictionary),
       toggleMark:(id,status,exampleId)=>mark(id,status,exampleId,true),
       select,clearSelection:()=>run(['state'],true,tx=>{clearSelection(tx);}),

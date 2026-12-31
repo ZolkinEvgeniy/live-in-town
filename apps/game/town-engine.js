@@ -1,9 +1,11 @@
-const TownEngine = ((Exercise) => {
+const TownEngine = ((Exercise,Release) => {
   const get = (rows,id) => rows.find(row=>row.id===id);
-  function create(project,saved) {
+  function create(source,saved,{preview=false}={}) {
+    const s=saved?.version===1 ? structuredClone(saved) : {version:1,scene:1,quests:{},sms:{},mail:{},flags:{},addresses:{},positions:{},executed:{},queue:{},tick:0,journal:[],log:[],automatic:null};
+    const {project,hidden,paused}=Release.forPlayer(source,s,preview);
+    const remember=(id,event)=>{if(!preview)Release.remember(source,s,id,event);};
     const quests=[...project.quests].sort((a,b)=>a.id-b.id);
     const resultSources=new Map(project.groups.flatMap(g=>(g.results??[]).map(r=>[r.id,r.source])));
-    const s=saved?.version===1 ? structuredClone(saved) : {version:1,scene:1,quests:{},sms:{},mail:{},flags:{},addresses:{},positions:{},executed:{},queue:{},tick:0,journal:[],log:[],automatic:null};
     const getQuest=id=>s.quests[id] ||= {stage:'new',accepted:null};
     const stage=id=>s.quests[id]?.stage || 'new';
     function test(c,sceneId=s.scene) {
@@ -52,13 +54,14 @@ const TownEngine = ((Exercise) => {
     function accept(id,source) {
       const q=get(project.quests,id);
       if(!q || stage(id)==='done')return;
+      remember(q.group,'quests/'+id);
       const progress=getQuest(id);
       if(!progress.accepted){progress.accepted=source;record(q);}
     }
     // Условия одного прохода видят одинаковые стадии. Одновременные записи
     // попадают в журнал по ID, порядок команд автора при этом сохраняется.
     function settleStages(){
-      const seen=new Set();
+      const seen=new Map(),history=[];
       for(;;){
         const changes=[];
         for(const q of quests){
@@ -72,9 +75,13 @@ const TownEngine = ((Exercise) => {
         const key=quests.map(q=>stage(q.id)).join(',');
         if(seen.has(key) || seen.size>4*quests.length+16){
           const reason=seen.has(key)?'Цикл условий паузы':'Не удалось стабилизировать стадии';
-          throw Error(reason+' · задания '+changes.map(([q])=>'№'+q.id).join(', '));
+          const ids=[...new Set(history.slice(seen.get(key)??0).flat())].sort((a,b)=>a-b);
+          const error=Error(reason+' · задания '+ids.map(id=>'№'+id).join(', '));
+          error.stages={repeated:seen.has(key),ids};
+          throw error;
         }
-        seen.add(key);
+        seen.set(key,history.length);
+        history.push(changes.map(([q])=>q.id));
         for(const [q,next] of changes){
           if(stage(q.id)==='new')record(q);
           getQuest(q.id).stage=next;
@@ -131,7 +138,7 @@ const TownEngine = ((Exercise) => {
         .sort((a,b)=>Number(!!s.positions['quests/'+b.id])-Number(!!s.positions['quests/'+a.id]) || meetingOrder(a,b));
     }
     function allowed(type,id) {
-      if(type==='sms')return s.sms[id]?.delivered && !s.sms[id]?.done;
+      if(type==='sms')return !!get(project.sms,id) && s.sms[id]?.delivered && !s.sms[id]?.done;
       const q=get(project.quests,id);
       return q && eligible(q) && here(q);
     }
@@ -143,6 +150,7 @@ const TownEngine = ((Exercise) => {
       if(!allowed(type,id))return false;
       const owner=get(project[type],id), d=owner.dialog,key=type+'/'+id;
       if(!d)return false;
+      remember(owner.group,type+'/'+id);
       if(owner.mode==='scene')(s.automatic??={})[id]=true;
       if(type==='sms')s.sms[id].read=true;
       else if(stage(id)==='new'){getQuest(id).stage='active';record(owner);}
@@ -227,6 +235,8 @@ const TownEngine = ((Exercise) => {
     }
     const exercise=Exercise.create({
       state:s,scenes:project.scenes,test,stage,
+      paused:paused.exercises,
+      begin:ex=>remember(Release.group(project,'exercises',ex)),
       finish(ex){
         getQuest(ex.quest).stage='done';
         record(get(project.quests,ex.quest));
@@ -309,6 +319,7 @@ const TownEngine = ((Exercise) => {
     function readMail(id,agree=false){
       const m=get(project.mail,id), status=s.mail[id];
       if(s.scene!==1 || !status || !m)return false;
+      remember(m.group,'mail/'+id);
       status.read=true;
       if(agree && m.target && !status.accepted){accept(m.target,'mail/'+id);status.accepted=true;}
       settle();return true;
@@ -316,20 +327,21 @@ const TownEngine = ((Exercise) => {
     if(s.scene!==0 && !get(project.scenes,s.scene))s.scene=project.sceneRedirects?.[s.scene] || 1;
     for(const key of Object.keys(s.positions)){
       const [type,id]=key.split('/'), d=get(project[type]||[],Number(id))?.dialog;
+      if(!d && paused[type]?.has(Number(id)))continue;
       if(!d || type==='quests' && stage(Number(id))==='done')delete s.positions[key];
       else if(d.version!==s.positions[key].version || !get(d.nodes,s.positions[key].node))
         s.positions[key]={node:startNode(d),version:d.version,choices:[],pending:[],...(s.positions[key].bookmarked?{bookmarked:true}:{})};
     }
     resetDialogs();exercise.reset();
-    for(const id of Object.keys(s.mail))if(!get(project.mail,+id))delete s.mail[id];
-    for(const id of Object.keys(s.sms))if(!get(project.sms,+id))delete s.sms[id];
+    for(const type of ['sms','mail'])for(const id of Object.keys(s[type]))
+      if(!paused[type].has(+id) && !get(source[type],+id) && !get(project[type],+id))delete s[type][id];
     if(project.retiredQuests)s.journal=s.journal.filter(j=>!project.retiredQuests.includes(j.id));
     for(const j of s.journal){const q=get(project.quests,j.id);if(q)j.text=q.journal;}
     settle();
-    return {s,storyEntries,storyView,enterStory,enterScene,restored,transition,abandon,exercise,stage,test,placement,visiblePlacement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
+    return {s,project,hidden,storyEntries,storyView,enterStory,enterScene,restored,transition,abandon,exercise,stage,test,placement,visiblePlacement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
   }
   function createSceneTest(project,destination,saved,preset){
-    const test=create(project,saved);
+    const test=create(project,saved,{preview:true});
     for(const id of preset?.acceptedMail || [])test.readMail(id,true);
     for(const id of preset?.finished || []){
       const q=get(project.quests,id);
@@ -344,5 +356,6 @@ const TownEngine = ((Exercise) => {
     return test;
   }
   return {create,createSceneTest};
-})(typeof module!=='undefined'?require('./town-exercise'):TownExercise);
+})(typeof module!=='undefined'?require('./town-exercise'):TownExercise,
+   typeof module!=='undefined'?require('./town-release'):TownRelease);
 if(typeof module!=='undefined') module.exports=TownEngine;

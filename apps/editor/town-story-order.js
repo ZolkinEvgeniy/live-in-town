@@ -9,6 +9,7 @@ const TownStoryOrder = ((model) => {
   const milestone=(type,id,stage)=>keyOf(type,id)+'/'+stage;
 
   function analyze(project,stages={},withLinks=true){
+    stages={new:'Не начато',active:'В процессе',paused:'На паузе',done:'Закончено',accepted:'Принято',delivered:'Доставлено',read:'Прочитано',...stages};
     const results=new Map(model.storyResults(project).map(r=>[r.id,r]));
     const entries=new Map(), rules=new Map(), rank=new Map();
     const byId=(type,id)=>model.byId(project[type],id);
@@ -24,18 +25,27 @@ const TownStoryOrder = ((model) => {
       addRule(key,condition,1);
       return reference(key);
     }
-    function constant(c){
+    // Невычислимые до прохождения условия остаются неизвестными. В самом
+    // разговоре известны сцена и стадия владельца, в СМС — факт прочтения.
+    function truth(c,context={},locked){
       if(!c)return true;
-      if(c.all){
-        const values=c.all.map(constant);
-        if(values.includes(false))return false;
-        if(values.every(value=>value===true))return true;
+      if(c.all || c.any){
+        const values=(c.all??c.any).map(child=>truth(child,context,locked));
+        const needed=Boolean(c.all);
+        if(values.includes(!needed))return !needed;
+        if(values.every(v=>v===needed))return needed;
+        return;
       }
-      if(c.any){
-        const values=c.any.map(constant);
-        if(values.includes(true))return true;
-        if(values.every(value=>value===false))return false;
+      if(c.scene && context.scene)return c.scene===context.scene;
+      if(c.sms && c.sms===context.sms)return c.stage!=='done';
+      const quest=c.result?results.get(c.result)?.source:c.quest;
+      const stage=c.result?'done':c.stage;
+      if(quest && quest===context.quest){
+        if(stage==='done')return false;
+        if(context.active && stage!=='accepted')return stage==='active';
+        if(context.accepted && stage==='accepted')return true;
       }
+      if(locked?.has(condition(c).key))return false;
     }
     // Conditions that can hold initially are guards, so they add no prerequisite.
     function condition(c){
@@ -85,9 +95,9 @@ const TownStoryOrder = ((model) => {
       const accepted=reference(milestone('quests',id,'accepted'),title+' · принято');
       const allowed=mode==='accept'?accepted:any(condition(when),accepted);
       // Automatic quests become active before the player visits the scene.
-      const eligible=constant(pause)===true?no:allowed;
+      const eligible=truth(pause)===true?no:allowed;
       if(['auto','scene'].includes(mode))addRule(milestone('quests',id,'active'),eligible);
-      if(constant(pause)!==false)addRule(milestone('quests',id,'paused'),every(available('quests',id,'active'),condition(pause)));
+      if(truth(pause)!==false)addRule(milestone('quests',id,'paused'),every(available('quests',id,'active'),condition(pause)));
       if(!quest.dialog||mode==='fact')continue;
       const characters=model.meetingPeople(quest);
       const place=every(scene(quest.scene),...characters.map(id=>presence(id,quest.scene)));
@@ -96,7 +106,7 @@ const TownStoryOrder = ((model) => {
         ['Сцена',name('scenes',quest.scene)],
         [mode==='accept'?'Запуск':'Условие задания',mode==='accept'?'По принятию':describe(when)],
         ['Условие открытия диалога',describe(dialogWhen)],
-        ['Условие паузы',constant(pause)===false?'':describe(pause)]
+        ['Условие паузы',truth(pause)===false?'':describe(pause)]
       ],gate);
       addRule(milestone('quests',id,'active'),opened);
       addDialogue('quests',quest,opened);
@@ -132,24 +142,38 @@ const TownStoryOrder = ((model) => {
       }
     }
 
+    function dialogue(type,owner,locked){
+      const {dialog,id}=owner,alt=dialog.alternateStart;
+      const context=type==='sms'?{sms:id}:{quest:id,scene:owner.scene,active:true,accepted:owner.mode==='accept'};
+      const delayed=type==='sms'||dialog.onExit==='restart';
+      const alternate=alt?truth(alt.when,context,locked):false;
+      function routes(line){
+        const answers=line.answers.map(a=>({a,value:truth(a.when,context,locked)}));
+        const ordinary=answers.some(({a,value})=>!a.fallback && value===true);
+        const choices=answers.length?answers.filter(({a,value})=>value!==false && !(ordinary && a.fallback)):[{a:line,value:true}];
+        const transitions=choices.map(({a,value})=>{
+          const commands=a===line?line.commands:[...line.commands,...a.commands];
+          const endsTask=!delayed && commands.some(c=>c.type==='finish' && c.target===id);
+          return {choice:a,value,to:endsTask?0:a.to,commands};
+        });
+        return {answers,transitions};
+      }
+      return {delayed,alternate,routes};
+    }
     function addDialogue(type,owner,opened){
       const {dialog,id}=owner, prefix=keyOf(type,id);
       const node=id=>prefix+'/node/'+id, finish=id=>prefix+'/exit/'+id;
-      const alternate=dialog.alternateStart, delayed=type==='sms'||dialog.onExit==='restart';
-      if(constant(alternate?.when)!==true||!alternate)addRule(node(dialog.start),opened);
-      if(alternate)addRule(node(alternate.node),every(opened,condition(alternate.when)));
+      const {alternate,delayed,routes}=dialogue(type,owner);
+      if(alternate!==true)addRule(node(dialog.start),opened);
+      if(alternate!==false)addRule(node(dialog.alternateStart.node),every(opened,condition(dialog.alternateStart.when)));
       for(const line of dialog.nodes){
-        const ordinary=line.answers.filter(answer=>!answer.fallback);
-        const transitions=line.answers.length?line.answers.filter(answer=>!answer.fallback||
-          !ordinary.some(option=>constant(option.when)===true)):[line];
-        for(const next of transitions){
-          const gate=condition(next.when), progress=every(reference(node(line.id)),gate);
-          const exit=next.to?reference(finish(next.to)):yes;
+        for(const {choice,value,to,commands} of routes(line).transitions){
+          const gate=value===true?yes:condition(choice.when),progress=every(reference(node(line.id)),gate);
+          const exit=to?reference(finish(to)):yes;
           addRule(finish(line.id),every(gate,exit));
-          if(next.to)addRule(node(next.to),progress);
+          if(to)addRule(node(to),progress);
           else if(type==='sms')addRule(milestone(type,id,'done'),progress);
           const source=delayed?every(progress,exit):progress;
-          const commands=next===line?line.commands:[...line.commands,...next.commands];
           for(const command of commands){
             const destination={
               finish:()=>milestone('quests',command.target,'done'),
@@ -224,17 +248,42 @@ const TownStoryOrder = ((model) => {
       }
       links.push(...incoming.values());
     }
-    return {entries,links};
+    // Учитываем только ещё не выполненные зависимости. У ИЛИ с рабочим
+    // выходом нет обязательного ожидания ни одной из остальных веток.
+    function waiting(){
+      const graph=new Map();
+      function collect(term,edges){
+        if(score(term)!==Infinity)return;
+        if(term.key)edges.add(term.key);
+        else for(const child of term.every??term.any)collect(child,edges);
+      }
+      for(const [key,options] of rules)if(!rank.has(key)){
+        const edges=new Set();
+        for(const rule of options)collect(rule.term,edges);
+        graph.set(key,edges);
+      }
+      return graph;
+    }
+    // Условие ИЛИ может ждать другую, временно недоступную ветку сюжета.
+    // Не называем этот цикл причиной тупика, если есть внешний вход.
+    function hasExternalStart(group){
+      function external(term){
+        if(term.key)return !group.has(term.key) && rules.has(term.key);
+        return term.every?term.every.every(external):term.any.some(external);
+      }
+      return [...group].some(key=>rules.get(key).some(rule=>external(rule.term)));
+    }
+    return {entries,links,waiting,hasExternalStart,reachable:key=>rank.has(key),describe,truth,dialogue};
   }
   // При правке словаря не пересчитываем два одинаковых графа. Фоны и альбом
   // могут занимать мегабайты и не участвуют в открытии шагов.
   const graphInput=p=>JSON.stringify([model.storyResults(p).map(r=>[r.id,r.source]),p.flags.map(f=>f.id),p.quests,p.sms,p.mail,p.people,p.addresses,
     p.scenes.map(({id,doors,exercises})=>[id,doors,exercises])]);
   // Сравниваем только сохранившиеся шаги. Для проверки не нужно строить линии графа.
-  function lostEntries(before,after){
+  function lostEntries(before,after,analysis){
     if(graphInput(before)===graphInput(after))return [];
     const old=analyze(before,{},false).entries;
-    const next=analyze(after,{},false).entries;
+    const next=(analysis??analyze(after,{},false)).entries;
     return [...next.values()].filter(e=>e.level===undefined && old.get(e.key)?.level!==undefined)
       .map(({type,id,number,group,title,kind,part})=>({type,id,number,group,title,kind,part}));
   }

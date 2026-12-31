@@ -1,5 +1,9 @@
 /* Рабочие области словаря и приёмки */
-#workspaces{display:flex;align-items:center;gap:4px;padding:0 3%;background:var(--paper);border-bottom:1px solid var(--rule)}
+.au-resource{overflow-wrap:anywhere;display:flow-root}
+.au-resource img{float:left;width:90px;height:60px;object-fit:contain;margin-right:12px}
+.au-resource strong,.au-resource small{display:block}
+.au-resource p{margin:4px 0}
+#workspaces{display:flex;overflow-x:auto;white-space:nowrap;align-items:center;gap:4px;padding:0 3%;background:var(--paper);border-bottom:1px solid var(--rule)}
 #workspaces button{padding:10px 15px;border:none;border-radius:0;background:transparent;border-bottom:3px solid transparent}
 #workspaces .au-on{border-color:var(--green);font-weight:650;color:var(--green)}
 .au-status{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13px;color:var(--muted)}

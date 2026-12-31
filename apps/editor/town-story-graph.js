@@ -13,7 +13,8 @@ const TownStoryGraph = (() => {
     return item;
   }
   function mount(root,{project,stages,openCard,openStoryObject,close,initialGroup,state,graphSources}){
-    const {entries,links}=TownStoryOrder.analyze(project,stages);
+    const analysis=TownStoryOrder.analyze(project,stages);
+    const {entries,links}=analysis;
     const groups=project.groups.filter(group=>[...entries.values()].some(entry=>entry.group===group.id));
     const groupsById=new Map(groups.map(group=>[group.id,group]));
     const groupId=entry=>groupsById.has(entry.group)?entry.group:0;
@@ -23,7 +24,7 @@ const TownStoryGraph = (() => {
     header.append(element('h2','','Граф сюжетов'),button('Вернуться к карточкам',close));
     const key=element('p','muted story-legend','Сверху вниз — самое раннее открытие по условиям. В одном ряду порядок может различаться. Пунктиром показаны альтернативные пути.');
     root.append(header,key);
-    graphSources?.(root);
+    graphSources?.(root,analysis);
     if(!entries.size){
       root.append(element('p','muted','В проекте пока нет заданий с диалогами, сообщений или упражнений.'));
       return ()=>{};

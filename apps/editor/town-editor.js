@@ -5,27 +5,8 @@
   const modes={auto:'Автостарт задания',click:'Нажатие на персонажа',accept:'По принятию',fact:'Скрытый факт по команде',scene:'Автоматический разговор',spot:'Нажатие на область сцены'};
   const commands={finish:'Завершить задание',accept:'Принять поручение',flag:'Установить метку',deliver:'Доставить письмо'};
   const stages={new:'Не начато',active:'В процессе',paused:'На паузе',done:'Закончено',accepted:'Принято',delivered:'Доставлено',read:'Прочитано'};
-  const arts={
-    exhibition:'Библиотека · выставочный зал','gallery-poster':'Афиша выставки','gallery-map':'Карта историй',
-    'gallery-ruth':'Рут у будки','gallery-flowers':'Клумба у вокзала','gallery-bell':'Колокольчик',
-    'gallery-george':'Портрет Джорджа','album-print':'Снимок из фотоальбома',
-    george:"Джордж", "station-square":"Вокзальная площадь", "station-ticket-office-george":"Касса вокзала",
-    'police-station':'Полицейский участок', sophie:'Софи', officer:'Полицейский',
-    home:'Дом',counter:'Стойка',table:'Столик у окна',pickup:'Почта',studio:'Фотомастерская',
-    'library-counter':'Библиотека · стойка','library-reading-room':'Библиотека · читальный зал','library-shelves':'Библиотека · стеллажи',
-    ruth:'Рут',nina:'Нина',grocery:'Продуктовый магазин','grocery-checkout':'Касса Лены','nina-grocery':'Нина · магазин',
-    barista:'Бариста',mia:'Мия',clerk:'Сотрудник',player:'Алекс',
-    none:'Фон сцены', 'town-map':'Осенняя карта',
-    'mia-counter':'Мия · стойка', 'mia-table':'Мия · столик', 'mia-studio':'Мия · фотомастерская',
-    'old-gazebo':'Старый снимок беседки', 'alex-gazebo':'Фотография Алекса',
-    gazebo:'Беседка у реки', 'mia-gazebo':'Мия · беседка', 'gazebo-books':'Книги · беседка', 'gazebo-camera':'Фотоаппарат · беседка',
-    workshop:'Веломастерская', 'sophie-workshop':'Софи · веломастерская', 'workshop-foreground':'Стойка · веломастерская',
-    lena:'Лена', 'sophie-gazebo':'Софи · сидит на скамейке',
-    'gazebo-parking-plan':'План на столе · беседка',
-    coffee:'Чашка на стойке', 'post-parcel':'Посылка · почта', 'studio-parcel':'Посылка · фотомастерская',
-    'mail-unread':'Конверт компьютера', 'sms-unread':'Конверт телефона'
-  };
-  let p,base,revision,type='project',selected=0,dirty=false,tab='edit',uid=0,placementScene=0;
+  const arts=TownResources.names;
+  let p,base,type='project',selected=0,dirty=false,tab='edit',uid=0,placementScene=0;
   let graphState={}, closeGraph,author,placementOrigin,localRevision;
   let storyView=false, storyGroup=0, storyState={}, closeStoryGraph;
   const historySelection=new Map();
@@ -199,6 +180,7 @@
         ab.parentElement.dataset.graphSource='answer-'+a.id;
         photoPicker(ab,a);
         phrase(ab,'Ответ',a.phrase,{kind:type==='sms'?'sms':'quest',id:r.id,node:n.id,answer:a.id});ref(ab,'Следующая реплика',a,'to',d.nodes,'Конец разговора');input(ab,'Запасной ответ',a,'fallback','checkbox');
+        input(ab,'Задача для репетиции на русском (необязательно)',a,'rehearsal');
         condition(ab,'Условие видимости',a.when);effects(ab,a);
       },a=>'#'+a.id+' · '+a.phrase.en,true,a=>checkRemoval(n,a));
     },n=>'#'+n.id+' · '+n.phrase.en,true,removed=>{
@@ -762,6 +744,7 @@
   function openStoryObject(obj,path=''){
     if(obj.placement)return openPlacement(obj.placement);
     select(obj.type,obj.id);
+    if(/^(node|answer)-\d+$/.test(obj.part))return openDialogueEntry(obj.part);
     const entry=path.match(/answers#(\d+)/)??path.match(/nodes#(\d+)/);
     if(entry)return openDialogueEntry((entry[0].startsWith('answers')?'answer-':'node-')+entry[1]);
     const marker=path.match(/^markers\[(\d+)\]/);
@@ -822,7 +805,32 @@
     const pending=container(item,'operation-preview');
     pending.setAttribute('aria-live','polite');
   }
-  function graphSources(root){
+  function graphChecks(root,analysis){
+    try{M.validate(structuredClone(p),undefined,true);}catch(error){
+      root.append(e('p','danger','Проверка сюжетов недоступна. '+error.message));
+      return;
+    }
+    const issues=TownStoryCheck.inspect(p,analysis);
+    if(!issues.length){
+      root.append(e('p','muted','Проверка сюжетов не выявила тупиков и циклов без выхода.'));
+      return;
+    }
+    for(const [level,title] of [['critical','Критические ошибки'],['warning','Проверить вручную']]){
+      const rows=issues.filter(i=>i.level===level);
+      if(!rows.length)continue;
+      const box=group(root,title+' ('+rows.length+')',level==='critical');
+      for(const issue of rows){
+        const row=container(box,'story-check');
+        const text=container(row,'');
+        text.append(e('small','muted',groupName(issue.group)),e('div',level==='critical'?'danger':'',issue.message));
+        const [part,id]=issue.part.split(/[-/]/);
+        const name={node:'реплику',answer:'ответ',exercise:'мини-игру'}[part];
+        row.append(btn(name?'Открыть '+name+' №'+id:'Открыть карточку №'+issue.id,()=>openStoryObject(issue)));
+      }
+    }
+  }
+  function graphSources(root,analysis){
+    graphChecks(root,analysis);
     const results=M.storyResults(p);
     if(!results.length)return;
     const state=storyState,box=group(root,'Источники результатов',!!state.sourcesOpen);
@@ -916,6 +924,7 @@
     }catch(error){status(error.message,true);}
   }
   function storyForm(root,id){
+    author?.editions.card(root,id);
     const {cards,world,placements}=M.storyScope(p,id);
     const name=(type,id)=>get(p[type],id)?.name??('#'+id);
     container(root,'bar').append(btn('Показать на графе сюжетов',()=>openStoryGraph(id)),
@@ -1279,26 +1288,20 @@
   $('graph-tab').onclick=()=>{tab='graph';render(true);};
   $('preview-tab').onclick=()=>{tab='test';render(true);};
   $('save').onclick=async()=>{
-    if(author?.manages())return author.save();
+    if(!townStandalone || author?.manages())return author.save();
     const save=$('save');
     try{
       const draft=M.validate(M.prepare(structuredClone(p),base),base);
       if(!author.canSaveTown(draft))return;
       save.disabled=true;document.querySelector('.layout').inert=true;$('story-graph').inert=true;
-      if(townStandalone){
-        if(localStorage.getItem(M.browserProjectKey)!==localRevision)throw Error('Проект изменён в другой вкладке. Скачайте свои правки и обновите страницу.');
-        const raw=JSON.stringify(draft);
-        localStorage.setItem(M.browserProjectKey,raw);
-        localRevision=raw;
-        p=draft;
-      }else{
-        const response=await fetch('../api/town',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,data:draft})});
-        if(!response.ok)throw Error(await response.text());
-        const result=await response.json();p=result.data;revision=result.revision;
-      }
+      if(localStorage.getItem(M.browserProjectKey)!==localRevision)throw Error('Проект изменён в другой вкладке. Скачайте свои правки и обновите страницу.');
+      const raw=JSON.stringify(draft);
+      localStorage.setItem(M.browserProjectKey,raw);
+      localRevision=raw;
+      p=draft;
       base=structuredClone(p);dirty=false;render();
       await author?.refresh();
-      status(townStandalone?'Проект сохранён в браузере':'Проект сохранён и проверен');
+      status('Проект сохранён в браузере');
     }catch(err){status(err.message,true);}finally{
       save.disabled=false;document.querySelector('.layout').inert=false;$('story-graph').inert=false;
     }
@@ -1320,7 +1323,7 @@
     else{
       const response=await fetch('../api/town');
       if(!response.ok)throw Error(await response.text());
-      const result=await response.json();p=result.data;revision=result.revision;
+      const result=await response.json();p=result.data;
     }
     base=structuredClone(p);render(true);
     author=await AuthorStudio.mount({
@@ -1356,6 +1359,7 @@
       },
       test(){tab='test';render(true);}
     });
+    if(!townStandalone)$('save').textContent='Сохранить черновик';
     for(const id of ['save','export-project','edit-tab','preview-tab','story-graph-open'])$(id).disabled=false;
     status(townStandalone?'Проект открыт · сохранение в браузере':'Проект открыт');
   }

@@ -513,7 +513,11 @@ async function check(){
     oldForm.en='';
     A.get(edited.dictionary.meanings,m.id).formIds=[];
     assert(A.inspect(edited,after.live).some(i=>i.type==='form' && i.key===oldForm.id && i.level==='critical'));
-    checkStoryChanges(server,server.load());
+
+    const separate=path.join(folder,'separate');
+    fs.cpSync(path.join(folder,'content'),path.join(separate,'content'),{recursive:true});
+    const isolated=workspace(separate);
+    checkStoryChanges(isolated,isolated.load());
     const sample=server.load().live.town,version=revision(sample);
     const placementId=town.addPlacement(sample,52,10,{owner:'quests',period:'after',after:38,priority:3});
     const savedRule=town.byId(town.byId(sample.people,10).placements,placementId);
@@ -563,6 +567,7 @@ async function check(){
     assert.deepEqual(restored.dictionary,origin.dictionary);
     assert.deepEqual(restored.training,origin.training);
     assert.deepEqual({...restored.town,next:origin.town.next},origin.town);
+
   }finally{
     assert.equal(path.dirname(fs.realpathSync(folder)),fs.realpathSync(os.tmpdir()));
     assert(path.basename(folder).startsWith('town-author-'));
@@ -630,6 +635,24 @@ function checkStoryChanges(server,initial){
   assert.equal(written.revision,revision(server.load().live.town));
   assert.deepEqual(server.load().live.dictionary,published.live.dictionary);
   assert.equal(saveTown(original),null);
+  // У последней СМС нет зависимых шагов. Сравнение доступности само по
+  // себе пропустило бы пустое ИЛИ у её единственного ответа.
+  const current=server.load(),story=A.initial(current.live,current.live.town);
+  const reply=town.byId(story.town.sms,7).dialog.nodes[0].answers[0];
+  reply.when={any:[]};
+  assert.throws(()=>server.saveTown({revision:written.revision,data:story.town}),/ни один ответ/);
+  story.phase='ready';
+  const withDeadEnd=server.save({...current,state:story});
+  assert.throws(()=>server.save({...withDeadEnd,state:story,publish:true}),/ни один ответ/);
+  assert.deepEqual(server.load().live,current.live);
+  reply.when={flag:2};
+  assert(A.inspect(story,current.live).some(i=>i.level==='warning' && i.field==='story.waitAnswer.node-368'));
+  const pending=server.save({...withDeadEnd,state:story});
+  assert.throws(()=>server.save({...pending,state:story,publish:true}),/продолжение/);
+  story.continuations={[town.byId(story.town.sms,7).group]:{kind:'old'}};
+  const waiting=server.save({...pending,state:story});
+  assert(server.save({...waiting,state:story,publish:true}));
+  assert.deepEqual(town.byId(server.load().live.town.sms,7).dialog.nodes[0].answers[0].when,{flag:2});
   console.log('Проверены защита маршрутов и примеров, сохранение черновика и независимый выпуск словарной записи.');
 }
 check().catch(error=>{console.error(error);process.exitCode=1;});

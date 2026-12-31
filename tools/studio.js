@@ -34,6 +34,18 @@ const server = http.createServer(async (req,res) => {
   try {
     if (req.headers.host !== host) return send(403,plain,'Неизвестный адрес сервера');
     const url = new URL(req.url,'http://'+host);
+    if(!fromBuild && url.pathname==='/api/resource'){
+      const ext={'image/jpeg':'jpg','image/png':'png'}[req.headers['content-type']];
+      if(req.method!=='PUT' || req.headers.origin!=='http://'+host || !ext)return send(403,plain,'Проверьте источник и тип картинки');
+      const chunks=[];
+      let size=0;
+      for await(const chunk of req){
+        size+=chunk.length;
+        if(size>32*1024*1024)return send(413,plain,'Изображение больше 32 МиБ');
+        chunks.push(chunk);
+      }
+      return send(200,json,JSON.stringify(require('./resources').put(root,Buffer.concat(chunks),ext)));
+    }
     if (!fromBuild && url.pathname==='/api/incoming' && req.method==='GET')
       return send(200,json,JSON.stringify(require('./author').incoming()));
     if (!fromBuild && ['/api/town','/api/author'].includes(url.pathname)) {
@@ -46,6 +58,7 @@ const server = http.createServer(async (req,res) => {
         const data = readTown();
         return send(200,json,JSON.stringify({data,revision:revision(data)}));
       }
+      if(!author)return send(405,plain,'Сохраните черновик и проверьте выпуск в мастерской.');
       if (req.method !== 'PUT' || req.headers.origin !== 'http://'+host || req.headers['content-type'] !== 'application/json')
         return send(403,plain,'Недопустимый запрос');
       const parts = [];
@@ -56,13 +69,8 @@ const server = http.createServer(async (req,res) => {
         parts.push(chunk);
       }
       const input = JSON.parse(Buffer.concat(parts).toString());
-      if(author){
-        const result=author.save(input);
-        return result?send(200,json,JSON.stringify(result)):send(409,plain,'Другая вкладка изменила проект. Сравните редакции.');
-      }
-      const result=require('./author').workspace().saveTown(input);
-      if(!result)return send(409,plain,'Файл изменён в другом окне. Скопируйте свои правки и обновите страницу.');
-      return send(200,json,JSON.stringify(result));
+      const result=author.save(input);
+      return result?send(200,json,JSON.stringify(result)):send(409,plain,'Другая вкладка изменила проект. Сравните редакции.');
     }
     if (req.method !== 'GET') return send(405,plain,'Метод не поддерживается');
     if (url.pathname === '/') {
@@ -79,7 +87,7 @@ const server = http.createServer(async (req,res) => {
     }
     if(url.pathname.startsWith('/game/art/')){
       const asset=url.pathname.slice('/game/art/'.length);
-      if(!images.includes(asset))return send(404,plain,'Изображение не найдено');
+      if(!images.includes(asset) && !/^uploads\/[a-f0-9]{64}\.(jpg|png)$/.test(asset))return send(404,plain,'Изображение не найдено');
       return sendFile(path.join(fromBuild?path.join(root,'dist/game/art'):artDir,asset));
     }
     const icon = /^\/game\/icons\/([a-z-]+\.svg)$/.exec(url.pathname);

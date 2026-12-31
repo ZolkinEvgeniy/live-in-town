@@ -1,5 +1,5 @@
 // Сравнение и применение не зависят от DOM. Входящие данные не получают доступ к профилю.
-const AuthorModel=((M,D,order,operations)=>{
+const AuthorModel=((M,D,order,storyCheck,operations)=>{
   'use strict';
   const copy=structuredClone;
   const uid=prefix=>prefix+'.'+crypto.randomUUID();
@@ -26,7 +26,8 @@ const AuthorModel=((M,D,order,operations)=>{
     const rows=[];
     for(const [kind,list] of [['quest',town.quests],['sms',town.sms]]){
       for(const q of list)for(const n of q.dialog?.nodes??[]){
-        const add=(a,answer)=>rows.push({...a.phrase,id:[kind,q.id,n.id,answer].filter(x=>x!=null).join('/'),
+        const add=(a,answer)=>rows.push({...a.phrase,...(answer && typeof a.rehearsal==='string' && a.rehearsal.trim()?{rehearsal:a.rehearsal.trim()}:{}),
+          id:[kind,q.id,n.id,answer].filter(x=>x!=null).join('/'),
           source:{kind,id:q.id,node:n.id,...(answer?{answer}:{})},speaker:answer?0:n.speaker,group:q.group,title:q.name});
         add(n);for(const a of n.answers)add(a,a.id);
       }
@@ -137,7 +138,7 @@ const AuthorModel=((M,D,order,operations)=>{
   const target=c=>key(c)+(c.field?'.'+c.field:'');
   function clean(r,type){
     if (!r)return r;
-    if (type==='photo'||type==='background'){const {data,...rest}=r;return rest;}
+    if (type==='photo'||type==='background'){const {data,resource,...rest}=r;return rest;}
     if (type==='scene'){const {backdrop,...rest}=r;return rest;}
     return r;
   }
@@ -223,7 +224,7 @@ const AuthorModel=((M,D,order,operations)=>{
       }
     }
     if(['photo','background'].includes(c.type) && (!c.field||c.field==='sha256')){
-      delete row.data;
+      delete row.data;delete row.resource;
       if(row.sha256){
         const asset=assets.get(row.path);
         assert(asset && asset.sha256===row.sha256 && asset.data.startsWith(c.type==='photo'?'data:image/jpeg;':'data:image/png;'),
@@ -629,7 +630,7 @@ const AuthorModel=((M,D,order,operations)=>{
     for(const board of h.boards)if(board.meaningIds.length!==5 || new Set(board.meaningIds).size!==5 ||
       board.meaningIds.some(id=>!h.pairs.some(p=>p.meaningId===id)))
       add('error','board',board.id,'meaningIds','Для поля нужны пять разных пар');
-    for(const row of [...rows.background,...rows.photo])if(row.path && !row.data)
+    for(const row of [...rows.background,...rows.photo])if(row.path && !row.data && !row.resource)
       add('critical',rows.photo.includes(row)?'photo':'background',row.id,'sha256','Ожидается файл '+row.path);
     const broken=[];
     for(const [kind,items] of [['quest',t.quests],['sms',t.sms]]){
@@ -656,13 +657,20 @@ const AuthorModel=((M,D,order,operations)=>{
       add('critical','project','town','dialog',error.message);
       return issues;
     }
-    if(live?.town && !broken.length && live.town!==t){
-      for(const row of order.lostEntries(live.town,check)){
+    const analysis=broken.length?null:order.analyze(check,{},false);
+    if(live?.town && analysis && live.town!==t){
+      for(const row of order.lostEntries(live.town,check,analysis)){
         const type={quests:'quest',scenes:'scene',sms:'sms',mail:'mail'}[row.type];
         add('critical',type,row.id,'reachability',
           'Пропал путь к шагу «'+row.title+'» ('+row.kind+' №'+row.number+'). Проверьте условия открытия, команды и доступ к сцене.');
         Object.assign(issues.at(-1),{cardType:row.type,story:row.group,part:row.part});
       }
+    }
+    if(analysis)for(const issue of storyCheck.inspect(check,analysis)){
+      const {type,id,group,part,level,code,message}=issue;
+      if(code==='unreachable' && issues.some(i=>i.field==='reachability' && i.cardType===type && i.key===id && (i.part??'when')===part))continue;
+      add(level,{quests:'quest',scenes:'scene',sms:'sms',mail:'mail'}[type],id,'story.'+code+'.'+part,message);
+      Object.assign(issues.at(-1),{cardType:type,story:group,part});
     }
     for(const ref of missingPresets(check)){
       const type={quests:'Задание',sms:'СМС',mail:'Письмо',flags:'Метка'}[ref.type];
@@ -960,5 +968,6 @@ const AuthorModel=((M,D,order,operations)=>{
 })(typeof module!=='undefined'?require('../game/town-model'):TownModel,
    typeof module!=='undefined'?require('../game/dictionary'):TownDictionary,
    typeof module!=='undefined'?require('./town-story-order'):TownStoryOrder,
+   typeof module!=='undefined'?require('./town-story-check'):TownStoryCheck,
    typeof module!=='undefined'?require('./town-operations'):TownOperations);
 if(typeof module!=='undefined')module.exports=AuthorModel;
