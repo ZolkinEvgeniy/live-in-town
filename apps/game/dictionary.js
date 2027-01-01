@@ -285,7 +285,7 @@ const TownDictionary = (() => {
       const groups=new Map();
       for (const e of row.examples) {
         const id=e.sourceId || e.id, line=t.lines.get(id);
-        const group=groups.get(id) ?? {id,source:e.source,en:line?.en??e.en,ru:line?.ru??e.ru,
+        const group=groups.get(id) ?? {id,source:e.source,storyId:line?.group,title:line?.title,en:line?.en??e.en,ru:line?.ru??e.ru,
           speaker:line?.speaker,say:line?.say || line?.en || e.en,highlights:[]};
         if(line)group.highlights.push(highlights(line,e));
         else group.highlights.push(...(practiceHighlights(e)??[{id:e.id,formId:e.formId,en:null,ru:null}]));
@@ -312,17 +312,24 @@ const TownDictionary = (() => {
       }
       return {parts,expressions,synonyms};
     }
-    function card(id,exampleId) {
+    function preview(id,exampleId,formId) {
       const row=rows.get(id);
       if (!row) return null;
-      const {m,profile:p,examples}=row;
+      const {profile:p,examples}=row;
       const focus=examples.find(e=>e.id===(exampleId??p.savedExampleId)) ??
         examples.find(e=>e.id===p.lastExampleId) ?? examples[0];
       if (exampleId && focus.id!==exampleId) return null;
+      return {exampleId:focus.id,form:row.forms.find(f=>f.id===formId)?.en,
+        voice:voice(row,formId??focus.formId,focus)};
+    }
+    function card(id,exampleId) {
+      const info=preview(id,exampleId);
+      if(!info)return null;
+      const row=rows.get(id),m=row.m,focus=t.examples.get(info.exampleId);
       return structuredClone({...summary(row),grammar:m.grammar??[],spellings:m.spellings??[],note:m.note,
         translations:row.translations.map(tr=>({...tr,ru:label(tr.ru)})),topics:row.topics.map(k=>t.topics.get(k)),
         forms:row.forms.map(form=>({...form,voice:voice(row,form.id),current:form.id===focus.formId})),
-        voice:voice(row,focus.formId,focus),exampleId:focus.id,examples:sources(row),
+        voice:info.voice,exampleId:focus.id,examples:sources(row),
         meanings:[...rows.values()].filter(r=>r.m.entryId===m.entryId).map(summary),...links(row)});
     }
     function forSource(sourceId) {
@@ -339,7 +346,12 @@ const TownDictionary = (() => {
       return [...result.values()].sort((a,b)=>a.highlights[0].en.start-b.highlights[0].en.start ||
         b.highlights[0].en.end-a.highlights[0].en.end);
     }
-    return {search,sections,card,forSource,...practice(t,rows,seen,audio)};
+    function facets(role){
+      const options=[...rows.values()].filter(r=>r.group.role===role);
+      return {grammar:unique(options.flatMap(r=>r.m.grammar??[])),
+        features:unique(options.flatMap(r=>r.forms.flatMap(f=>f.features??[])))};
+    }
+    return {search,sections,card,preview,forSource,facets,...practice(t,rows,seen,audio)};
   }
   return {norm,primary,americanVoice,lexeme,score,highlights,practiceHighlights,voice,fitsSlot,filled,choiceOptions,view};
 })();

@@ -9,7 +9,7 @@
     "scenes": 25,
     "doors": 30,
     "addresses": 11,
-    "devices": 3,
+    "devices": 4,
     "people": 13,
     "quests": 87,
     "sms": 8,
@@ -1416,6 +1416,19 @@
       },
       "layer": 3,
       "image": "sms-unread"
+    },
+    {
+      "id": 3,
+      "kind": "notebook",
+      "name": "Блокнот",
+      "area": {
+        "x": 38,
+        "y": 73,
+        "w": 25,
+        "h": 14
+      },
+      "layer": 4,
+      "image": "none"
     }
   ],
   "people": [

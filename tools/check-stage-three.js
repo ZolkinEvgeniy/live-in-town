@@ -13,6 +13,11 @@ const roundTrip=value=>JSON.parse(JSON.stringify(value));
 
 function testTown(){
   const original=readTown();
+  assert.equal(M.byId(original.devices,3)?.kind,'notebook');
+  const withoutBook=structuredClone(original);
+  withoutBook.devices=withoutBook.devices.filter(d=>d.id!==3);
+  assert.throws(()=>M.validate(withoutBook,original),/блокнот/);
+  assert.doesNotThrow(()=>M.validate(withoutBook));
   const plan=O.prepareExercise(original,{task:13,scene:9,name:'Зелёный фрукт'},1);
   const p=O.commitExercise(original,plan,1);
   const [book,fruit]=games(p);
@@ -48,6 +53,41 @@ async function route(project,first,preview,open){
   assert.notEqual(book.quest,fruit.quest);
   let game=preview?E.createSceneTest(p,9,null,p.testHistories.find(h=>h.id==='recipe-requested')):E.create(p);
   const story=id=>game.storyView('quests',id);
+  // Одно прохождение с выбором у кассы, другое с отложенным выбором дома.
+  const atCheckout=first==='book';
+  async function checkout(lines){
+    const node=lines[0].source.node,choice=node===136?lines[1]:lines[0];
+    const {source,phrase}=choice;
+    assert(db.hasExamples(source,phrase));
+    assert(!db.hasExamples(source,{...phrase,en:'A different line.'}));
+    const before=structuredClone(game.s);
+    const index=await db.dictionary();
+    const key=node===136?'quest/42/136/56':'quest/42/137';
+    const items=index.forSource(key);
+    const target=items.find(i=>i.entryId===(node===136?'have-any':'ground-cinnamon'));
+    const hit=target.highlights[0];
+    assert.equal(hit.id,node===136?'alex.ask':'lena.ground');
+    assert.equal(index.preview(target.id,hit.id).voice.say,node===136?'Do you have any cinnamon?':'ground cinnamon');
+    const card=index.card(target.id,hit.id);
+    assert(card.examples.some(e=>e.id===key && e.storyId===3 && e.en===phrase.en));
+    if(node===136){
+      assert.equal((await db.conversations())[0].steps.length,1);
+      assert.deepEqual(index.forSource('quest/42/137'),[]);
+    }else{
+      const spice=items.find(i=>i.entryId==='cinnamon');
+      assert.equal(spice.highlights.length,2);
+      assert.equal(card.parts.find(i=>i.en==='ground').ru,'молотый');
+      assert.deepEqual(index.search('земля'),[]);
+      assert.equal(items.find(i=>i.entryId==='cinnamon-sticks').status,'seen');
+      await db.toggleMark(spice.id,'known',spice.highlights[0].id);
+    }
+    if(atCheckout){
+      await db.toggleMark(target.id,'studying',hit.id);
+      db=await open();
+      assert.equal((await db.dictionary()).forSource(key).find(i=>i.id===target.id).status,'studying');
+    }
+    assert.deepEqual(game.s,before);
+  }
   function restart(view){
     const snapshot=roundTrip({world:game.s,view});
     game=E.create(p,snapshot.world);
@@ -58,8 +98,9 @@ async function route(project,first,preview,open){
     for(let i=0,node;(node=game.current('quests',id));i++){
       assert(i<40);
       const answers=game.answers(node),source={kind:'quest',id,node:node.id};
-      await db.encounter([{source,phrase:node.phrase},...answers.map(a=>({source:{...source,answer:a.id},phrase:a.phrase}))]);
-      if(id===42 && node.id===136)assert.equal((await db.conversations())[0].steps.length,1);
+      const lines=[{source,phrase:node.phrase},...answers.map(a=>({source:{...source,answer:a.id},phrase:a.phrase}))];
+      await db.encounter(lines);
+      if(id===42 && [136,137].includes(node.id))await checkout(lines);
       assert(game.advance('quests',id,answers[0]?.id));
     }
   }
@@ -111,8 +152,21 @@ async function route(project,first,preview,open){
   assert.equal(a.model,null);
   assert.equal(b.model,null);
   assert(!('commands' in a.cue));
-  for(const [id,example] of [['have-any.sense','alex.ask'],['ground-cinnamon.sense','lena.ground']])
-    await db.mark(id,'studying',example);
+  const home=await db.dictionary(),byStory=home.search('',{storyId:3});
+  assert.deepEqual(byStory.filter(g=>['cinnamon','cinnamon-sticks','ground-cinnamon'].includes(g.id)).map(g=>g.en),
+    ['cinnamon','cinnamon sticks','ground cinnamon']);
+  assert.equal(home.sections().studying,atCheckout?2:0);
+  assert.equal(home.search('корица',{status:'known'})[0].id,'cinnamon');
+  assert(home.facets('noun').grammar.includes('uncountable'));
+  for(const key of ['have-any','ground-cinnamon']){
+    const target=byStory.find(g=>g.id===key).meanings[0];
+    if(!atCheckout)await db.toggleMark(target.id,'studying',home.preview(target.id).exampleId);
+  }
+  db=await open();
+  const computer=await db.dictionary();
+  assert.equal(computer.sections().studying,2);
+  assert.deepEqual(computer.search('КОРИЦА',{status:'studying',topicId:'spices'}).map(g=>g.id),['ground-cinnamon']);
+  if(atCheckout)assert.equal(computer.card('ground-cinnamon.sense').exampleId,'lena.ground');
   await assert.rejects(db.rehearse(a.id,'easy'),/образец/);
   assert.equal((await db.rehearse(a.id,'spoken')).pending.beforeModel,true);
   assert.equal((await steps())[0].model.en,'Hi. Do you have any cinnamon?');
@@ -128,6 +182,13 @@ async function route(project,first,preview,open){
   assert.deepEqual((await steps()).filter(s=>s.repeat).map(s=>s.id),[b.id]);
   assert.deepEqual((await steps()).map(s=>[s.last.beforeModel,s.last.help,s.last.selfRating]),
     [[true,false,'easy'],[false,true,'hard']]);
+  const completed=await steps();
+  await db.toggleMark('ground-cinnamon.sense','known');
+  assert.equal((await db.dictionary()).card('ground-cinnamon.sense').status,'known');
+  await db.toggleMark('ground-cinnamon.sense','known');
+  db=await open();
+  assert.equal((await db.dictionary()).card('ground-cinnamon.sense').status,'seen');
+  assert.deepEqual(await steps(),completed);
   assert.deepEqual(game.s,before);
   restart({kind:'mail'});
   assert.deepEqual(game.s,before);
@@ -156,7 +217,7 @@ async function check(p){
   assert.equal(records.get('player'),player);
   assert.deepEqual(await route(restored,'book',false,open('other')),normal);
   assert.deepEqual(await route(p,'fruit',true,open('other-preview')),normal);
-  console.log('Проверены обе очередности на стеллажах, возврат к попыткам, удаление копии и репетиция без повторной покупки.');
+  console.log('Проверены обе очередности на стеллажах, возврат к попыткам, удаление копии, выбор выражений у кассы и дома, репетиция и передача корицы без повторной покупки.');
 }
 const file=require.main===module && process.argv[2];
 check(file?M.validate(JSON.parse(require('node:fs').readFileSync(file,'utf8'))):testTown())

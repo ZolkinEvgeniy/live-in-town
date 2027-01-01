@@ -1,7 +1,7 @@
 // Сцена определяет место, факт — сюжетное последствие. Попытка принадлежит игре.
 const TownExercise=(()=>{
   'use strict';
-  function create({state,scenes,test,stage,finish,paused,begin}){
+  function create({state,scenes,test,stage,finish,paused,begin,canFinish}){
     const games=new Map(),locations=new Map();
     for(const scene of scenes){
       const rows=[...scene.exercises??[]].sort((a,b)=>a.id-b.id);
@@ -10,7 +10,7 @@ const TownExercise=(()=>{
     }
     function visible(ex,scene){
       const condition=ex.visibleWhen??ex.when;
-      return stage(ex.quest)!=='done' && (!condition || test(condition,scene));
+      return canFinish(ex) && stage(ex.quest)!=='done' && (!condition || test(condition,scene));
     }
     function available(id,scene=state.scene){
       const row=games.get(id);
@@ -50,6 +50,7 @@ const TownExercise=(()=>{
       for(const [key,attempt] of Object.entries(state.exerciseAttempts??{})){
         if(paused?.has(Number(key)))continue;
         const ex=games.get(Number(key))?.ex;
+        if(ex && saved(ex) && !canFinish(ex))continue;
         if(!ex || !saved(ex) || stage(ex.quest)==='done' || (!attempt.bookmarked && ex.onExit==='restart'))
           delete state.exerciseAttempts[key];
         else{
@@ -114,8 +115,8 @@ const TownExercise=(()=>{
         return view;
       }
       const result={kind:'handoff',id:ex.id,origin:state.scene,quest:ex.quest,option:chosen.id};
-      delete state.exerciseAttempts[ex.id];
       finish(ex);
+      delete state.exerciseAttempts[ex.id];
       return result;
     }
     function result(view){

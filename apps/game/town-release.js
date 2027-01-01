@@ -7,7 +7,7 @@ const TownRelease=((M)=>{
   function group(p,type,row){
     if(type==='groups')return row.id;
     if(['quests','sms','mail','cards'].includes(type))return row.group;
-    return M.ownerGroup(p,row.owner)??(type==='exercises' && !row.owner?M.byId(p.quests,row.quest)?.group:undefined);
+    return type==='exercises'?M.exerciseGroup(p,row):M.ownerGroup(p,row.owner);
   }
   function slice(p,id){
     const part={};
@@ -153,9 +153,9 @@ const TownRelease=((M)=>{
     if(q && !q.hidden && q.journal && !s.journal.some(j=>j.id===target))s.journal.push({id:target,text:q.journal});
   }
   function forPlayer(project,s,preview=false){
-    const hidden=new Set(),versions={};
+    const hidden=new Set(),versions={},learningArchives=[];
     const paused={quests:new Set(),sms:new Set(),mail:new Set(),exercises:new Set()};
-    if(preview || !project.publication)return {project,hidden,versions,paused};
+    if(preview || !project.publication)return {project,hidden,versions,paused,learningArchives};
     const p=copy(project),policies=stops(p);
     for(const g of project.groups){
       const id=g.id,changes=project.publication.history?.[id]??[];
@@ -166,7 +166,9 @@ const TownRelease=((M)=>{
         if(begun){
           versions[id]=current;
           // Этап мог исчезнуть из текущей версии, пока игрок остался на старой.
-          const part=changes.find(c=>c.to>current && c.old)?.old??slice(project,id);
+          const archive=changes.find(c=>c.to>current && c.old);
+          const part=archive?.old??slice(project,id);
+          if(archive?.learning)learningArchives.push(archive.learning);
           for(const type of ['quests','mail','sms'])for(const row of part[type])paused[type].add(row.id);
           for(const scene of part.scenes)for(const ex of scene.exercises??[])paused.exercises.add(ex.id);
         }
@@ -177,6 +179,7 @@ const TownRelease=((M)=>{
         if(current>=change.to)continue;
         if(change.kind==='old'){
           install(p,id,change.old);
+          if(change.learning)learningArchives.push(change.learning);
           break;
         }
         continuation(p,id,change,s);
@@ -197,7 +200,7 @@ const TownRelease=((M)=>{
       install(p,id,{groups:[story]});
     }
     for(const q of p.quests)if(s.superseded?.[q.id])q.pause={all:[]};
-    return {project:p,hidden,versions,paused};
+    return {project:p,hidden,versions,paused,learningArchives};
   }
   // Запоминаем временный вход только после действия игрока. При возврате
   // исходных требований уже начатая ветка сохраняет встречи и размещения.

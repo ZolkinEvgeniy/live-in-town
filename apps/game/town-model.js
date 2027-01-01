@@ -28,6 +28,22 @@ const TownModel = (() => {
     if(owner?.type==='quests')return byId(project.quests,owner.id)?.group;
   }
 
+  // В старых карточках без владельца принадлежность задавал сам факт.
+  function exerciseGroup(project,ex){
+    return ex.owner===undefined?byId(project.quests,ex.quest)?.group:ownerGroup(project,ex.owner);
+  }
+  function exerciseFact(project,ex){
+    const fact=byId(project.quests,ex.quest);
+    if(fact?.mode==='fact' && fact.group===exerciseGroup(project,ex))return fact;
+  }
+
+  const placementOrder=(a,b)=>b.priority-a.priority || a.id-b.id;
+  function choosePlacement(person,matches){
+    let best;
+    for(const rule of person.placements)
+      if(matches(rule) && (!best || placementOrder(rule,best)<0))best=rule;
+    return best;
+  }
   function placementImpact(project,personId,rule){
     const person=byId(project.people,personId);
     // Исключаем заведомо разные сцены. Пересечение сюжетных условий требует прохождения.
@@ -46,7 +62,7 @@ const TownModel = (() => {
     }
     for(const other of person.placements){
       if(other.id===rule.id)continue;
-      const higher=other.priority>rule.priority || other.priority===rule.priority && other.id<rule.id;
+      const higher=placementOrder(other,rule)<0;
       const scene=higher?rule.scene:other.scene;
       if(!possible(rule.when,scene) || !possible(other.when,scene))continue;
       const affected=other.scene===rule.scene?[]:byScene.get(scene)??[];
@@ -567,7 +583,11 @@ const TownModel = (() => {
           if(ex.shelfSize!==undefined && !(Number.isSafeInteger(ex.shelfSize)&&ex.shelfSize>0))fail(label,'Укажите число предметов на странице.');
           choice(ex.onExit,['resume','restart'],label);
           ref('quests',ex.quest,label);ref('people',ex.person,label);ref('scenes',ex.destination,label);
-          if(byId(p.quests,ex.quest).mode!=='fact')fail(label,'Выберите задание-факт для результата.');
+          const fact=byId(p.quests,ex.quest),group=exerciseGroup(p,ex);
+          if(fact.mode!=='fact')fail(label,'Выберите задание-факт для результата.');
+          if(!group)fail(label,'Назначьте мини-игре историю или задание этой истории.');
+          if(!exerciseFact(p,ex))fail(label,'Факт №'+ex.quest+' принадлежит истории №'+fact.group+
+            '. Выберите факт истории №'+group+' для победы в мини-игре.');
           for(const key of ['prompt','wrong','success'])line(ex[key],label);
           if(ex.options.length<2||ex.options.filter(o=>o.correct===true).length!==1||ex.options.some(o=>typeof o.correct!=='boolean'))fail(label,'Нужны два или более вариантов и один правильный ответ.');
           for(const o of ex.options){
@@ -718,7 +738,13 @@ const TownModel = (() => {
       ref('scenes',to,'Переход сохранения из сцены #'+from);
     }
     if(p.ending)condition(p.ending.when,'Проект / условие финала');
-    if(!ids.scenes.has(1)||byId(p.addresses,1)?.entry!==1 || p.addresses.filter(a=>a.entry===1).length!==1 || p.devices.length!==2 || byId(p.devices,1)?.kind!=='mail'||byId(p.devices,2)?.kind!=='sms')fail('Дом','Сохраните одну домашнюю сцену, один адрес дома и оба встроенных устройства.');
+    if(!ids.scenes.has(1)||byId(p.addresses,1)?.entry!==1 || p.addresses.filter(a=>a.entry===1).length!==1 ||
+        byId(p.devices,1)?.kind!=='mail'||byId(p.devices,2)?.kind!=='sms')
+      fail('Дом','Сохраните домашнюю сцену, один адрес дома, компьютер и телефон.');
+    // В ранних проектах и контрольных городах блокнота ещё нет.
+    if(p.devices.length!==2 && !(p.devices.length===3 && byId(p.devices,3)?.kind==='notebook') ||
+        old && byId(old.devices,3)?.kind==='notebook' && !byId(p.devices,3))
+      fail('Дом','Сохраните блокнот с номером 3.');
     return p;
   }
   function duplicate(p,type,row) {
@@ -744,6 +770,6 @@ const TownModel = (() => {
     remap(copy);p[type].push(copy);return copy;
   }
   return {types,art,album,photos,comparisonLabels,boards,cover,slots,slotArea,displayGroups,exhibition,empty,phrase,area,take,byId,targetType,dialogCondition,meetingPeople,placementRelations,placementIds,upgradePlacementIds,upgradeDraft,exerciseRows,overlaps,entities,
-    ownerGroup,placementGroup:ownerGroup,presetRefs,placementImpact,planPlacement,addPlacement,storyScope,storyResults,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
+    ownerGroup,exerciseGroup,exerciseFact,placementOrder,choosePlacement,placementGroup:ownerGroup,presetRefs,placementImpact,planPlacement,addPlacement,storyScope,storyResults,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
 })();
 if(typeof module!=='undefined') module.exports=TownModel;

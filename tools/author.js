@@ -4,6 +4,7 @@ const {root,revision,town}=require('./project');
 const A=require('../apps/editor/author-model');
 const P=require('../apps/editor/town-publishing');
 const R=require('../apps/game/town-release');
+const Catalog=require('../apps/game/learning-catalog');
 const graphics=require('./resources');
 const files=['town.json','dictionary/nina.json','training/nina.json'];
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
@@ -37,9 +38,17 @@ function workspace(dir=root){
     const live={town:town.validate(town.prepare(selected.town,before.town),before.town),
       dictionary:selected.dictionary,training:selected.training};
     graphics.verify(dir,live.town);
-    require('../apps/game/learning-catalog').create({...live,lines:A.sources(live.town),
-      exercises:require('../content/training/exercises.json'),version:'check'});
+    Catalog.create(materials(live));
     return live;
+  }
+  function materials(live){
+    return {dictionary:live.dictionary,training:live.training,lines:A.sources(live.town),
+      exercises:require('../content/training/exercises.json'),version:'check'};
+  }
+  function advance(live,old,id,choice){
+    const learning=choice?.kind==='old'?Catalog.snapshot(materials(old),id):undefined;
+    if(learning)learning.version=revision(learning);
+    P.advance(live.town,old.town,id,choice,learning);
   }
   function saveTown({revision:expected,data}){
     const before=readLive();
@@ -53,17 +62,21 @@ function workspace(dir=root){
     return {revision:revision(live.town),data:live.town};
   }
   // Старому прохождению всё ещё нужны сцены, персонажи и снимки общего мира.
-  function checkArchives(p){
+  function checkArchives(live){
+    const p=live.town;
     for(const [key,changes] of Object.entries(p.publication?.history??{})){
       if(!town.byId(p.groups,+key))continue;
       for(const row of changes)if(row.old){
-        try{town.validate(R.install(structuredClone(p),+key,row.old));}
+        try{
+          town.validate(R.install(structuredClone(p),+key,row.old));
+          if(row.learning)Catalog.create(materials(live),[row.learning]);
+        }
         catch(error){throw Error('Для прежней версии истории №'+key+' · '+error.message);}
       }
     }
   }
   function writeLive(changes,live,old){
-    checkArchives(live.town);
+    checkArchives(live);
     for(const [index,key] of ['town','dictionary','training'].entries())
       if(!A.same(live[key],old[key]))changes.push([paths[index],live[key]]);
     return revision(live);
@@ -90,8 +103,8 @@ function workspace(dir=root){
       if(review?.phase!==expected || stamp!==review.stamp)
         throw Error('Состав выпуска изменился. Верните историю на тестирование.');
       const live=checkedRelease(next,old);
-      P.advance(live.town,old.town,id,continuation);
-      checkArchives(live.town);
+      advance(live,old,id,continuation);
+      if(action==='ready')checkArchives(live);
       if(action==='publish'){
         R.install(state.town,id,R.slice(live.town,id));
         state.town.next=structuredClone(live.town.next);
@@ -131,7 +144,7 @@ function workspace(dir=root){
         for(const group of live.town.groups){
           const id=group.id;
           if(!town.byId(before.live.town.groups,id) || A.same(R.slice(before.live.town,id),R.slice(live.town,id)))continue;
-          P.advance(live.town,before.live.town,id,state.continuations?.[id]);
+          advance(live,before.live,id,state.continuations?.[id]);
         }
         const pub=live.town.publication;
         if(pub){

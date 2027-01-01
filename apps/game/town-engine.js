@@ -6,7 +6,7 @@ const TownEngine = ((Exercise,Release,M) => {
   }
   function create(source,saved,{preview=false}={}) {
     const s=saved?.version===1 ? structuredClone(saved) : {version:1,scene:1,quests:{},sms:{},mail:{},flags:{},addresses:{},positions:{},executed:{},queue:{},tick:0,journal:[],log:[],automatic:null};
-    const {project,hidden,paused}=Release.forPlayer(source,s,preview);
+    const {project,hidden,paused,learningArchives}=Release.forPlayer(source,s,preview);
     const remember=(id,event)=>{if(!preview)Release.remember(source,s,id,event);};
     const quests=[...project.quests].sort((a,b)=>a.id-b.id);
     const meetings=new Map(quests.map(q=>[q.id,M.dialogCondition(q)]));
@@ -25,12 +25,7 @@ const TownEngine = ((Exercise,Release,M) => {
     // Старое поле содержало индексы массива. Они не являются ID размещений.
     delete s.visitPlacements;
     function placement(person,sceneId=s.scene){
-      let best;
-      for(const rule of person.placements){
-        if(!test(rule.when,sceneId))continue;
-        if(!best || rule.priority>best.priority || rule.priority===best.priority && rule.id<best.id)best=rule;
-      }
-      return best;
+      return M.choosePlacement(person,rule=>test(rule.when,sceneId));
     }
     function retainedPlacement(person){
       const id=s.visitPlacementIds?.[person.id];
@@ -242,6 +237,7 @@ const TownEngine = ((Exercise,Release,M) => {
     const exercise=Exercise.create({
       state:s,scenes:project.scenes,test,stage,
       paused:paused.exercises,
+      canFinish:ex=>Boolean(M.exerciseFact(project,ex)),
       begin:ex=>remember(Release.group(project,'exercises',ex)),
       finish(ex){
         getQuest(ex.quest).stage='done';
@@ -283,8 +279,7 @@ const TownEngine = ((Exercise,Release,M) => {
       }
       for(const scene of reachable)for(const {ex,enabled,resume} of exercise.list(scene)){
         if(!enabled)continue;
-        const group=ex.owner?.type==='groups'?ex.owner.id:
-          get(project.quests,ex.owner?.type==='quests'?ex.owner.id:ex.quest)?.group;
+        const group=M.exerciseGroup(project,ex);
         add('exercise',{id:ex.id,group},scene,ex.name,resume);
       }
       const kinds={quests:0,mail:1,sms:2,exercise:3};
@@ -344,7 +339,7 @@ const TownEngine = ((Exercise,Release,M) => {
     if(project.retiredQuests)s.journal=s.journal.filter(j=>!project.retiredQuests.includes(j.id));
     for(const j of s.journal){const q=get(project.quests,j.id);if(q)j.text=q.journal;}
     settle();
-    return {s,project,hidden,storyEntries,storyView,enterStory,enterScene,restored,transition,abandon,exercise,goals,stage,test,placement,visiblePlacement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
+    return {s,project,hidden,learningArchives,storyEntries,storyView,enterStory,enterScene,restored,transition,abandon,exercise,goals,stage,test,placement,visiblePlacement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
   }
   function createSceneTest(project,destination,saved,preset){
     const test=create(project,saved,{preview:true});

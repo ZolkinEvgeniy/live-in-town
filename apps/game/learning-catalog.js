@@ -32,7 +32,55 @@ const LearningCatalog = (Dictionary => {
     }
     return index(rows.map(row=>({...row,id:materialId(row.exerciseId,row.meaningId)})));
   }
-  function create(data) {
+  // В архив входят только тексты и привязки конкретной истории.
+  // Значения, материалы других историй и личный профиль остаются общими.
+  function visitLinks({dictionary:d,training:h},visit){
+    for(const m of d.meanings)for(const tr of m.translations)visit(['translation',m.id,tr.id],tr,'exampleIds');
+    for(const item of h.items)visit(['item',item.meaningId],item,'exampleIds');
+    for(const item of h.materials??[])visit(['material',item.exerciseId,item.meaningId],item,'exampleIds');
+    for(const pair of d.synonyms)for(const dir of pair.directions)visit(['context',pair.id,dir.from],dir,'contextIds');
+  }
+  function snapshot(data,group){
+    const lines=data.lines.filter(l=>l.group===group);
+    const sources=new Set(lines.map(l=>l.id));
+    const examples=data.dictionary.examples.filter(e=>e.source && sources.has(sourceId(e.source)));
+    const ids=new Set(examples.map(e=>e.id)),links=[];
+    visitLinks(data,(key,row,field)=>{
+      const selected=row[field]?.filter(id=>ids.has(id));
+      if(selected?.length)links.push([JSON.stringify(key),selected]);
+    });
+    const used=new Set(examples.map(e=>sourceId(e.source)));
+    for(const l of lines)if(l.rehearsal){
+      used.add(l.id);used.add(sourceId({...l.source,answer:undefined}));
+    }
+    return structuredClone({group,lines:lines.filter(l=>used.has(l.id)),examples,links});
+  }
+  function forPlayer(data,archives){
+    if(!archives.length)return data;
+    const groups=new Set(archives.map(a=>a.group));
+    const replaced=new Set(data.lines.filter(l=>groups.has(l.group)).map(l=>l.id));
+    const lines=data.lines.filter(l=>!groups.has(l.group)).concat(archives.flatMap(a=>a.lines));
+    const dictionary=structuredClone(data.dictionary),training=structuredClone(data.training);
+    const removed=new Set();
+    dictionary.examples=dictionary.examples.filter(e=>{
+      if(!e.source || !replaced.has(sourceId(e.source)))return true;
+      removed.add(e.id);
+      return false;
+    });
+    const links=new Map();
+    for(const archive of archives){
+      for(const example of archive.examples)dictionary.examples.push(example);
+      for(const [key,ids] of archive.links)links.set(key,(links.get(key)??[]).concat(ids));
+    }
+    visitLinks({dictionary,training},(key,row,field)=>{
+      const restore=links.get(JSON.stringify(key));
+      if(row[field] || restore)row[field]=(row[field]??[]).filter(id=>!removed.has(id)).concat(restore??[]);
+    });
+    const version=data.version+'/stories/'+archives.map(a=>a.version).join('/');
+    return {...data,lines,dictionary,training,version};
+  }
+  function create(data,archives=[]) {
+    data=forPlayer(data,archives);
     const {dictionary:d,training:h,version} = data;
     check(d.version===1 && h.version===1 && d.locale===h.locale && version,'Версия учебных данных');
     const groups = d.entries.flatMap(e=>e.groups.map(g=>({...g,entryId:e.id})));
@@ -141,6 +189,6 @@ const LearningCatalog = (Dictionary => {
     }
     check(meanings.size<=5,'В раунде больше пяти значений');
   }
-  return {create,validateRound,sourceId,materialId,check};
+  return {create,snapshot,validateRound,sourceId,materialId,check};
 })(typeof module!=='undefined'?require('./dictionary'):TownDictionary);
 if (typeof module !== 'undefined') module.exports = LearningCatalog;

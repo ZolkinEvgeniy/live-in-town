@@ -256,7 +256,7 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
         write(next,c,pack.assets);
         done.add(c.id);
       }
-      checkShape(next);
+      checkShape(next,state.town);
       M.placementIds(next.town,state.town,true);
       counters(next.town,state.town);
       sync(next);
@@ -418,16 +418,23 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
   }
   // Ошибки содержимого можно разбирать в черновике. Неверный тип поля
   // отсекаем до замены состояния, чтобы карточка оставалась редактируемой.
-  function checkShape({dictionary:d,training:h,town}){
+  function checkShape({dictionary:d,training:h,town},previous){
     const array=Array.isArray;
     for(const g of town.groups)if(g.results!==undefined)assert(array(g.results) && g.results.every(r=>
       Number.isSafeInteger(r?.id) && typeof r.name==='string' && Number.isSafeInteger(r.source)),
       'Проверьте структуру результатов истории №'+g.id);
+    const priorGames=new Map(previous.scenes.flatMap(s=>(s.exercises??[]).map(ex=>[ex.id,ex])));
     M.exerciseRows(town,(type,row)=>{
       const obj=v=>v && typeof v==='object' && !array(v);
-      if(type==='exercises')assert(obj(row.area) && obj(row.prompt) && obj(row.success) && obj(row.wrong) &&
-        (!row.when || obj(row.when)) && (!row.visibleWhen || obj(row.visibleWhen)),
-        'Проверьте структуру мини-игры №'+row.id);
+      if(type==='exercises'){
+        assert(obj(row.area) && obj(row.prompt) && obj(row.success) && obj(row.wrong) &&
+          (!row.when || obj(row.when)) && (!row.visibleWhen || obj(row.visibleWhen)),
+          'Проверьте структуру мини-игры №'+row.id);
+        // Незатронутый незаконченный черновик не мешает импорту других карточек.
+        const old=priorGames.get(row.id);
+        if(!old || !same(old,row) || M.exerciseFact(previous,old))
+          assert(M.exerciseFact(town,row),'Мини-игра №'+row.id+' · выберите факт победы из её истории.');
+      }
       else assert(obj(row.phrase) && (!row.reaction || obj(row.reaction)) &&
         (row.recipes===undefined || array(row.recipes) && row.recipes.every(r=>obj(r?.title) && obj(r.text))),
         'Проверьте вариант мини-игры №'+row.id);
@@ -763,14 +770,17 @@ const AuthorModel=((M,D,order,storyCheck,operations)=>{
     if(live?.town && analysis && live.town!==t){
       for(const row of order.lostEntries(live.town,check,analysis)){
         const type={quests:'quest',scenes:'scene',sms:'sms',mail:'mail'}[row.type];
+        const conflict=analysis.entries.get(row.type+'/'+row.id)?.placementConflicts?.find(c=>c.blocked);
         add('critical',type,row.id,'reachability',
-          'Пропал путь к шагу «'+row.title+'» ('+row.kind+' №'+row.number+'). Проверьте условия открытия, команды и доступ к сцене.');
+          'Пропал путь к шагу «'+row.title+'» ('+row.kind+' №'+row.number+'). '+
+          (conflict?'Выигрывает другое размещение · '+conflict.message+'.':'Проверьте условия открытия, команды и доступ к сцене.'));
         Object.assign(issues.at(-1),{cardType:row.type,story:row.group,part:row.part});
       }
     }
     if(analysis)for(const issue of storyCheck.inspect(check,analysis)){
       const {type,id,group,part,level,code,message}=issue;
-      if(code==='unreachable' && issues.some(i=>i.field==='reachability' && i.cardType===type && i.key===id && (i.part??'when')===part))continue;
+      if((code==='unreachable' || code==='placement' && level==='critical') &&
+        issues.some(i=>i.field==='reachability' && i.cardType===type && i.key===id && (i.part??'when')===part))continue;
       add(level,{quests:'quest',scenes:'scene',sms:'sms',mail:'mail'}[type],id,'story.'+code+'.'+part,message);
       Object.assign(issues.at(-1),{cardType:type,story:group,part});
     }

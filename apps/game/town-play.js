@@ -24,19 +24,32 @@
     const testKey=key+'.learning';
     if(preview && !snapshot?.learning)storage.removeItem(testKey);
     const db=preview?LearningStore.temporary(storage,testKey):await LearningStore.open(indexedDB);
-    return TownLearning.connect(draft?.learning || townLearningData,db,{audioAvailable:()=>!!englishVoice()});
+    return TownLearning.connect(draft?.learning || townLearningData,db,{
+      audioAvailable:()=>!!englishVoice(),archives:game.learningArchives
+    });
   }
-  const learning=window.townLearning=openLearning();
-  learning.catch(reportLearningError);
+  let learning;
+  function connectLearning(){
+    learning=window.townLearning=openLearning();
+    learning.catch(reportLearningError);
+  }
+  connectLearning();
+  let lastEncounter;
+  function recordLines(shown){
+    const saved=learning.then(async db=>{await db.encounter(shown);return db;});
+    saved.catch(reportLearningError);
+    return saved;
+  }
   function remember(id,node,answers,kind){
     const line=[kind,id,node.id,...answers.map(a=>a.id)].join('/');
-    if(line===lastLine)return;
+    if(line===lastLine)return lastEncounter;
     lastLine=line;
     const source={kind,id,node:node.id};
     const shown=[{source,phrase:node.phrase},...answers.map(a=>({
       source:{...source,answer:a.id},phrase:a.phrase
     }))];
-    learning.then(db=>db.encounter(shown)).catch(reportLearningError);
+    lastEncounter={shown,saved:recordLines(shown)};
+    return lastEncounter;
   }
   let screen=game.restored(snapshot?.screen), prefs=snapshot?.prefs || {sound:true};
   let underPhone=snapshot?.underPhone && game.restored(snapshot.underPhone);
@@ -54,12 +67,22 @@
   function speech(text){
     silence();
     if(!prefs.sound || !window.speechSynthesis)return;
+    const panel=document.querySelector('dialog[open]');
+    panel?.querySelector('.audio-note')?.remove();
+    function unavailable(message){
+      if(!panel){$('save-note').textContent=message;return;}
+      if(!panel.open)return;
+      const notice=el('p','audio-note',message);
+      notice.setAttribute('role','status');
+      panel.querySelector('header')?.after(notice);
+    }
     const line=new SpeechSynthesisUtterance(text.replace(/\b\d{2,}\b/g,num=>[...num].map(i=>TownModel.digits[+i]).join(' ')));
     line.lang='en-US';line.rate=.85;
     const voice=englishVoice();
-    if(!voice){$('save-note').textContent='Голос en-US недоступен';return;}
+    if(!voice){unavailable('Голос en-US недоступен');return;}
     line.voice=voice;
-    line.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))$('save-note').textContent='Озвучка недоступна';};speechSynthesis.speak(line);
+    line.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))unavailable('Озвучка недоступна');};
+    speechSynthesis.speak(line);
   }
   function icon(name){
     const wrapper=el('span','icon');
@@ -90,7 +113,18 @@
     if(lines.some(({line})=>line.hint?.trim()))add('hint','','lightbulb',answers?'Подсказки к ответам':'Подсказка');
     add('ru','RU',null,answers?'Перевод ответов':'Перевод');
   }
-  function lineCard(line,select,header,answerHelp){
+  const notebook=TownNotebook.create({
+    dialog:$('notebook'),el,button,icon,silence,speech,
+    sound:()=>prefs.sound && Boolean(window.speechSynthesis),learning:()=>learning,
+    storyName:id=>find(project.groups,id)?.name??'История №'+id,
+    speaker:id=>id===0?project.hero:person(id)?.name,
+    train:step=>{
+      if(game.s.scene!==1)return;
+      if(screen.kind!=='mail')show('mail');
+      conversations(step);
+    }
+  });
+  function lineCard(line,select,header,answerHelp,encounter,index=0){
     const box=el('div',select?'choice':'phrase');
     const en=select?button(line.en,select,'answer'):el('p','english',line.en);en.lang='en';box.append(en);
     const tools=el('div','tools'),help=el('div','help');help.hidden=true;
@@ -98,6 +132,16 @@
     listen.append(icon('speaker'));
     listen.setAttribute('aria-label','Послушать: '+line.en);
     if(answerHelp)answerHelp.push({line,help});else helpControls(tools,[{line,help}]);
+    if(encounter){
+      const {source}=encounter.shown[index];
+      encounter.saved.then(db=>{
+        if(!box.isConnected || !db.hasExamples(source,line))return;
+        const words=button('',()=>notebook.line(source,line),'words-toggle');
+        words.setAttribute('aria-label','Словарь: '+line.en);
+        words.title='Слова и выражения';
+        words.append(icon('open-book'));tools.insertBefore(words,listen);
+      }).catch(reportLearningError);
+    }
     tools.append(listen);
     (header||box).append(tools);box.append(help);return box;
   }
@@ -211,6 +255,10 @@
           add('resume','Продолжить · '+q.name,null,()=>begin('quests',q.id));
       }
       if(game.s.scene===1)for(const d of project.devices){
+        if(d.kind==='notebook'){
+          add('device',d.name,d.area,notebook.home,{layer:d.layer});
+          continue;
+        }
         const unread=unreadIn(d.kind);
         add('device',d.name,d.area,()=>d.kind==='sms'?openPhone():show(d.kind),{layer:d.layer,image:unread?d.image:'none',visual:d.visual,unread});
       }
@@ -355,12 +403,19 @@
     confirm.disabled=!chosen;
     selection.append(confirm,button('Выйти',leave));
   }
-  async function conversations(){
+  async function conversations(stepId){
     const body=modal('Мои разговоры');
     const page=el('section','rehearsal','Загружаем разговоры…');
     body.append(page);
     try{
       const db=await learning,groups=await db.conversations();
+      if(!page.isConnected || !$('modal').open)return;
+      const selected=groups.find(g=>g.steps.some(s=>s.id===stepId));
+      if(selected){
+        const pending=selected.steps.findIndex(s=>s.pending);
+        play(selected.steps,pending<0?0:pending);
+        return;
+      }
       page.replaceChildren(el('h3','','Разговор с пропущенной ролью'));
       if(!groups.length)page.append(el('p','muted','Здесь появятся знакомые реплики после встреч в городе.'));
       for(const {title,steps} of groups){
@@ -377,7 +432,9 @@
           const rated=steps.filter(s=>s.last);
           page.replaceChildren(el('h3','','Репетиция завершена'),el('p','','Ответ до образца · '+rated.filter(s=>s.last.beforeModel).length+
             ' из '+rated.length+'. С подсказкой · '+rated.filter(s=>s.last.help).length+'.'),
-            button('Мои разговоры',conversations),button('К компьютеру',()=>$('modal').close(),'primary'));
+            el('p','','По самооценке с трудом · '+rated.filter(s=>s.last.selfRating==='hard').length+'.'),
+            button('Мои разговоры',()=>conversations()),button('К компьютеру',()=>$('modal').close()),
+            button('Вернуться в сюжет',()=>{$('modal').close();leave();},'primary'));
           return;
         }
         page.replaceChildren(el('small','meta','Реплика '+(index+1)+' из '+steps.length),lineCard(step.cue),
@@ -419,16 +476,22 @@
     }
     if(!menu.children.length)menu.append(el('p','muted','Сообщений пока нет.'));
     panel.append(menu);
-    if(mail)panel.append(button('Мои разговоры',conversations));
+    if(mail){
+      const study=el('div','study-menu');
+      const dictionary=button('Мой словарь',notebook.home);
+      dictionary.prepend(icon('open-book'));
+      study.append(dictionary,button('Мои разговоры',()=>conversations()));
+      panel.append(study);
+    }
     panel.append(button('Закрыть',leave,'back'));
   }
   function letter(panel){
     const m=find(project.mail,screen.id);
-    learning.then(db=>db.encounter([m.subject,m.body].map((phrase,i)=>({
-      source:{kind:'mail',id:m.id,node:i+1},phrase
-    })))).catch(reportLearningError);
+    const shown=[m.subject,m.body].map((phrase,i)=>({source:{kind:'mail',id:m.id,node:i+1},phrase}));
+    const encounter={shown,saved:recordLines(shown)};
     title(panel,'КОМПЬЮТЕР','FreeMail');
-    panel.append(el('div','speaker','От: '+person(m.person).name),lineCard(m.subject),lineCard(m.body));
+    panel.append(el('div','speaker','От: '+person(m.person).name),
+      ...shown.map(({phrase},i)=>lineCard(phrase,null,null,null,encounter,i)));
     const row=el('div','actions');
     if(m.target){
       const accepted=game.s.mail[m.id].accepted;
@@ -589,7 +652,8 @@
     const who=person(node.speaker),row=el('div','row');
     row.append(TownArt.avatar(who?.avatar||'player'),el('span','speaker',who?.name||project.hero));
     const speechCard=el('div',who?'speech-card':'speech-card hero');
-    speechCard.append(row,lineCard(node.phrase,null,row));panel.append(speechCard);
+    const answers=game.answers(node),encounter=remember(id,node,answers,type==='sms'?'sms':'quest');
+    speechCard.append(row,lineCard(node.phrase,null,row,null,encounter));panel.append(speechCard);
     appendPhotos(speechCard,node);
     if(node.recipe){
       const details=el('details');details.open=true;
@@ -599,14 +663,12 @@
       silence();game.advance(type,id,answer);
       if(!game.current(type,id))show(type==='sms'?'sms':'world');else{autoFocus=true;render();}
     };
-    const answers=game.answers(node);
-    remember(id,node,answers,type==='sms'?'sms':'quest');
     if(answers.length){
       const responses=el('div','reply-card'), speaker=el('div','row');
       speaker.append(TownArt.avatar('player'),el('span','speaker',project.hero));responses.append(speaker);
       const answerHelp=[],tools=el('div','tools');
-      for(const a of answers){
-        const card=lineCard(a.phrase,()=>next(a.id),null,answerHelp);
+      for(const [index,a] of answers.entries()){
+        const card=lineCard(a.phrase,()=>next(a.id),null,answerHelp,encounter,index+1);
         appendPhotos(card,a);
         responses.append(card);
       }
@@ -705,10 +767,16 @@
       autoFocus=false;
     }
   }
-  function modal(title){$('modal-title').textContent=title;$('modal-body').replaceChildren();if(!$('modal').open)$('modal').showModal();return $('modal-body');}
+  function modal(title){
+    $('modal').querySelector('.audio-note')?.remove();
+    $('modal-title').textContent=title;$('modal-body').replaceChildren();
+    if(!$('modal').open)$('modal').showModal();
+    return $('modal-body');
+  }
   $('dismiss').onclick=()=>$('modal').close();
   window.CornerCafe = {
     back(){
+      if($('notebook').open){notebook.back();return true;}
       if($('story-atlas').open){$('atlas-back').click();return true;}
       for(const id of ['photo-viewer','modal']){
         if($(id).open){$(id).close();return true;}
@@ -824,8 +892,15 @@
     const reset=button(preview?'Сбросить тестовое сохранение':'Начать заново',()=>{
       body.replaceChildren(el('p','','Сбросить прогресс этого прохождения?'),button('Сбросить',async event=>{
         event.currentTarget.disabled=true;
-        try{await (await learning).reset();}catch(error){reportLearningError(error);}
-        silence();game=createGame();project=game.project;underPhone=null;$('modal').close();show('world');
+        const archived=game.learningArchives.length>0;
+        try{
+          const db=await learning;
+          await db.reset();
+          if(archived)db.close();
+        }catch(error){reportLearningError(error);}
+        silence();game=createGame();project=game.project;underPhone=null;lastLine='';
+        if(archived)connectLearning();
+        $('modal').close();show('world');
       },'primary'),button('Отмена',()=>$('modal').close()));
     });body.append(reset);
   };

@@ -604,7 +604,7 @@
     const title=owner.type==='groups'?'История':'Задание';
     return title+' №'+owner.id+' · '+(get(p[owner.type]??[],owner.id)?.name??'нет карточки');
   }
-  function objectOwner(box,rule,label,part){
+  function objectOwner(box,rule,label,part,allowWorld=true){
     if(part)box.parentElement.dataset.part=part;
     const selectOwner=e('select');
     function add(parent,owner){
@@ -613,7 +613,7 @@
       option.selected=owner?.type===rule.owner?.type && owner?.id===rule.owner?.id;
     }
     if(!rule.owner)add(selectOwner,undefined);
-    add(selectOwner,{type:'world'});
+    if(allowWorld || rule.owner?.type==='world')add(selectOwner,{type:'world'});
     for(const key of ['groups','quests']){
       const section=e('optgroup');section.label=labels[key];
       for(const row of p[key])add(section,{type:key,id:row.id});
@@ -1022,7 +1022,7 @@
   }
   function exerciseFields(box,collection,r,ex,inScene){
     const games=r.exercises,index=games.indexOf(ex);
-    objectOwner(box,ex,'Владелец мини-игры','exercise/'+ex.id);
+    objectOwner(box,ex,'Владелец мини-игры','exercise/'+ex.id,false);
     const name=input(box,'Название',ex,'name');exitMode(box,ex);
     area(box,ex.area);
     const conflicts=e('p','muted');
@@ -1065,7 +1065,12 @@
       choice(b,'Цвет',o,'color',['red','green','blue'],{red:'Красный',green:'Зелёный',blue:'Синий'});
       input(b,'Правильный ответ',o,'correct','checkbox');
     },o=>'№'+o.id+' · '+o.phrase.en,true);
-    ref(box,'Завершаемый факт',ex,'quest',p.quests.filter(q=>q.mode==='fact'),null,()=>render());
+    const owner=M.exerciseGroup(p,ex);
+    const facts=p.quests.filter(q=>q.mode==='fact' && q.group===owner);
+    ref(box,'Завершаемый факт',ex,'quest',facts,null,()=>render());
+    if(!M.exerciseFact(p,ex))box.append(e('p','error',!owner?'Выберите историю или задание для мини-игры.':
+      facts.length?'Выберите факт победы из истории №'+owner+'.':
+        'В истории №'+owner+' пока нет фактов. Добавьте скрытый факт в её карточке.'));
     const shared=p.scenes.flatMap(s=>s.exercises??[]).filter(o=>o!==ex && o.quest===ex.quest);
     if(shared.length)box.append(e('p','error','Общий факт с '+shared.map(o=>'№'+o.id+' · '+o.name).join(', ')+
       '. Победа в любой из этих игр закроет все игры с этим фактом.'));
@@ -1130,7 +1135,8 @@
       area(root,r.area);
     }
     if(type==='devices'){
-      art(root,'Изображение уведомления',r,'image','device');visual(root,r);
+      if(r.kind==='notebook')root.append(e('p','muted','Открывает «Мой словарь». На компьютере видны те же слова и отметки.'));
+      else{art(root,'Изображение уведомления',r,'image','device');visual(root,r);}
       input(root,'Слой',r,'layer','number');area(root,r.area);
     }
     if(type==='scenes'){

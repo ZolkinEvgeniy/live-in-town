@@ -17,8 +17,8 @@ const TownLearning = ((Catalog,Store,Dictionary) => {
     return pending.errors ? 'neutral' : 'success';
   }
 
-  async function connect(data,db,{audioAvailable=()=>false}={}) {
-    const catalog = Catalog.create(data);
+  async function connect(data,db,{audioAvailable=()=>false,archives=[]}={}) {
+    const catalog = Catalog.create(data,archives);
     const {tables,version} = catalog;
     await Store.install(db,catalog);
     // Вкладка со старым набором не должна менять профиль после обновления каталога.
@@ -366,6 +366,7 @@ const TownLearning = ((Catalog,Store,Dictionary) => {
     };
     return {
       version,encounter,conversations,rehearse,mark,start,record,checkpoint,finish,rows,
+      hasExamples:(source,phrase)=>catalog.examplesFor(source,phrase).length>0,
       dictionary:()=>run(['state','progress','encounters'],false,readProfile).then(dictionary),
       toggleMark:(id,status,exampleId)=>mark(id,status,exampleId,true),
       select,clearSelection:()=>run(['state'],true,tx=>{clearSelection(tx);}),

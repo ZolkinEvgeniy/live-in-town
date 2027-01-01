@@ -82,8 +82,67 @@ const TownStoryOrder = ((model) => {
       return '';
     }
     const scene=id=>reference(accessKey(id),name('scenes',id)+' · доступ к сцене');
-    const presence=(person,id)=>any(...(byId('people',person)?.placements||[])
-      .filter(place=>place.scene===id).map(place=>condition(place.when)));
+    // Проверяем ветки встречи раздельно. Неизвестное условие конкурента
+    // не доказывает потерю пути. Ограничиваем рост произведения вложенных ИЛИ.
+    function branches(c){
+      if(!c)return [[]];
+      if(!c.any && !c.all)return [[c]];
+      let paths=c.all?[[]]:[];
+      for(const part of c.all??c.any){
+        const next=branches(part);
+        if(!next || (c.all?paths.length*next.length:paths.length+next.length)>64)return null;
+        paths=c.all?paths.flatMap(a=>next.map(b=>a.concat(b))):paths.concat(next);
+      }
+      return paths;
+    }
+    const atom=c=>c.result?'quests/'+results.get(c.result)?.source+'/done':
+      c.quest?'quests/'+c.quest+'/'+c.stage:c.sms?'sms/'+c.sms+'/'+c.stage:'flags/'+c.flag;
+    function presence(q,person,entry){
+      const here=person.placements.filter(r=>r.scene===q.scene && truth(r.when,{scene:q.scene})!==false);
+      const conflicts=new Set(),paths=[];
+      const accepted={quest:q.id,stage:'accepted'};
+      const gate=q.mode==='accept'?accepted:rules.has(atom(accepted))?{any:[q.when,accepted]}:q.when;
+      for(const rule of here){
+        if(!person.placements.some(r=>r.scene!==q.scene && model.placementOrder(r,rule)<0)){
+          paths.push(condition(rule.when));continue;
+        }
+        const variants=branches({all:[gate,model.dialogCondition(q),rule.when]});
+        if(!variants){
+          const winner=model.choosePlacement(person,r=>r===rule || truth(r.when,{scene:q.scene})===true);
+          if(winner.scene!==q.scene){
+            conflicts.add(describeConflict(winner,rule));
+            continue;
+          }
+          paths.push(condition(rule.when));
+          const message=person.name+' · много вариантов условий, проверьте размещение №'+rule.id+' в предпросмотре.';
+          entry.details.push(['Проверить размещение',message]);
+          (entry.placementWarnings??=[]).push(message);
+          continue;
+        }
+        for(const variant of variants){
+          if(variant.some(c=>c.scene && c.scene!==q.scene))continue;
+          const known=new Set(variant.filter(c=>!c.scene).map(atom));
+          function certain(c){
+            if(c.all)return c.all.every(certain);
+            if(c.any)return c.any.some(certain);
+            return c.scene?c.scene===q.scene:known.has(atom(c));
+          }
+          const winner=model.choosePlacement(person,r=>r===rule || certain(r.when));
+          if(winner.scene===q.scene)paths.push(every(...variant.map(condition)));
+          else conflicts.add(describeConflict(winner,rule));
+        }
+      }
+      // Без конфликта сохраняем исходное дерево И/ИЛИ для анализа циклов.
+      if(!conflicts.size)return any(...here.map(r=>condition(r.when)));
+      const message=person.name+' · '+[...conflicts].join(', ');
+      entry.details.push(['Приоритет размещений',message]);
+      (entry.placementConflicts??=[]).push({message,blocked:!paths.length});
+      return any(...paths);
+    }
+    function describeConflict(winner,rule){
+      return '№'+winner.id+' (сцена №'+winner.scene+') вместо №'+rule.id+' (сцена №'+rule.scene+')';
+    }
+    const meetings=[];
     const available=(type,id,stage)=>reference(milestone(type,id,stage));
     addRule(accessKey(1),yes);
     for(const address of project.addresses)addRule(accessKey(address.entry),condition(address.when));
@@ -100,8 +159,7 @@ const TownStoryOrder = ((model) => {
       if(['auto','scene'].includes(mode))addRule(milestone('quests',id,'active'),eligible);
       if(truth(pause)!==false)addRule(milestone('quests',id,'paused'),every(available('quests',id,'active'),condition(pause)));
       if(!quest.dialog||mode==='fact')continue;
-      const characters=model.meetingPeople(quest);
-      const place=every(scene(quest.scene),...characters.map(id=>presence(id,quest.scene)));
+      const place=every(scene(quest.scene));
       const gate=every(eligible,condition(dialogWhen));
       const opened=addEntry('quests',id,group,title,'Задание',every(gate,place),[
         ['Сцена',name('scenes',quest.scene)],
@@ -109,6 +167,7 @@ const TownStoryOrder = ((model) => {
         ['Условие открытия диалога',describe(dialogWhen)],
         ['Условие паузы',truth(pause)===false?'':describe(pause)]
       ],gate);
+      meetings.push({quest,place,entry:entries.get(opened.key)});
       addRule(milestone('quests',id,'active'),opened);
       addDialogue('quests',quest,opened);
     }
@@ -132,7 +191,7 @@ const TownStoryOrder = ((model) => {
       if(message.target)addRule(milestone('quests',message.target,'accepted'),opened);
     }
     for(const location of project.scenes)for(const ex of location.exercises??[]){
-      const group=ex.owner?model.ownerGroup(project,ex.owner):byId('quests',ex.quest)?.group;
+      const group=model.exerciseGroup(project,ex);
       const gate=every(scene(location.id),condition(ex.visibleWhen),condition(ex.when));
       const opened=addEntry('scenes',location.id,group,ex.name,'Мини-игра',gate,
         [['Сцена',location.name],['Появление',describe(ex.visibleWhen??ex.when)],['Запуск',describe(ex.when)],
@@ -188,6 +247,11 @@ const TownStoryOrder = ((model) => {
       }
     }
 
+    // Здесь уже известны все способы принять задание, включая письма и СМС.
+    for(const {quest,place,entry} of meetings)for(const id of model.meetingPeople(quest)){
+      const person=byId('people',id);
+      place.every.push(person?presence(quest,person,entry):no);
+    }
     function score(term){
       if(term.key)return rank.get(term.key)??Infinity;
       if(term.every)return term.every.reduce((max,part)=>Math.max(max,score(part)),0);

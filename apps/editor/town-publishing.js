@@ -57,6 +57,10 @@ const TownPublishing=((M,R,G,A)=>{
     }
     return [...ids];
   }
+  // Переносятся только новые входы в новые сцены этой истории.
+  function newAddresses(p,scenes,live){
+    return p.addresses.filter(a=>scenes.has(a.entry) && !get(live.scenes,a.entry) && !get(live.addresses,a.id));
+  }
   function scope(state,id,live=state){
     const p=state.town,{scenes,people,photos}=shared(p,id);
     const rows=examples(state,id),keys=new Set(rows.map(e=>e.id)),links=[];
@@ -78,7 +82,8 @@ const TownPublishing=((M,R,G,A)=>{
         if(changed.length)added[set+'/'+key]=changed;
       }
     }
-    return {part:R.slice(p,id),rows,links,added,photos:M.album(p).filter(r=>photos.has(r.id)),
+    return {part:R.slice(p,id),rows,links,added,addresses:newAddresses(p,scenes,live.town),
+      photos:M.album(p).filter(r=>photos.has(r.id)),
       scenes:p.scenes.filter(r=>scenes.has(r.id)).map(r=>get(live.town.scenes,r.id)?{id:r.id,backdrop:r.backdrop}:world(p,'scenes',r)),
       people:p.people.filter(r=>people.has(r.id) && !get(live.town.people,r.id)).map(r=>world(p,'people',r))};
   }
@@ -146,12 +151,15 @@ const TownPublishing=((M,R,G,A)=>{
         if(!old){
           town[type].push(world(p,type,row));
           changed.push('Новый объект · '+row.name);
-          if(type==='scenes')for(const a of p.addresses.filter(a=>a.entry===key && !get(town.addresses,a.id)))town.addresses.push(copy(a));
         }else if(type==='scenes' && !A.same(old.backdrop,row.backdrop)){
           if(row.backdrop)old.backdrop=copy(row.backdrop);else delete old.backdrop;
           changed.push('Фон · '+row.name);
         }
       }
+    }
+    for(const address of newAddresses(p,scenes,live.town)){
+      town.addresses.push(copy(address));
+      changed.push('Новый адрес · '+address.name);
     }
     for(const key of photos){
       const old=get(M.album(town),key),row=get(M.album(p),key);
@@ -193,7 +201,7 @@ const TownPublishing=((M,R,G,A)=>{
     }
     town.publication.reserved=reserved;
   }
-  function advance(town,old,id,choice){
+  function advance(town,old,id,choice,learning){
     const info=town.publication??={},versions=info.versions??={};
     const prior=get(old.groups,id),to=prior?R.version(old,id)+1:1;
     const report=compatibility(old,town,id);
@@ -201,7 +209,10 @@ const TownPublishing=((M,R,G,A)=>{
       const {kind,from,target}=choice??{};
       requireThat(['old','map','point'].includes(kind),'Выберите продолжение начатой истории.');
       const item={to,kind};
-      if(kind==='old')item.old=R.slice(old,id);
+      if(kind==='old'){
+        item.old=R.slice(old,id);
+        if(learning)item.learning=learning;
+      }
       else{
         const q=get(town.quests,target);
         requireThat(q?.group===id && q.mode!=='fact' && q.dialog,'Выберите задание для продолжения в этой истории.');

@@ -107,6 +107,15 @@ const TownStoryCheck=((M,E,order)=>{
       }
       if(entry.type==='quests'){
         const q=M.byId(p.quests,entry.id);
+        for(const message of entry.placementWarnings??[])
+          report('warning',target('quests',entry,'when'),'placement','Задание №'+q.id+' · '+message);
+        for(const conflict of entry.placementConflicts??[]){
+          const {message,blocked:always}=conflict;
+          report(always?'critical':'warning',target('quests',entry,'when'),'placement',
+            'Задание №'+q.id+' «'+q.name+'» · '+(always?'встреча недоступна':'проверьте один из путей к встрече')+
+            '. Выигрывает другое размещение · '+message+'. Проверьте условия и приоритет.');
+          if(always)blocked.add(entry.key);
+        }
         checkEntry(entry,M.dialogCondition(q),{quest:q.id,scene:q.scene},'dialogWhen','разговор');
         if(!blocked.has(entry.key) && q.mode!=='accept' && !graph.reachable('quests/'+q.id+'/accepted'))
           checkEntry(entry,q.when,{quest:q.id},'when','запуск');
