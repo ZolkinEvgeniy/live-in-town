@@ -25,6 +25,7 @@ require('./check-world');
 require('./check-exercise');
 require('./check-library');
 require('./check-exercise-cards');
+require('./check-mechanics');
 require('./check-story-scope');
 require('./check-placements');
 require('./check-story-order');

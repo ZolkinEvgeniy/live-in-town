@@ -107,7 +107,7 @@ const TownStoryCheck=((M,E,order)=>{
       }
       if(entry.type==='quests'){
         const q=M.byId(p.quests,entry.id);
-        checkEntry(entry,q.dialogWhen,{quest:q.id,scene:q.scene},'dialogWhen','разговор');
+        checkEntry(entry,M.dialogCondition(q),{quest:q.id,scene:q.scene},'dialogWhen','разговор');
         if(!blocked.has(entry.key) && q.mode!=='accept' && !graph.reachable('quests/'+q.id+'/accepted'))
           checkEntry(entry,q.when,{quest:q.id},'when','запуск');
       }

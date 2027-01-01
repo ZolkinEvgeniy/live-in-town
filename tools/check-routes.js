@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {town:M,readTown}=require('./project');
 const engine=require('../apps/game/town-engine');
 const routes=require('../tests/routes/routes.json');
-const projects={town:readTown(),'cup-town.json':M.validate(require('../tests/routes/cup-town.json')),library:require('../tests/routes/library')()};
+const projects={goals:require('../tests/routes/goals')(),town:readTown(),'cup-town.json':M.validate(require('../tests/routes/cup-town.json')),library:require('../tests/routes/library')()};
 
 // Сценарий сравнивает наблюдаемые последствия, не форму внутреннего сохранения.
 function play({name,project,scene,history,steps}){
@@ -80,6 +80,10 @@ function play({name,project,scene,history,steps}){
           break;
         }
         case 'commands':assert.deepEqual(game.s.log.map(c=>c.id),value,message);break;
+        case 'goals':
+          for(const [id,pending] of Object.entries(value))
+            assert.deepEqual(game.goals(+id).filter(g=>!g.done).map(g=>g.quest),pending,message+' №'+id);
+          break;
         case 'quests':
           for(const [id,stage] of Object.entries(value))assert.equal(game.stage(+id),stage,message+' №'+id);
           break;

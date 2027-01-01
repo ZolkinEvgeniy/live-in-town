@@ -314,7 +314,8 @@
     const {ex,choices:options,shelf,shelves,chosen,previous,next,feedback}=game.exercise.panel(view);
     const instruction=el('section','speech-card');
     instruction.append(el('h2','',ex.name),lineCard(ex.prompt));panel.append(instruction);
-    const choices=el('div','book-options');
+    const books=ex.presentation==='books';
+    const choices=el('div',books?'book-options':'book-options item-options');
     const colors={green:'Green',red:'Red',blue:'Blue'};
     for(const option of options){
       const b=button(option.phrase.en,()=>{
@@ -327,17 +328,18 @@
     }
     $('pins').append(choices);
     const selection=el('section','reply-card');
-    selection.append(el('h2','',ex.shelfSize?(chosen?'Выбранная книга':'Выберите книгу на стеллаже'):
+    selection.append(el('h2','',books?(chosen?'Выбранная книга':'Выберите книгу на стеллаже'):
       (chosen?'Выбранный предмет':'Выберите предмет')));
-    if(ex.shelfSize){
+    if(shelves>1){
       const nav=el('div','actions');
       for(const delta of [-1,1]){
-        const arrow=button(delta<0?'← Предыдущая полка':'Следующая полка →',()=>{
+        const label=books?'полка':'страница';
+        const arrow=button(delta<0?'← Предыдущая '+label:'Следующая '+label+' →',()=>{
           if(game.exercise.turn(view,delta))render();
         });
         arrow.disabled=delta<0?!previous:!next;nav.append(arrow);
       }
-      instruction.append(el('p','', 'Полка '+(shelf+1)+' из '+shelves),nav);
+      instruction.append(el('p','', (books?'Полка ':'Страница ')+(shelf+1)+' из '+shelves),nav);
     }
     if(chosen){
       selection.append(lineCard(chosen.phrase));
@@ -345,7 +347,7 @@
     }
     panel.append(selection);
     if(feedback)selection.append(lineCard(feedback));
-    const confirm=button(ex.shelfSize?'Взять книгу':'Проверить',()=>{
+    const confirm=button(books?'Взять книгу':'Проверить',()=>{
       const result=game.exercise.confirm(view);
       if(result?.kind==='handoff')show(result.kind,result);
       else if(result)render();
@@ -686,7 +688,8 @@
     if(screen.kind==='exercise')exercisePanel(panel);
     if(screen.kind==='handoff'){
       const {ex,reaction}=game.exercise.result(screen),who=person(ex.person);
-      panel.append(TownArt.avatar(ex.shelfSize?'player':who.avatar),el('h2','',ex.shelfSize?project.hero:who.name),...(reaction?[lineCard(reaction)]:[]),lineCard(ex.success),button('Закрыть',leave));
+      const books=ex.presentation==='books';
+      panel.append(TownArt.avatar(books?'player':who.avatar),el('h2','',books?project.hero:who.name),...(reaction?[lineCard(reaction)]:[]),lineCard(ex.success),button('Закрыть',leave));
     }
     if(screen.kind==='mail'||screen.kind==='sms')device(panel);
     if(screen.kind==='letter')letter(panel);
@@ -721,7 +724,7 @@
   $('journal').onclick=()=>{
     const body=modal('Журнал');
     const entries=game.s.journal.filter(j=>j.text).reverse().map(j=>({
-      text:j.text,stage:find(project.quests,j.id) || game.stage(j.id)==='done'?game.stage(j.id):
+      text:j.text,goals:game.goals(j.id),stage:find(project.quests,j.id) || game.stage(j.id)==='done'?game.stage(j.id):
         game.hidden.has(find(sourceProject.quests,j.id)?.group)?'paused':'unavailable'
     }));
     if(!entries.length)body.append(el('p','muted','Здесь появятся принятые поручения.'));
@@ -739,6 +742,18 @@
       for(const j of tasks){
         const row=el('div',rowClass);
         row.append(el('small','',statuses[j.stage]),el('p','',j.text));section.append(row);
+        if(j.goals.length){
+          const count=j.goals.filter(g=>g.done).length;
+          row.append(el('small','','Выполнено целей · '+count+' из '+j.goals.length));
+          const list=el('ul','task-goals');
+          for(const goal of j.goals){
+            const item=el('li',goal.done?'complete':'');
+            item.append(el('span','',goal.done?'✓':'○'),el('span','',goal.text));
+            item.firstChild.setAttribute('aria-label',goal.done?'Выполнено':'Осталось');
+            list.append(item);
+          }
+          row.append(list);
+        }
       }
       body.append(section);
     }

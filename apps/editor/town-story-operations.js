@@ -51,6 +51,7 @@ const TownStoryOperations=((M,A,links,operations)=>{
       const copy=clone(row);
       copy.id=ref(type,row.id);copy.group=dest;
       condition(copy.pause);condition(copy.dialogWhen);
+      for(const goal of copy.goals??[])goal.quest=ref('quests',goal.quest);
       if(type==='mail')copy.target=ref('quests',copy.target);
       const d=copy.dialog;
       if(d){

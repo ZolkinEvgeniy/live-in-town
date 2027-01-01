@@ -106,6 +106,7 @@ const TownPublishing=((M,R,G,A)=>{
   }
   function structure(part){
     // Тексты, иллюстрации и версия диалога не задают порядок событий.
+    for(const q of part.quests)q.goals?.sort((a,b)=>a.quest-b.quest);
     return JSON.parse(JSON.stringify(part,(k,v)=>['phrase','name','journal','version','photos','photo','rehearsal',
       'inscription','prompt','wrong','success','reaction','recipes','title','text','testHistories'].includes(k)?undefined:v));
   }

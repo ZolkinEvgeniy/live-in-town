@@ -9,6 +9,14 @@ const TownModel = (() => {
   const presetRefs={finished:'quests',accepted:'quests',answered:'sms',acceptedMail:'mail',flags:'flags'};
   const storyResults=project=>project.groups.flatMap(group=>(group.results??[]).map(result=>({...result,group:group.id})));
 
+  // Цели ограничивают встречу, сохраняя исходные правила старта и паузы.
+  function dialogCondition(q){
+    if(!q.goals?.length)return q.dialogWhen;
+    const all=q.goals.map(g=>({quest:g.quest,stage:'done'}));
+    if(q.dialogWhen)all.push(q.dialogWhen);
+    return {all};
+  }
+
   function meetingPeople(quest){
     if(quest.mode==='fact'||!quest.dialog)return [];
     return [...new Set([quest.mode==='spot'?0:quest.person,...(quest.participants??[])].filter(Boolean))];
@@ -370,7 +378,9 @@ const TownModel = (() => {
         else if(v && typeof v==='object')resolve(v);
       }
     }
-    resolve(p);return p;
+    resolve(p);
+    for(const q of p.quests)for(const goal of q.goals??[])goal.text=expand(goal.text,p.codes);
+    return p;
   }
   const take = (p,type) => { const n=p.next[type] || 1; p.next[type]=n+1; return n; };
   // При импорте сначала резервируем все явные ID пакета, затем выдаём новые.
@@ -553,7 +563,8 @@ const TownModel = (() => {
           if(ex.visibleWhen)condition(ex.visibleWhen,label+' / появление');
           if(!ex.name?.trim())fail(label,'Назовите мини-игру.');
           if(ex.when)condition(ex.when,label+' / доступность');
-          if(ex.shelfSize!==undefined && !(Number.isInteger(ex.shelfSize)&&ex.shelfSize>0))fail(label,'Укажите число книг на полке.');
+          if(ex.presentation!==undefined)choice(ex.presentation,['items','books'],label);
+          if(ex.shelfSize!==undefined && !(Number.isSafeInteger(ex.shelfSize)&&ex.shelfSize>0))fail(label,'Укажите число предметов на странице.');
           choice(ex.onExit,['resume','restart'],label);
           ref('quests',ex.quest,label);ref('people',ex.person,label);ref('scenes',ex.destination,label);
           if(byId(p.quests,ex.quest).mode!=='fact')fail(label,'Выберите задание-факт для результата.');
@@ -652,6 +663,19 @@ const TownModel = (() => {
       }
       if(type==='quests'){
         if(r.dialogWhen)condition(r.dialogWhen,path);
+        if(r.goals!==undefined){
+          if(!Array.isArray(r.goals) || r.mode==='fact')fail(path,'Список целей доступен только у задания с диалогом.');
+          const seen=new Set();
+          for(const goal of r.goals){
+            const label=path+' / цель №'+goal?.quest;
+            ref('quests',goal?.quest,label);
+            if(goal.quest===r.id || seen.has(goal.quest))fail(label,'Цель не должна повторяться или ссылаться на само задание.');
+            if(byId(p.quests,goal.quest).group!==r.group)fail(label,'Выберите цель из этой истории.');
+            if(typeof goal.text!=='string' || !goal.text.trim())fail(label,'Заполните подсказку для журнала.');
+            checkText(goal.text,label);
+            seen.add(goal.quest);
+          }
+        }
         choice(r.mode,['auto','click','accept','fact','scene','spot'],path);condition(r.pause,path+' / пауза');number(r.priority,path);
         ref('scenes',r.scene,path+' / сцена',r.mode==='fact');ref('people',r.person,path+' / инициатор',r.mode==='fact'||r.mode==='spot');
         for(const person of r.participants)ref('people',person,path+' / участник');
@@ -719,7 +743,7 @@ const TownModel = (() => {
       Object.values(v).forEach(remap);};
     remap(copy);p[type].push(copy);return copy;
   }
-  return {types,art,album,photos,comparisonLabels,boards,cover,slots,slotArea,displayGroups,exhibition,empty,phrase,area,take,byId,targetType,meetingPeople,placementRelations,placementIds,upgradePlacementIds,upgradeDraft,exerciseRows,overlaps,entities,
+  return {types,art,album,photos,comparisonLabels,boards,cover,slots,slotArea,displayGroups,exhibition,empty,phrase,area,take,byId,targetType,dialogCondition,meetingPeople,placementRelations,placementIds,upgradePlacementIds,upgradeDraft,exerciseRows,overlaps,entities,
     ownerGroup,placementGroup:ownerGroup,presetRefs,placementImpact,planPlacement,addPlacement,storyScope,storyResults,validate,prepare,duplicate,playable,digits,browserProjectKey,readBrowserProject};
 })();
 if(typeof module!=='undefined') module.exports=TownModel;

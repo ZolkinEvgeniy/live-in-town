@@ -5,7 +5,7 @@ const TownExerciseCards=(()=>{
   function create(p,task,scene,groupId,ui){
     const {e,btn,container,field,options,ownerName,conditionName,version,commit}=ui;
     const revision=version();
-    const request={group:groupId,scene:scene?.id??task?.scene,gate:task?'active':'always',result:0};
+    const request={group:groupId,scene:scene?.id??task?.scene,gate:task?.mode==='accept'?'accepted':task?'active':'always',result:0};
     if(task)request.task=task.id;
     const picker=e('dialog','placement-picker story-create');
     picker.setAttribute('aria-label','Создание мини-игры');
@@ -14,6 +14,9 @@ const TownExerciseCards=(()=>{
     const name=field(picker,'Название мини-игры',e('input'));
     name.autofocus=true;name.required=true;name.placeholder='Название действия в игре';
     name.oninput=update;
+    const examples=p.scenes.flatMap(s=>(s.exercises??[]).map(ex=>[ex.id,ex.name+' №'+ex.id+' · '+s.name]));
+    options(picker,'Образец выбора',0,[[0,'Два предмета · фрукты'],...examples],
+      value=>{request.template=Number(value);update();});
     const grid=container(picker);
     if(task){
       options(grid,'Сцена мини-игры',request.scene,[[0,'Выберите сцену'],...p.scenes.map(s=>[s.id,s.name+' №'+s.id])],
@@ -53,7 +56,11 @@ const TownExerciseCards=(()=>{
         summary.append(e('strong','',M.byId(p.scenes,plan.scene).name+' · '+ownerName(ex.owner)),
           e('p','','Запуск · '+(ex.when?conditionName(ex.when):'без условий')),
           e('p','',(createFact?'Новый скрытый факт':'Существующий факт')+' №'+fact.id+' · '+fact.name),
-          e('p','muted','Победа установит факт. Для продолжения задания добавьте проверку факта в нужное условие. Замените учебный пример выбора цвета своими текстами.'));
+          e('p','muted','Вариантов · '+ex.options.length+'. '+(request.template?
+            'Тексты и оформление будут скопированы. Условия, место и результат задаются заново.':'Замените пример выбора цвета своими текстами.')),
+          e('p','muted',request.gate==='done' || request.gate==='active' && !['auto','scene'].includes(task?.mode)?
+            'Для такого запуска используйте факт победы в следующем задании. Если добавить его в цели этого разговора, получится замкнутая зависимость.':
+            'Победа установит факт. Чтобы открыть разговор после победы, добавьте факт в список целей задания.'));
         if(request.gate==='active' && !['auto','scene'].includes(task?.mode))
           summary.append(e('p','muted','Задание станет активным после начала разговора. Если он сразу завершает задание, выберите запуск после завершения.'));
         if(shared.length)summary.append(e('p','danger','Общий факт с мини-играми №'+shared.join(', №')+'. Победа в любой закроет все игры с этим фактом.'));

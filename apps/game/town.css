@@ -163,6 +163,9 @@ h1 { font-size: clamp(21px, 5.5vw, 28px); line-height: 1.12; font-weight: normal
 .entry small { display: block; }
 .journal-group + .journal-group { margin-top: 16px; }
 .entry.unfinished { background: #e9f2ed; border-left-color: var(--green); font-weight: 600; }
+.task-goals { list-style:none; padding:0; margin:6px 0 0; }
+.task-goals li { display:flex; gap:8px; padding:4px 0; }
+.task-goals .complete { color:var(--green); font-weight:400; }
 dialog, #inspector { background: var(--cream); border: 1px solid var(--line); border-radius: 12px; }
 dialog { width: min(400px, 92vw); color: var(--ink); padding: 16px; max-height: 85vh; }
 dialog::backdrop { background: #352a2290; }
@@ -216,6 +219,7 @@ footer { display:flex; justify-content:space-between; align-items:center; paddin
 .book.blue { background:#325078; }
 .book[aria-pressed=true] { outline:3px solid #ffd66c; outline-offset:1px; }
 .book[aria-pressed=true]::after { content:' ✓'; }
+.item-options .book { min-height:40%; border:1px solid #fff9; border-radius:14px; font-family:inherit; }
 button:active:not(:disabled) { filter:brightness(.91); }
 
 /* The map keeps its own coordinate system at any magnification. */

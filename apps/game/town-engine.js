@@ -1,10 +1,15 @@
-const TownEngine = ((Exercise,Release) => {
+const TownEngine = ((Exercise,Release,M) => {
   const get = (rows,id) => rows.find(row=>row.id===id);
+  function journal(s,q){
+    if(q.hidden || !q.journal.trim() || s.journal.some(j=>j.id===q.id))return;
+    s.journal.push({id:q.id,text:q.journal});
+  }
   function create(source,saved,{preview=false}={}) {
     const s=saved?.version===1 ? structuredClone(saved) : {version:1,scene:1,quests:{},sms:{},mail:{},flags:{},addresses:{},positions:{},executed:{},queue:{},tick:0,journal:[],log:[],automatic:null};
     const {project,hidden,paused}=Release.forPlayer(source,s,preview);
     const remember=(id,event)=>{if(!preview)Release.remember(source,s,id,event);};
     const quests=[...project.quests].sort((a,b)=>a.id-b.id);
+    const meetings=new Map(quests.map(q=>[q.id,M.dialogCondition(q)]));
     const resultSources=new Map(project.groups.flatMap(g=>(g.results??[]).map(r=>[r.id,r.source])));
     const getQuest=id=>s.quests[id] ||= {stage:'new',accepted:null};
     const stage=id=>s.quests[id]?.stage || 'new';
@@ -39,7 +44,7 @@ const TownEngine = ((Exercise,Release) => {
       return retainedPlacement(person)??current;
     }
     const present=(id,sceneId)=>{const p=get(project.people,id);return p && placement(p,sceneId)?.scene===sceneId;};
-    const here=(q,sceneId=s.scene)=>(!q.dialogWhen || test(q.dialogWhen,sceneId)) && q.scene===sceneId &&
+    const here=(q,sceneId=s.scene)=>(!meetings.get(q.id) || test(meetings.get(q.id),sceneId)) && q.scene===sceneId &&
       (q.mode==='spot' || present(q.person,sceneId)) && q.participants.every(id=>present(id,sceneId));
     function open(q,sceneId=s.scene) {
       if(stage(q.id)==='done'||q.mode==='fact')return false;
@@ -47,10 +52,11 @@ const TownEngine = ((Exercise,Release) => {
       return q.mode==='accept'?Boolean(accepted):Boolean(accepted)||test(q.when,sceneId);
     }
     const eligible=(q,sceneId=s.scene)=>open(q,sceneId) && !test(q.pause,sceneId) && stage(q.id)!=='paused';
-    function record(q) {
-      if(q.hidden || !q.journal.trim() || s.journal.some(j=>j.id===q.id))return;
-      s.journal.push({id:q.id,text:q.journal});
+    function goals(id){
+      const rows=get(project.quests,id)?.goals??[];
+      return rows.map(({quest,text})=>({quest,text,done:stage(quest)==='done'}));
     }
+    const record=q=>journal(s,q);
     function accept(id,source) {
       const q=get(project.quests,id);
       if(!q || stage(id)==='done')return;
@@ -338,7 +344,7 @@ const TownEngine = ((Exercise,Release) => {
     if(project.retiredQuests)s.journal=s.journal.filter(j=>!project.retiredQuests.includes(j.id));
     for(const j of s.journal){const q=get(project.quests,j.id);if(q)j.text=q.journal;}
     settle();
-    return {s,project,hidden,storyEntries,storyView,enterStory,enterScene,restored,transition,abandon,exercise,stage,test,placement,visiblePlacement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
+    return {s,project,hidden,storyEntries,storyView,enterStory,enterScene,restored,transition,abandon,exercise,goals,stage,test,placement,visiblePlacement,topics,begin,current,answers,advance,move,readMail,settle,allowed};
   }
   function createSceneTest(project,destination,saved,preset){
     const test=create(project,saved,{preview:true});
@@ -347,15 +353,22 @@ const TownEngine = ((Exercise,Release) => {
       const q=get(project.quests,id);
       if(!q)continue;
       test.s.quests[id]={...test.s.quests[id],stage:'done'};
-      if(!q.hidden && q.journal && !test.s.journal.some(j=>j.id===id))test.s.journal.push({id,text:q.journal});
+      journal(test.s,q);
     }
     for(const id of preset?.flags || [])test.s.flags[id]=true;
-    for(const id of preset?.accepted || [])test.s.quests[id]={stage:'new',accepted:'preview'};
+    for(const id of preset?.accepted || []){
+      const q=get(project.quests,id);
+      if(!q || test.stage(id)==='done')continue;
+      const row=test.s.quests[id]??={stage:'new'};
+      row.accepted??='preview';
+      journal(test.s,q);
+    }
     for(const id of preset?.answered || [])test.s.sms[id]={delivered:true,read:true,done:true};
     test.enterScene(destination);
     return test;
   }
   return {create,createSceneTest};
 })(typeof module!=='undefined'?require('./town-exercise'):TownExercise,
-   typeof module!=='undefined'?require('./town-release'):TownRelease);
+   typeof module!=='undefined'?require('./town-release'):TownRelease,
+   typeof module!=='undefined'?require('./town-model'):TownModel);
 if(typeof module!=='undefined') module.exports=TownEngine;

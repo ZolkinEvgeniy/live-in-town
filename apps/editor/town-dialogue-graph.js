@@ -40,7 +40,7 @@ const TownDialogueGraph = (() => {
     const pause=condition(owner.pause);
     const ownerConditions=[
       ['Условие доставки или начала',condition(owner.when)],
-      ['Доступность диалога',condition(owner.dialogWhen)],
+      ['Доступность диалога',condition(TownModel.dialogCondition(owner))],
       ['Условие паузы',pause==='Никогда'?'':pause]
     ].filter(([,text])=>text);
     add(startKey,{kind:'start',label:'Начало',text:'Начало диалога',facts:ownerConditions});

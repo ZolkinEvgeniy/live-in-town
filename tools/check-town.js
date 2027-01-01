@@ -283,6 +283,7 @@ function checkSophie(order,choice){
   visit(11);talk(10,52);
   for(const [index,id] of order.entries()){
     assert.equal(game.allowed('quests',53),false);
+    assert.deepEqual(game.goals(53).filter(g=>!g.done).map(g=>g.quest),order.slice(index).sort());
     const reminder=game.topics(10)[0];
     for(const resident of [54,56,58]){
       const name=row('people',row('quests',resident).person).name.toLowerCase();
@@ -295,6 +296,7 @@ function checkSophie(order,choice){
     assert.equal(game.begin('quests',id),false);
     visit(11);
   }
+  assert(game.goals(53).every(g=>g.done));
   assert.deepEqual(talk(10,53),['sophie-final']);
   assert.ok(game.test(project.ending.when));
 }

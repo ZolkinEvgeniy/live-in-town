@@ -1079,6 +1079,7 @@
           "when": {
             "flag": 2
           },
+          "presentation": "books",
           "shelfSize": 3,
           "owner": {
             "type": "groups",
@@ -3105,17 +3106,15 @@
           }
         ]
       },
+      "goals": [
+        {
+          "quest": 14,
+          "text": "Найти на стеллажах рецепт яблочного десерта для плиты"
+        }
+      ],
       "dialogWhen": {
-        "all": [
-          {
-            "quest": 14,
-            "stage": "done"
-          },
-          {
-            "quest": 39,
-            "stage": "new"
-          }
-        ]
+        "quest": 39,
+        "stage": "new"
       }
     },
     {
@@ -4794,22 +4793,20 @@
       "participants": [],
       "journal": "Показать набросок Лене у кассы магазина, полицейскому в участке и баристе в кафе. Вернуться к Софи в беседку.",
       "hidden": false,
-      "dialogWhen": {
-        "all": [
-          {
-            "quest": 54,
-            "stage": "done"
-          },
-          {
-            "quest": 56,
-            "stage": "done"
-          },
-          {
-            "quest": 58,
-            "stage": "done"
-          }
-        ]
-      },
+      "goals": [
+        {
+          "quest": 54,
+          "text": "Показать набросок Лене в магазине"
+        },
+        {
+          "quest": 56,
+          "text": "Обсудить поворот с полицейским в участке"
+        },
+        {
+          "quest": 58,
+          "text": "Проверить проход с баристой в кафе"
+        }
+      ],
       "dialog": {
         "version": 1,
         "start": 189,

@@ -91,7 +91,8 @@ const TownStoryOrder = ((model) => {
       for(const door of location.doors)addRule(accessKey(door.to),every(scene(location.id),condition(door.when)));
     }
     for(const quest of project.quests){
-      const {id,group,name:title,mode,when,dialogWhen,pause}=quest;
+      const {id,group,name:title,mode,when,pause}=quest;
+      const dialogWhen=model.dialogCondition(quest);
       const accepted=reference(milestone('quests',id,'accepted'),title+' · принято');
       const allowed=mode==='accept'?accepted:any(condition(when),accepted);
       // Automatic quests become active before the player visits the scene.

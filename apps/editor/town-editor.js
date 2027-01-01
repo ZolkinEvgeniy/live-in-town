@@ -162,6 +162,40 @@
     });
     box.append(btn('+ Добавить',()=>modify(()=>items.push(make())),'add'));
   }
+  function goalFields(root,q){
+    const goals=q.goals??[];
+    const box=group(root,'Цели до разговора ('+goals.length+')',!!goals.length);
+    box.append(e('p','muted','Разговор откроется после завершения всех целей в любом порядке. Дополнительные условия разговора сохранятся.'));
+    if(q.hidden || !q.journal?.trim())box.append(e('p','muted','Чтобы игрок видел список, заполните запись журнала и снимите отметку «Скрытое задание».'));
+    const targets=p.quests.filter(t=>t.group===q.group && t.id!==q.id);
+    const unused=targets.filter(t=>!goals.some(g=>g.quest===t.id));
+    const option=t=>[t.id,'№'+t.id+' · '+t.name+(t.mode==='fact'?' (факт)':'')];
+    goals.forEach((g,i)=>{
+      const row=container(box,'body'),current=get(targets,g.quest);
+      const choices=current?[current,...unused].map(option):[[g.quest,'Нет цели №'+g.quest],...unused.map(option)];
+      options(row,'Выполнить',g.quest,choices,value=>modify(()=>{g.quest=Number(value);}));
+      input(row,'Подсказка в журнале',g,'text');
+      const bar=container(row,'bar');
+      if(current)bar.append(btn('Открыть №'+g.quest,()=>select('quests',g.quest)));
+      if(i)bar.append(btn('↑ Выше',()=>modify(()=>{[goals[i-1],goals[i]]=[g,goals[i-1]];})));
+      bar.append(btn('Убрать цель',()=>modify(()=>{
+        goals.splice(i,1);
+        if(!goals.length)delete q.goals;
+      }),'danger'));
+    });
+    if(!unused.length){
+      box.append(e('p','muted','Для новой цели создайте ещё одно задание или скрытый факт в этой истории.'));
+      return;
+    }
+    const target=options(box,'Задание или факт этой истории',0,[[0,'Выберите цель'],...unused.map(option)],
+      value=>{add.disabled=!Number(value);});
+    const add=btn('+ Добавить цель',()=>modify(()=>{
+      const t=get(unused,Number(target.value));
+      (q.goals??=[]).push({quest:t.id,text:t.name});
+    }),'add');
+    add.disabled=true;
+    box.append(add);
+  }
   function effects(parent,item){
     list(parent,'Команды',item.commands,()=>({id:M.take(p,'commands'),type:'finish',target:suggestedTarget('quests')}),(b,c)=>{
       choice(b,'Действие',c,'type',Object.keys(commands),commands,()=>{c.target=suggestedTarget(M.targetType[c.type]);});
@@ -1005,14 +1039,29 @@
       })));
     }
     box.append(e('p','muted','Без отдельного условия появления игра видна только при доступном запуске.'));
-    if(ex.shelfSize)input(box,'Книг на полке',ex,'shelfSize','number');
+    const books=ex.presentation==='books';
+    options(box,'Оформление выбора',books?'books':'items',[['items','Предметы'],['books','Книги']],
+      value=>modify(()=>{ex.presentation=value;}));
+    if(ex.shelfSize!==undefined){
+      const size=input(box,books?'Книг на полке':'Предметов на странице',ex,'shelfSize','number');
+      size.min=1;size.step=1;
+    }
+    box.append(btn(ex.shelfSize!==undefined?'Показать все сразу':books?'+ Разделить на полки':'+ Разделить на страницы',()=>modify(()=>{
+      if(ex.shelfSize!==undefined)delete ex.shelfSize;
+      else ex.shelfSize=Math.min(3,Math.max(1,ex.options.length-1));
+    })));
     phrase(box,'Инструкция',ex.prompt);phrase(box,'Подсказка при ошибке',ex.wrong);
     list(box,'Варианты',ex.options,()=>({id:M.take(p,'exerciseOptions'),phrase:M.phrase(),color:'green',correct:false}),(b,o)=>{
       phrase(b,'Название предмета',o.phrase);
       if(o.reaction)phrase(b,'Реакция на выбор',o.reaction);
-      if(o.recipes)list(b,'Рецепты',o.recipes,()=>({title:M.phrase(),text:M.phrase()}),(box,recipe)=>{
-        phrase(box,'Название рецепта',recipe.title);phrase(box,'Отрывок',recipe.text);
-      },recipe=>recipe.title.en);
+      b.append(btn(o.reaction?'Убрать реакцию':'+ Реакция на выбор',()=>modify(()=>{
+        if(o.reaction)delete o.reaction;else o.reaction=M.phrase();
+      })));
+      const detail=()=>({title:M.phrase(),text:M.phrase()});
+      if(o.recipes?.length)list(b,'Подробности предмета',o.recipes,detail,(box,recipe)=>{
+        phrase(box,'Заголовок',recipe.title);phrase(box,'Описание',recipe.text);
+      },recipe=>recipe.title.en,true);
+      else b.append(btn('+ Подробности предмета',()=>modify(()=>{o.recipes=[detail()];})));
       choice(b,'Цвет',o,'color',['red','green','blue'],{red:'Красный',green:'Зелёный',blue:'Синий'});
       input(b,'Правильный ответ',o,'correct','checkbox');
     },o=>'№'+o.id+' · '+o.phrase.en,true);
@@ -1021,7 +1070,9 @@
     if(shared.length)box.append(e('p','error','Общий факт с '+shared.map(o=>'№'+o.id+' · '+o.name).join(', ')+
       '. Победа в любой из этих игр закроет все игры с этим фактом.'));
     ref(box,'Сцена после успеха',ex,'destination',p.scenes,null,()=>render());
-    ref(box,'Кто принимает предмет',ex,'person',p.people);phrase(box,'Финальная реплика',ex.success);
+    if(books)box.append(e('p','muted','После выбора книги финальную реплику произносит главный герой.'));
+    ref(box,'Кто принимает предмет',ex,'person',p.people);
+    phrase(box,'Финальная реплика',ex.success);
     if(inScene && index>0)box.append(btn('↑ Выше',()=>modify(()=>{[games[index-1],games[index]]=[ex,games[index-1]];})));
     box.append(btn('Убрать мини-игру',()=>{
       const draft=structuredClone(p);
@@ -1156,12 +1207,14 @@
     }
     if(type==='quests'){
       if(r.mode!=='fact'){
+        goalFields(root,r);
         if(r.dialogWhen)condition(root,'Когда доступен разговор',r.dialogWhen);
         root.append(btn(r.dialogWhen?'Убрать условие разговора':'+ Условие разговора',()=>modify(()=>{
           if(r.dialogWhen)delete r.dialogWhen;else r.dialogWhen=M.empty();
         })));
       }
-      choice(root,'Способ старта',r,'mode',Object.keys(modes),modes,()=>{
+      if(r.goals?.length)root.append(e('p','muted','Чтобы превратить задание в скрытый факт, сначала уберите его цели.'));
+      choice(root,'Способ старта',r,'mode',Object.keys(modes).filter(k=>k!=='fact'||!r.goals?.length),modes,()=>{
         if(r.mode==='spot')r.area??=M.area();
         else if(!r.person)r.person=first('people');
         if(r.mode!=='fact' && !r.scene)r.scene=first('scenes');
@@ -1378,7 +1431,7 @@
         }else{render();status('Источник изменён. Есть несохранённые изменения.');}
       },
       token,project:()=>p,openCard:select,replace(value,keep=false){p=M.upgradeDraft(value,base);if(!['project','album'].includes(type)&&!thing()){type='project';selected=0;}render(!keep);},
-      saved(){dirty=false;},published(value){base=structuredClone(value);dirty=false;},
+      saved(){dirty=false;status('Изменения сохранены');},published(value){base=structuredClone(value);dirty=false;},
       goto(s,selection){
         select(s.kind==='quest'?'quests':s.kind,s.id);
         if(s.kind!=='mail')openDialogueEntry(s.answer?'answer-'+s.answer:'node-'+s.node);

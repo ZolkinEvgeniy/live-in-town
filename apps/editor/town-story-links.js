@@ -71,6 +71,7 @@ const TownStoryLinks=((M,order)=>{
     for(const [type,label] of Object.entries(cards))for(const row of p[type]){
       const from={type,id:row.id,name:label+' №'+row.id+' · '+row.name,group:row.group};
       for(const key of ['when','pause','dialogWhen'])condition(from,key,row[key]);
+      for(const goal of row.goals??[])link(from,'goals#'+goal.quest,'quests',goal.quest);
       if(type==='mail')link(from,'target','quests',row.target);
       condition(from,'dialog.alternateStart.when',row.dialog?.alternateStart?.when);
       for(const node of row.dialog?.nodes??[])for(const part of [node,...node.answers]){

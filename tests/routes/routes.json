@@ -109,5 +109,46 @@
       {"action":["restart"],"expect":{"screen":"dialog","dialog":["quests",86,450,144,145]}},
       {"action":["advance","quests",86,144],"expect":{"quests":{"86":"done"},"commands":[90],"unavailable":["quests/86"]}}
     ]
+  },
+  {
+    "name": "Две цели · сначала фрукт, затем рецепт",
+    "project": "goals",
+    "scene": 9,
+    "history": "recipe-requested",
+    "steps": [
+      {"action":["openExercise",2],"expect":{"goals":{"13":[14,87]},"unavailable":["quests/13"]}},
+      {"action":["select",7],"expect":{"screen":"exercise"}},
+      {"action":["confirm"],"expect":{"quests":{"87":"new"}}},
+      {"action":["leave"],"expect":{"screen":"world"}},
+      {"action":["restart"],"expect":{"goals":{"13":[14,87]}}},
+      {"action":["openExercise",2],"expect":{"attempt":{"shelf":0,"options":[7],"selected":7,"feedback":"The apple is red."}}},
+      {"action":["shelf",1],"expect":{"screen":"exercise"}},
+      {"action":["select",8],"expect":{"screen":"exercise"}},
+      {"action":["confirm"],"expect":{"goals":{"13":[14]},"quests":{"87":"done"},"unavailable":["exercise/2","quests/13"]}},
+      {"action":["restart"],"expect":{"result":{"id":2,"origin":9,"quest":87,"text":"That’s the one!"}}},
+      {"action":["confirm"],"expect":{"accepted":false,"goals":{"13":[14]}}},
+      {"action":["stories","exercise",1],"expect":{"screen":"exercise"}},
+      {"action":["select",2],"expect":{"screen":"exercise"}},
+      {"action":["confirm"],"expect":{"goals":{"13":[]},"available":["quests/13"],"unavailable":["exercise/1","exercise/2"]}},
+      {"action":["restart"],"expect":{"goals":{"13":[]},"available":["quests/13"],"commands":[]}}
+    ]
+  },
+  {
+    "name": "Две цели · сначала рецепт, затем фрукт",
+    "project": "goals",
+    "scene": 9,
+    "history": "recipe-requested",
+    "steps": [
+      {"action":["openExercise",1],"expect":{"goals":{"13":[14,87]}}},
+      {"action":["select",2],"expect":{"screen":"exercise"}},
+      {"action":["confirm"],"expect":{"goals":{"13":[87]},"unavailable":["quests/13"],"available":["exercise/2"]}},
+      {"action":["stories","exercise",2],"expect":{"screen":"exercise"}},
+      {"action":["shelf",1],"expect":{"screen":"exercise"}},
+      {"action":["select",8],"expect":{"screen":"exercise"}},
+      {"action":["restart"],"expect":{"attempt":{"shelf":1,"options":[8],"selected":8,"feedback":null}}},
+      {"action":["confirm"],"expect":{"goals":{"13":[]},"available":["quests/13"],"quests":{"87":"done","14":"done"}}},
+      {"action":["stories","quests",13],"expect":{"screen":"dialog","commands":[]}},
+      {"action":["restart"],"expect":{"screen":"dialog","goals":{"13":[]},"unavailable":["exercise/1","exercise/2"]}}
+    ]
   }
 ]

@@ -122,7 +122,7 @@ const TownExercise=(()=>{
       if(view?.kind!=='handoff')return null;
       const row=games.get(view.id),ex=row?.ex;
       if(!ex || row.scene!==view.origin || view.quest!==ex.quest || stage(ex.quest)!=='done' || ex.destination!==state.scene)return null;
-      return {ex,reaction:ex.shelfSize?ex.options.find(o=>o.id===view.option && o.correct)?.reaction:null};
+      return {ex,reaction:ex.options.find(o=>o.id===view.option && o.correct)?.reaction??null};
     }
     function leave(view,bookmark=false){
       const current=active(view);

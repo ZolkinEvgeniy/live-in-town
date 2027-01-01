@@ -141,6 +141,29 @@ const TownOperations=((M,links,order)=>{
     }
     return M.area();
   }
+  // Из образца переносим только содержимое выбора. Все связи с миром задаются заново.
+  function choiceContent(p,template,draft){
+    if(template){
+      const source=p.scenes.flatMap(s=>s.exercises??[]).find(ex=>ex.id===template);
+      if(!source)throw Error('Образец мини-игры не найден.');
+      const {presentation,shelfSize,prompt,wrong,success,options}=source;
+      const content=structuredClone({presentation:presentation??'items',prompt,wrong,success,options});
+      if(shelfSize)content.shelfSize=shelfSize;
+      for(const o of content.options)o.id=M.take(draft,'exerciseOptions');
+      return content;
+    }
+    const phrase=(en,ru)=>({...M.phrase(),en,ru});
+    return {
+      presentation:'items',
+      prompt:phrase('Choose the green fruit.','Выбери зелёный фрукт.'),
+      wrong:phrase('Check the color.','Проверь цвет.'),
+      success:phrase('That’s the one!','Вот он!'),
+      options:[
+        {id:M.take(draft,'exerciseOptions'),phrase:phrase('Apple','Яблоко'),color:'red',correct:false},
+        {id:M.take(draft,'exerciseOptions'),phrase:phrase('Pear','Груша'),color:'green',correct:true}
+      ]
+    };
+  }
   function prepareExercise(p,request,version){
     const task=request.task===undefined?null:M.byId(p.quests,request.task);
     if(request.task!==undefined && (!task || task.mode==='fact'))throw Error('Выберите задание с местом встречи.');
@@ -164,19 +187,12 @@ const TownOperations=((M,links,order)=>{
       fact=prepareCard(p,{kind:'fact',group,name:name+' · результат'},version).card.row;
       draft.next.quests=fact.id+1;
     }
-    const phrase=(en,ru)=>({...M.phrase(),en,ru});
     const ex={
       id:M.take(draft,'exercises'),name,area:exerciseArea(p,scene),
       owner:task?{type:'quests',id:task.id}:{type:'groups',id:group},
       ...(gate==='always'?{}:{when:{quest:task.id,stage:gate}}),
       quest:fact.id,person,destination:scene.id,onExit:'restart',
-      prompt:phrase('Choose the green fruit.','Выбери зелёный фрукт.'),
-      wrong:phrase('Check the color.','Проверь цвет.'),
-      success:phrase('That’s the one!','Вот он!'),
-      options:[
-        {id:M.take(draft,'exerciseOptions'),phrase:phrase('Apple','Яблоко'),color:'red',correct:false},
-        {id:M.take(draft,'exerciseOptions'),phrase:phrase('Pear','Груша'),color:'green',correct:true}
-      ]
+      ...choiceContent(p,request.template,draft)
     };
     const overlap=(scene.exercises??[]).filter(o=>M.overlaps(ex.area,o.area));
     const shared=p.scenes.flatMap(s=>s.exercises??[]).filter(o=>o.quest===fact.id);
